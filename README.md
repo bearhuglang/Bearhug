@@ -205,7 +205,7 @@ the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</su
 
 Version 0.1.0. It's young, so here's exactly what has been tried.
 
-- [x] The compiler, the tests and the examples, on Linux (x86 and ARM) and Windows
+- [x] The compiler, the tests and the examples, on Linux (x86 and ARM), macOS and Windows
 - [x] Code for a microcontroller, on a Cortex-M3 that a computer pretends to be
 - [x] Libraries for C, C++ and Python
 - [x] Servo drivers, against a stand-in that speaks their language
