@@ -116,3 +116,31 @@ fn motors_of_a_group() {
     assert_eq!(code, 0, "{out}");
     assert!(out.contains("turn: -1rad/s..=1rad/s, 1 rule, off 0rad/s"), "{out}");
 }
+
+#[test]
+fn a_folder() {
+    let d = dir("folder");
+    std::fs::create_dir_all(d.join("arm")).unwrap();
+    std::fs::write(d.join("lift.bear"), LIFT).unwrap();
+    std::fs::write(d.join("arm/arm.bear"), "use parts\n\ntest \"half\" { assert half(4) == 2 }\n").unwrap();
+    std::fs::write(d.join("arm/parts.bear"), "fn half(n: int) -> int { n / 2 }\n").unwrap();
+    let (out, code) = hug(&d, &[]);
+    assert_eq!(code, 0, "{out}");
+    let arm = std::path::Path::new("arm").join("arm.bear");
+    for says in [format!("  hugged  {}  1 test\n", arm.display()), "  hugged  lift.bear     1 test, 2 runs with a broken sensor".into(), "Hugged 2 of 2.".into()] {
+        assert!(out.contains(&says), "{says}\n{out}");
+    }
+    assert!(!out.contains("parts.bear"), "a part is no program of its own: {out}");
+
+    std::fs::write(d.join("bad.bear"), "fn main() { print(2m + 4s) }\n").unwrap();
+    std::fs::write(d.join("bare.bear"), "fn main() {}\n").unwrap();
+    let (out, code) = hug(&d, &[]);
+    assert!(code == 1 && out.contains("  let go  bad.bear      it doesn't build\n") && out.contains("bare.bear     it has no tests\n") && out.contains("Hugged 2 of 4."), "{out}");
+    let (out, code) = hug(&d, &["--json"]);
+    assert!(code == 1 && out.lines().count() == 4 && out.lines().all(|l| l.starts_with("{\"hugged\":")), "{out}");
+
+    assert_eq!(hug(&d, &["hw.c"]).1, 1);
+    let empty = dir("empty");
+    let (out, code) = hug(&empty, &[]);
+    assert!(code == 1 && out.contains("there is no program in"), "{out}");
+}

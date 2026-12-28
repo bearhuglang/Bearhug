@@ -36,7 +36,8 @@ bearhug 0.1.0
 start here
   bearhug new rover                 a folder with a small robot that works already
   bearhug hug file.bear             all of the next three at once, with every sensor
-                                    broken in turn, and a fingerprint of the code
+                                    broken in turn, and a fingerprint of the code.
+                                    With a folder, every program in it
   bearhug check file.bear           look for mistakes, and build nothing
   bearhug test file.bear            run the tests, without a robot
   bearhug safety file.bear          every motor with its rules, on one page

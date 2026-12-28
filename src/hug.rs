@@ -5,10 +5,12 @@
 //!
 //! Each step is `bearhug` started again with the command a person would type,
 //! so nothing here can say something else than those commands do.
+//!
+//! With a folder it does this for every program in it.
 
 use crate::{fail, load, parser, Sources};
 use std::collections::HashSet;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{exit, Command, Output};
 
 /// What came out of the steps.
@@ -113,10 +115,16 @@ pub fn main(args: &[String]) -> ! {
     }
     let files: Vec<String> = args.iter().filter(|a| !a.starts_with('-')).cloned().collect();
     let [file, linked @ ..] = files.as_slice() else {
-        fail("`bearhug hug` needs a file: `bearhug hug file.bear`");
+        fail("`bearhug hug` needs a file or a folder: `bearhug hug file.bear`");
     };
     if cfg!(target_family = "wasm") {
         fail("`bearhug hug` starts bearhug again for each step, and as WebAssembly it can't");
+    }
+    if Path::new(file).is_dir() {
+        if let Some(l) = linked.first() {
+            fail(&format!("`bearhug hug` takes a folder alone, and {l} came after it"));
+        }
+        folder(Path::new(file), json);
     }
     let hug = look(file, linked);
     if json {
@@ -125,6 +133,54 @@ pub fn main(args: &[String]) -> ! {
         print!("{}", hug.page(file));
     }
     exit(if hug.good() { 0 } else { 1 })
+}
+
+/// The programs in a folder and the folders in it, by name. A file with neither
+/// `main` nor a test is a part of another one, and is looked at with that.
+fn programs(at: &Path, all: &mut Vec<PathBuf>) {
+    let dir = std::fs::read_dir(at).unwrap_or_else(|e| fail(&format!("can't read the folder {}: {e}", at.display())));
+    let mut here: Vec<_> = dir.flatten().map(|f| (f.path(), f.file_type().is_ok_and(|t| t.is_dir()))).collect();
+    here.sort();
+    for (path, is_dir) in here {
+        if is_dir {
+            programs(&path, all);
+        } else if path.extension().is_some_and(|e| e == "bear") {
+            let text = std::fs::read_to_string(&path).unwrap_or_default();
+            if text.lines().any(|l| l.starts_with("fn main(") || l.starts_with("test \"")) {
+                all.push(path);
+            }
+        }
+    }
+}
+
+/// `bearhug hug .`: a line for every program, and one verdict.
+fn folder(at: &Path, json: bool) -> ! {
+    let mut all = vec![];
+    programs(at, &mut all);
+    if all.is_empty() {
+        fail(&format!("there is no program in {}: no .bear file with `fn main()` or a test", at.display()));
+    }
+    let names: Vec<String> = all.iter().map(|p| p.strip_prefix(at).unwrap_or(p).display().to_string()).collect();
+    let wide = names.iter().map(|n| n.chars().count()).max().unwrap_or(0);
+    let mut good = 0;
+    if !json {
+        println!("{}\n", at.display());
+    }
+    for (path, name) in all.iter().zip(&names) {
+        let file = path.display().to_string();
+        let hug = look(&file, &[]);
+        good += usize::from(hug.good());
+        if json {
+            println!("{}", hug.json(&file));
+        } else {
+            println!("  {}  {name:wide$}  {}", if hug.good() { "hugged" } else { "let go" }, hug.line());
+        }
+    }
+    if !json {
+        let (face, rest) = if good == all.len() { ("ʕ-ᴥ-ʔ", "") } else { ("ʕ°ᴥ°ʔ", " `bearhug hug` with the name of one says more.") };
+        println!("\n{face}  Hugged {good} of {}.{rest}", all.len());
+    }
+    exit(i32::from(good < all.len()))
 }
 
 fn look(file: &str, linked: &[String]) -> Hug {
@@ -160,6 +216,21 @@ fn look(file: &str, linked: &[String]) -> Hug {
 }
 
 impl Hug {
+    /// All of it in a few words, for a list.
+    fn line(&self) -> String {
+        if self.mistakes.is_some() {
+            return "it doesn't build".into();
+        }
+        let tests = |n: usize| format!("{n} test{}", if n == 1 { "" } else { "s" });
+        match (self.passed, self.failed, &self.faults) {
+            (0, 0, _) => "it has no tests".into(),
+            (_, f, _) if f > 0 => format!("{} failed", tests(f)),
+            (p, _, Ok((runs, 0))) => format!("{}, {runs} runs with a broken sensor", tests(p)),
+            (p, _, Ok((runs, n))) => format!("{}, {runs} runs with a broken sensor, {n} to look at", tests(p)),
+            (p, _, Err(_)) => tests(p),
+        }
+    }
+
     fn page(&self, file: &str) -> String {
         if let Some(m) = &self.mistakes {
             return format!("{}\n\nʕ°ᴥ°ʔ  Let go. It doesn't build.\n", m.trim_end());
