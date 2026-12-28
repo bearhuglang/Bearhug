@@ -97,7 +97,7 @@ moves nothing when a joint starts outside its limits.
 ## One joint, 25 December
 
 The program got to all three goals, over Wi-Fi and on the robot's computer.
-There the program was the one from the v0.1.0 download for Linux on ARM.
+There the program was the one from the download of Dyno v0.1.0 for Linux on ARM.
 
 | | laptop, over Wi-Fi | on the robot |
 |---|---|---|
@@ -233,9 +233,9 @@ showed that a container had not:
   2 ms and 3 s.
 - The first question to the board can get lost the same way, so it is asked
   again.
-- Ctrl+C with the library of v0.1.0 stopped the servo and then left the
+- Ctrl+C with the library of Dyno v0.1.0 stopped the servo and then left the
   process hanging: the signal came to the thread that spins, and the library
-  kept that thread. That is fixed in v0.1.1. With the fix the node ended each
+  kept that thread. That was fixed in Dyno v0.1.1. With the fix the node ended each
   time, in four runs.
 - Each thread was made to hang with the motor on. When the library's thread
   hung, the library stopped the servo and ended the process. When the thread
