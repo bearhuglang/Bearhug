@@ -256,7 +256,9 @@ fn from_python() {
         all.push(("interrupt", &[], "pump 0\nlight 1", "KeyboardInterrupt"));
     }
     for (what, code, out, err) in all {
-        let (s, o, e) = run(Command::new(&py).arg(here.join("host.py")).arg(&dir).arg(what));
+        // on a machine that stood still for a moment the motor was stopped, as it
+        // should be. That is no answer, so it's asked again
+        let (s, o, e) = result(run_host(Command::new(&py).arg(here.join("host.py")).arg(&dir).arg(what), what));
         let good = (code.contains(&s) || code.is_empty() && s != 0) && o == format!("{begin}{out}") && e.contains(err);
         assert!(good, "python: `{what}` ended with {s}\n{o}\n{e}");
     }
