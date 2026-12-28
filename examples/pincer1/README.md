@@ -1,4 +1,4 @@
-# Pincer1: Bearhug on a real robot
+# Pincer1: an arm on a real robot
 
 > Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
 > started from it. See [NOTICE.md](../../NOTICE.md).

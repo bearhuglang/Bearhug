@@ -43,7 +43,7 @@ for r in range(rounds + 1):
         if r:  # the first round only warms things up
             best[job] = min(best.get(job, t), t)
 
-print(f"{'':10} {'C':>8} {'C tuned':>8} {'Rust':>8} {'Bearhug':>8}   Bearhug/C  Bearhug/Rust")
+print(f"{'':10} {'C':>8} {'C tuned':>8} {'Rust':>8} {'Bearhug':>8}  {'to C':>6} {'to Rust':>9}")
 for n in names:
     ms = {s.name: best[(m, s)] * 1000 for m, s in jobs if m == n}
     cell = lambda k: f"{ms[k]:6.0f}ms" if k in ms else " " * 8
