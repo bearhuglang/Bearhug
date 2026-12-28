@@ -1,7 +1,8 @@
 # Builds the programs to download for a tag such as v0.1.0, puts them all into its
 # release, and then installs them the way the README says, on machines that have
 # built nothing. The tag can come from `git push` or from a release that somebody
-# made on GitHub. When this file changes, or when it is started by hand, it builds
+# made on GitHub. Mark that one as a pre-release: then the installers go on using
+# the release before it until this one has its files. When this file changes, or when it is started by hand, it builds
 # without publishing. With `download` it only tries the newest release.
 name: release
 on:
@@ -107,7 +108,8 @@ jobs:
           cat SHA256SUMS
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
             gh release upload "$GITHUB_REF_NAME" * --clobber
-            gh release edit "$GITHUB_REF_NAME" --title "Bearhug $version" --notes-file ../notes.md
+            # now that it has its files it can be the one that everybody gets
+            gh release edit "$GITHUB_REF_NAME" --title "Bearhug $version" --notes-file ../notes.md --prerelease=false --latest
           else
             gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bearhug $version" --notes-file ../notes.md *
           fi
