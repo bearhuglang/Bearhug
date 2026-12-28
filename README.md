@@ -257,12 +257,6 @@ Try it, break it, and [tell us what happened](https://github.com/bearhuglang/Bea
 If you have a robot and a stop button, we'd love to hear how it went.
 [CONTRIBUTING.md](CONTRIBUTING.md) says where everything is.
 
-## Credits
-
-Bearhug is built on [Dyno](https://github.com/dyno-lang/dyno) 0.5.0 by
-[nothingcanstopp](https://github.com/nothingcanstopp) and
-[TSchonleber](https://github.com/TSchonleber). They wrote the compiler we started
-from. Bearhug is a separate project, and they aren't involved in it.
-[NOTICE.md](NOTICE.md) has the details.
+## License
 
 [MIT License](LICENSE)
