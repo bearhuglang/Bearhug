@@ -1,5 +1,24 @@
 # Changes
 
+## 0.2.0
+
+**Hugs that somebody else can check**
+
+- `bearhug hug dock.bear --save` writes a record of the hug, `dock.hug`: the
+  fingerprint of the code and what came out of its tests.
+- `bearhug verify dock.hug` does it all again and says if the record is true. It
+  finds a program that was changed, down to one space, and a record that somebody
+  made better than it was.
+- `bearhug hug` names the rules that no test has made stop their motor.
+
+**Downloads**
+
+- There is one for Intel Macs now.
+
+**Fixed**
+
+- Building bearhug on Vercel: the website is in `site/`, and `vercel.json` says so.
+
 ## 0.1.0
 
 The first release.
