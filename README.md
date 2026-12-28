@@ -85,9 +85,9 @@ unpacks anything.
 <summary>Other ways</summary>
 
 **Download it yourself** from the [newest release](https://github.com/bearhuglang/Bearhug/releases/latest):
-Windows (x86), Mac (Apple silicon) and Linux (x86 and ARM), with their checksums.
+Windows (x86), Mac (Apple silicon and Intel) and Linux (x86 and ARM), with their checksums.
 
-**Build it** with [Rust](https://rustup.rs), which is the way for an Intel Mac:
+**Build it** with [Rust](https://rustup.rs):
 
 ```sh
 git clone https://github.com/bearhuglang/Bearhug
