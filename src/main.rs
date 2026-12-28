@@ -5,6 +5,7 @@ mod family;
 mod fmt;
 mod gen;
 mod hir;
+mod hug;
 mod lexer;
 mod lsp;
 mod machine;
@@ -31,6 +32,8 @@ const HELP: &str = "\
 bearhug 0.1.0
 
 start here
+  bearhug hug file.bear             all of the next three at once, with every sensor
+                                    broken in turn, and a fingerprint of the code
   bearhug check file.bear           look for mistakes, and build nothing
   bearhug test file.bear            run the tests, without a robot
   bearhug safety file.bear          every motor with its rules, on one page
@@ -319,6 +322,9 @@ fn start() {
     if args.first().is_some_and(|a| a == "fmt") {
         fmt::main(&args[1..]);
     }
+    if args.first().is_some_and(|a| a == "hug") {
+        hug::main(&args[1..]);
+    }
     let mut flags = HashSet::new();
     let mut rest = vec![];
     let mut output = None;
@@ -362,7 +368,7 @@ fn start() {
     }
     let commands = ["run", "build", "test", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
     if let Some(cmd) = rest.first().filter(|c| !commands.contains(&c.as_str())) {
-        let near = commands.iter().chain(&["fmt", "guide"]).find(|c| check::close(c, cmd));
+        let near = commands.iter().chain(&["fmt", "guide", "hug"]).find(|c| check::close(c, cmd));
         let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `bearhug {c}`?"));
         fail(&format!("there is no command `{cmd}`{near}\n`bearhug help` lists them"));
     }
