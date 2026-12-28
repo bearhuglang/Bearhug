@@ -3,6 +3,7 @@
 </p>
 
 <p align="center">
+  <a href="#get-it"><b>Get it</b></a> &nbsp;&nbsp;
   <a href="docs/guide.md"><b>Guide</b></a> &nbsp;&nbsp;
   <a href="examples"><b>Examples</b></a> &nbsp;&nbsp;
   <a href="https://x.com/bearhuglang"><b>X</b></a>
@@ -23,6 +24,7 @@ It's open source, it has no dependencies, and you can try all of it without
 owning a robot.
 
 - [See it catch a mistake](#see-it-catch-a-mistake)
+- [Get it](#get-it)
 - [Try it in two minutes](#try-it-in-two-minutes)
 - [What it catches](#what-it-catches)
 - [Rules that stay on](#rules-that-stay-on)
@@ -55,7 +57,7 @@ why:
 error[D020]: 82deg is outside `Shoulder`, which goes from -60deg to 60deg
 ```
 
-## Try it in two minutes
+## Get it
 
 You need [Rust](https://rustup.rs) and a C compiler (`gcc` or `clang`).
 
@@ -65,30 +67,39 @@ cd Bearhug
 cargo install --path .
 ```
 
-**1. Give a program a hug.** One command looks for mistakes, runs the tests,
-breaks every sensor on purpose, and lists what each motor may do.
+## Try it in two minutes
+
+**1. Make a robot and drive it.** This makes a small one that works already. It has
+no body yet, only [a few lines of C](examples/rover.c) that pretend to be one.
 
 ```sh
-bearhug hug examples/dock.bear
+bearhug new rover
+cd rover
+bearhug run rover.bear rover.c
 ```
+
+<img src="assets/rover.gif" alt="A small robot with a bear's head drives up to a wall and stops in front of it, before the line at 20 centimetres." width="100%">
+
+**2. Give it a hug.** One command looks for mistakes, runs the tests, breaks every
+sensor on purpose, and lists what each motor may do.
+
+```sh
+bearhug hug rover.bear
+```
+
+**3. Break something.** Open `rover.bear`, change the `20cm` in the rule to `5cm`,
+and hug it again. One of the tests notices that the robot would hit something.
+
+**4. Look at a bigger one.** [dock.bear](examples/dock.bear) is a lift at a loading
+dock. This is its hug:
 
 <img src="assets/hug.gif" alt="The output of bearhug hug: no mistakes, 4 tests passed, 20 runs with a broken sensor, and the verdict Hugged." width="100%">
 
-**2. Run it.** This one drives a lift at a loading dock. There's no real lift
-behind it, only [a few lines of C](examples/dock.c) that pretend to be one.
-
-```sh
-bearhug run examples/dock.bear examples/dock.c
-```
+And this is its run, `bearhug run dock.bear dock.c`. On the way up somebody opens
+the gate, and the lift stops. The code that does that is one line, and it's not in
+the part that moves the lift.
 
 <img src="assets/run.gif" alt="The lift goes up to two metres. On the way to 2.9 metres somebody opens the gate, and the lift stops." width="100%">
-
-On the way up somebody opens the gate, and the lift stops. Look for the code that
-does that in [dock.bear](examples/dock.bear): it's one line, and it's not in the
-part that moves the lift.
-
-**3. Break something.** Open `examples/dock.bear`, change `go_to(2m)` to
-`go_to(4m)`, and hug it again.
 
 ## How it works
 
@@ -112,7 +123,9 @@ These are real messages from the compiler.
 | A motor with no way to stop | no `off` line | what should `saw` do when the program ends or crashes? |
 | Two things that must never meet | `never hand_in && closed` | can happen, and here are the steps that lead there |
 
-Most messages also say how to fix it.
+Most messages also say how to fix it. Each one has a number, and
+`bearhug explain D020` tells you what it means, with a program that has the mistake
+and one that doesn't. All 80 are on [one page](docs/mistakes.md).
 
 ## Rules that stay on
 
@@ -204,6 +217,7 @@ the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</su
 ## Where it is today
 
 Version 0.1.0. It's young, so here's exactly what has been tried.
+[CHANGELOG.md](CHANGELOG.md) says what is new.
 
 - [x] The compiler, the tests and the examples, on Linux (x86 and ARM), macOS and Windows
 - [x] Code for a microcontroller, on a Cortex-M3 that a computer pretends to be
@@ -226,7 +240,7 @@ can't know about a rule you forgot, a sensor that lies or a loose cable.
 <summary><b>Do I need to know robotics?</b></summary>
 
 No. If you've written some Python or JavaScript, most of this will look familiar.
-Start with [examples/dock.bear](examples/dock.bear).
+Start with `bearhug new rover`.
 </details>
 
 <details>
