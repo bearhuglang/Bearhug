@@ -1,0 +1,263 @@
+<p align="center">
+  <img src="assets/hero.gif" alt="A white bear hugs an orange block that says 45 degrees. When the code asks for 400 degrees, he lets go of it." width="100%">
+</p>
+
+<p align="center">
+  <a href="https://bearhug.run"><b>Website</b></a> &nbsp;&nbsp;
+  <a href="docs/guide.md"><b>Guide</b></a> &nbsp;&nbsp;
+  <a href="examples"><b>Examples</b></a> &nbsp;&nbsp;
+  <a href="https://x.com/bearhuglang"><b>X</b></a>
+</p>
+
+An app bug crashes the app. A robot bug crashes the robot.
+
+**Bearhug is a programming language made for robots.** You tell it what your robot
+is allowed to do. It reads your code before a motor moves and won't build a
+program that breaks those limits. Then it keeps checking while the robot runs.
+
+It's open source, it has no dependencies, and you can try all of it without
+owning a robot.
+
+- [See it catch a mistake](#see-it-catch-a-mistake)
+- [Try it in two minutes](#try-it-in-two-minutes)
+- [What it catches](#what-it-catches)
+- [Rules that stay on](#rules-that-stay-on)
+- [Test without a robot](#test-without-a-robot)
+- [Use it with the code you have](#use-it-with-the-code-you-have)
+- [How fast it is](#how-fast-it-is)
+- [Where it is today](#where-it-is-today)
+
+## See it catch a mistake
+
+<img src="assets/arm.gif" alt="A robot arm follows the angles in the code. At 82 degrees the program doesn't build, and the arm stays where it was." width="100%">
+
+The shoulder of this arm turns 60 degrees each way, so you write that down once:
+
+```
+type Shoulder = -60deg..=60deg
+type Elbow = -100deg..=100deg
+
+fn pose(s: Shoulder, e: Elbow) {}
+
+fn main() {
+    pose(82deg, 40deg)
+}
+```
+
+Now nobody can ask for more by accident. This program doesn't build, and it says
+why:
+
+```
+error[D020]: 82deg is outside `Shoulder`, which goes from -60deg to 60deg
+```
+
+## Try it in two minutes
+
+You need [Rust](https://rustup.rs) and a C compiler (`gcc` or `clang`).
+
+```sh
+git clone https://github.com/bearhuglang/Bearhug
+cd Bearhug
+cargo install --path .
+```
+
+**1. Give a program a hug.** One command looks for mistakes, runs the tests,
+breaks every sensor on purpose, and lists what each motor may do.
+
+```sh
+bearhug hug examples/dock.bear
+```
+
+<img src="assets/hug.gif" alt="The output of bearhug hug: no mistakes, 4 tests passed, 20 runs with a broken sensor, and the verdict Hugged." width="100%">
+
+**2. Run it.** This one drives a lift at a loading dock. There's no real lift
+behind it, only [a few lines of C](examples/dock.c) that pretend to be one.
+
+```sh
+bearhug run examples/dock.bear examples/dock.c
+```
+
+<img src="assets/run.gif" alt="The lift goes up to two metres. On the way to 2.9 metres somebody opens the gate, and the lift stops." width="100%">
+
+On the way up somebody opens the gate, and the lift stops. Look for the code that
+does that in [dock.bear](examples/dock.bear): it's one line, and it's not in the
+part that moves the lift.
+
+**3. Break something.** Open `examples/dock.bear`, change `go_to(2m)` to
+`go_to(4m)`, and hug it again.
+
+## How it works
+
+<img src="assets/how.gif" alt="Write, check, test, build, run." width="100%">
+
+You write a `.bear` file. Bearhug checks it, tests it, and turns it into plain C
+that any C compiler can build. The rules you wrote go along into the program, so
+they're still there when the robot moves.
+
+## What it catches
+
+These are real messages from the compiler.
+
+| The mistake | What you wrote | What Bearhug says |
+|---|---|---|
+| A number with no unit | `winch(150)` | expected `Pull`, found `int` |
+| Mixed up units | `2m + 4s` | `+` needs the same unit on both sides: left is in `m`, right is in `s` |
+| Too much for the machine | `winch(250N)` | 250 N is outside `Pull`, which goes from 0 N to 200 N |
+| A reading that could be anything | `winch(lever())` | this value could be outside `Pull` |
+| A camera's position given to the arm | `grab(box)` | expected `point in Base`, found `point in Camera` |
+| A motor with no way to stop | no `off` line | what should `saw` do when the program ends or crashes? |
+| Two things that must never meet | `never hand_in && closed` | can happen, and here are the steps that lead there |
+
+Most messages also say how to fix it.
+
+## Rules that stay on
+
+Some things go wrong after the program is built. A gate opens, a cable comes
+loose, the program crashes. So every motor says three things: how far it can go,
+when it may run, and what its safe value is.
+
+```
+type Speed = -0.5m/s..=0.5m/s                // how far it can go
+
+sensor fn gate_closed() -> bool
+sensor fn height() -> m? fresh 100ms         // older than that is no reading
+
+motor fn lift(v: Speed)
+    when v == 0m/s || gate_closed()          // never with the gate open
+    when v <= 0m/s || height() < 3m          // never up past the top
+    off 0m/s                                 // what it gets when anything ends
+```
+
+Leave one out and it doesn't build. While the lift is on, the rules are checked
+every 5 milliseconds, whatever the rest of the program is doing. The motor also
+gets its `off` value when the program ends, crashes or gets stuck.
+
+<img src="assets/winch.gif" alt="Two winches pull a crate and their sensor is unplugged. The one without rules crashes. The one with Bearhug stops after half a second." width="100%">
+
+<sub>A drawing of what the rules do, not a recording of real winches.</sub>
+
+## Test without a robot
+
+A test says what the sensors read, and then looks at what the motors got. It has
+its own clock, so an hour goes by in no time.
+
+```
+test "it stops when the gate opens" {
+    given gate_closed() = true
+    given height() = 1m
+    assert lift(0.3m/s)
+    given gate_closed() = false
+    sleep(10ms)
+    assert sent(lift) == 0m/s
+}
+```
+
+`bearhug test dock.bear --faults` runs every test again with one sensor gone
+quiet, frozen or jumping around, and shows you the runs worth a look.
+
+When something does go wrong on the robot, `--record` keeps everything the
+program saw, and `bearhug replay` plays that run again at your desk.
+
+## Use it with the code you have
+
+You don't have to rewrite your robot. Put the motors in Bearhug and keep the
+rest. A planner or an AI model can decide what to do, and what reaches the motors
+still goes through your rules.
+
+Every one of these works on a file in [examples](examples).
+
+| You have | Run | You get |
+|---|---|---|
+| Python | `bearhug lib gripper.bear gripper_hw.c --python` | a module to import |
+| C or C++ | `bearhug lib gripper.bear` | a library and a header |
+| ROS 2 | `bearhug ros2 base.bear` | a package, with sensors and motors as topics |
+| A simulator | `bearhug sim lift.bear` | the same program, driven from Python |
+| A microcontroller | `bearhug mcu gripper.bear` | C that needs no operating system |
+| An editor | `bearhug lsp` | mistakes while you type ([setup](editors)) |
+| An AI agent | `bearhug mcp` | check, test and guide as tools ([setup](agents)) |
+
+## How fast it is
+
+About as fast as C. It has no garbage collector, and units cost nothing while the
+program runs.
+
+| | C | Rust | Bearhug |
+|---|--:|--:|--:|
+| fannkuch | 187 ms | 176 ms | 176 ms |
+| matrix | 197 ms | 224 ms | 223 ms |
+| nbody | 236 ms | 191 ms | 240 ms |
+| particles | 93 ms | 400 ms | 100 ms |
+| sieve | 202 ms | 206 ms | 222 ms |
+| spectral | 306 ms | 306 ms | 310 ms |
+| trees | 190 ms | 242 ms | 40 ms |
+| words | 561 ms | 525 ms | 621 ms |
+
+<sub>Lower is better. Best of 5 on one cloud machine: 2 cores of a 2.1 GHz Intel
+Xeon, Ubuntu 24.04, GCC 13.3, Rust 1.100. `particles` and `trees` use words that
+Bearhug has for that kind of work, `columns` and `arena`. C written by hand to do
+the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</sub>
+
+## Where it is today
+
+Version 0.1.0. It's young, so here's exactly what has been tried.
+
+- [x] The compiler, the tests and the examples, on Linux
+- [x] Libraries for C, C++ and Python
+- [x] Servo drivers, against a stand-in that speaks their language
+- [ ] A real robot moved by Bearhug
+- [ ] macOS and Windows, tried by us
+- [ ] ROS 2, simulators and microcontrollers, tried by us
+- [ ] Programs to download, so you don't need Rust
+
+The compiler Bearhug started from did run in ROS 2, in simulators and on a real
+arm. [NOTICE.md](NOTICE.md) says who did what.
+
+**Keep a real stop button within reach.** Bearhug holds the rules you write. It
+can't know about a rule you forgot, a sensor that lies or a loose cable.
+
+## Questions
+
+<details>
+<summary><b>Do I need to know robotics?</b></summary>
+
+No. If you've written some Python or JavaScript, most of this will look familiar.
+Start with [examples/dock.bear](examples/dock.bear).
+</details>
+
+<details>
+<summary><b>Which robots does it work with?</b></summary>
+
+If you can move it from C, you can move it from Bearhug. Each motor and each
+sensor is one small C function, and `bearhug hw file.bear` writes that C file for
+you to fill in.
+</details>
+
+<details>
+<summary><b>Does "Hugged" mean my robot is safe?</b></summary>
+
+No. It means the program has no mistakes the compiler can find, and that its tests
+pass. It says nothing about the robot, the C code or a rule that's missing.
+</details>
+
+<details>
+<summary><b>Can an AI write it?</b></summary>
+
+Yes. The whole language is on [one page](docs/guide.md) that a model can read, and
+`bearhug mcp` lets it check and test its own work before anything moves.
+</details>
+
+## Help out
+
+Try it, break it, and [tell us what happened](https://github.com/bearhuglang/Bearhug/issues).
+If you have a robot and a stop button, we'd love to hear how it went.
+[CONTRIBUTING.md](CONTRIBUTING.md) says where everything is.
+
+## Credits
+
+Bearhug is built on [Dyno](https://github.com/dyno-lang/dyno) 0.5.0 by
+[nothingcanstopp](https://github.com/nothingcanstopp) and
+[TSchonleber](https://github.com/TSchonleber). They wrote the compiler we started
+from. Bearhug is a separate project, and they aren't involved in it.
+[NOTICE.md](NOTICE.md) has the details.
+
+[MIT License](LICENSE)
