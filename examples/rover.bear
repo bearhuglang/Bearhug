@@ -1,0 +1,56 @@
+// A small robot that drives up to a wall and stops in front of it.
+//
+//   bearhug hug rover.bear            check it, test it, break its sensor
+//   bearhug run rover.bear rover.c    drive it, with a wall made of numbers
+//
+// `bearhug new` starts a robot of your own from this one.
+
+type Speed = -0.5m/s..=0.5m/s       // the wheels never go faster than this
+
+// How much room there is in front. Older than 200 ms is no reading at all.
+sensor fn room() -> m? fresh 200ms
+
+motor fn drive(v: Speed)
+    when v <= 0m/s || room() > 20cm // forward only when there's room
+    off 0m/s                        // what it gets when anything goes wrong
+
+// Drives until 30 cm are left. `false` when it had to give up.
+fn to_the_wall() -> bool {
+    within 20s {
+        every 20ms {
+            let left = room() else { return false }
+            if left <= 30cm { break }
+            if !drive(Speed.clamp((left - 25cm) / 1s)) { return false }
+        }
+    } else {
+        drive(0m/s)
+        return false
+    }
+    drive(0m/s)
+    true
+}
+
+fn main() {
+    if to_the_wall() { print("stopped at the wall") } else { print("something is wrong, so it stopped") }
+}
+
+test "it stops in front of the wall" {
+    given room() = 2m changing by -sent(drive)
+    assert to_the_wall()
+    assert (room() else 0m) > 20cm
+    assert sent(drive) == 0m/s
+}
+
+test "it stops when something jumps in the way" {
+    given room() = 2m
+    assert drive(0.5m/s)
+    given room() = 10cm
+    sleep(10ms)
+    assert sent(drive) == 0m/s
+}
+
+test "it can always back away" {
+    given room() = 5cm
+    assert !drive(0.1m/s)
+    assert drive(-0.1m/s)
+}
