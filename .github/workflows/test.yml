@@ -1,0 +1,59 @@
+name: test
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, cc: gcc }
+          - { os: ubuntu-latest, cc: clang }
+          - { os: ubuntu-24.04-arm, cc: gcc } # like a Raspberry Pi or a Jetson
+          - { os: ubuntu-24.04-arm, cc: clang }
+          - { os: macos-latest, cc: cc }
+          - { os: windows-latest, cc: gcc }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      CC: ${{ matrix.cc }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --release
+      - run: cargo test --release
+      - run: ./target/release/bearhug hug examples/dock.bear
+      - run: ./target/release/bearhug run examples/dock.bear examples/dock.c
+      - run: ./target/release/bearhug run examples/shapes.bear
+      - run: ./target/release/bearhug test examples/tank.bear
+      - run: ./target/release/bearhug test examples/servo.bear
+      - run: ./target/release/bearhug run examples/servo.bear examples/servo.c
+      - run: ./target/release/bearhug test examples/reach.bear
+      - run: ./target/release/bearhug run examples/reach.bear examples/reach.c
+      - run: node editors/vscode/test.js target/release/bearhug
+        if: runner.os != 'Windows'
+  chip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi libnewlib-arm-none-eabi qemu-system-arm
+      - run: cargo build --release
+      - run: python3 tests/mcu/chip.py
+  # bearhug as WebAssembly, for the page where a program runs in the browser
+  wasm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add wasm32-wasip1
+      - run: cargo build --release --target wasm32-wasip1
+      - run: node play/test.mjs target/wasm32-wasip1/release/bearhug.wasm
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bearhug-wasm
+          path: target/wasm32-wasip1/release/bearhug.wasm
