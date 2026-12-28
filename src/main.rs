@@ -319,7 +319,22 @@ fn main() {
     start()
 }
 
+/// `bearhug guide | head` closes the pipe before everything is printed. That is
+/// no reason for a panic: whoever was reading has seen enough. 141 is what a
+/// shell gives for a program that ended this way.
+fn quiet_when_nobody_reads() {
+    let usual = std::panic::take_hook();
+    std::panic::set_hook(Box::new(move |why| {
+        let said = why.payload().downcast_ref::<String>().map_or("", |s| s);
+        if said.starts_with("failed printing to std") {
+            exit(141);
+        }
+        usual(why);
+    }));
+}
+
 fn start() {
+    quiet_when_nobody_reads();
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.first().is_some_and(|a| a == "fmt") {
         fmt::main(&args[1..]);
