@@ -1,0 +1,38 @@
+# Changes
+
+## 0.1.0
+
+The first release.
+
+**Before the robot moves**
+
+- Units and limits are part of a type, so `winch(250N)` on a 200 N winch doesn't
+  build, and neither does `2m + 4s`.
+- A motor says how far it can go, when it may run and what its safe value is.
+  Without all three the program doesn't build.
+- `machine` tries every order of events, and shows the steps to anything that must
+  never happen.
+- Points know which frame they are in.
+
+**While it runs**
+
+- The rules of a motor are checked every 5 ms, whatever the rest of the program
+  does. The motor gets its `off` value when the program ends, crashes or hangs.
+- `--record` keeps what the program saw, and `bearhug replay` plays it again.
+
+**Commands**
+
+- `bearhug hug` does everything at once: mistakes, tests, broken sensors, motors,
+  and a fingerprint of the code.
+- `bearhug new` makes a robot that works already.
+- `bearhug explain` says what each of the 80 mistakes means, with a program that
+  has it and one that doesn't.
+- `lib`, `ros2`, `sim` and `mcu` put a program into Python, C, C++, ROS 2, a
+  simulator or a microcontroller.
+- `lsp` is for editors, and `mcp` is for AI agents.
+
+**Downloads**
+
+- Ready to run on Linux (x86 and ARM), macOS (Apple silicon) and Windows, with a
+  SHA-256 for each file that the installers check.
+- `bearhug.wasm`, the whole compiler for a browser.
