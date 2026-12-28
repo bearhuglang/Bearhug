@@ -21,6 +21,10 @@ page are enough: "Numbers and units", "Limits", "Motors and sensors", "Time",
 The examples that this page names come with a release, in `examples` next to
 `bearhug`, and are at https://github.com/bearhuglang/Bearhug/tree/main/examples.
 
+Where this page says that something was tried or measured on hardware, in ROS 2
+or in a simulator, that was done with Dyno 0.5.0, which Bearhug started from.
+Bearhug has not moved a real robot yet.
+
 ## Numbers and units
 
 `int` is a whole number of 64 bits, `float` has 64 bits. There are also `i8` to
@@ -1866,6 +1870,40 @@ nested, before the stack is full. The panic is the same, the depth is not, so
 one of the two can get through where the other stops. A test that is there to
 fill the stack wants `--built`.
 
+## Everything at once
+
+`bearhug hug lift.bear` does all that can be done without the robot. It looks
+for mistakes, runs the tests, runs them again with every sensor broken in turn,
+and lists the motors with their limits:
+
+```
+lift.bear
+
+  code     no mistakes
+  tests    4 passed
+  faults   20 runs with a broken sensor, 2 to look at: `bearhug test lift.bear --faults`
+  motors   lift: -0.5m/s..=0.5m/s, 2 rules, off 0m/s
+  sha256   dbc174a4d1f0b813fa33794f06704ad5ba0a358b9ea5d0301a4f5c70ca07de22
+
+ʕ-ᴥ-ʔ  Hugged.
+```
+
+It ends with `Hugged` and 0 when there is no mistake and every test passes, and
+with `Let go`, the reason and 1 when not. A program without tests is let go
+too: nobody has tried it. Runs to look at don't change the verdict, because a
+marked run is a question for you and not a mistake.
+
+- C files that the tests need come after the program, as with `bearhug test`.
+  The broken sensors are then left out, and it says so.
+- `sha256` is a fingerprint of the code: every file of the program in the order
+  they are read, then the C files. Folders and the line ends of Windows don't
+  change it, and one letter does. So two people can see whether they talk about
+  the same program.
+- `--json` prints the same as one JSON object, for a build server.
+
+`Hugged` is about the program. It doesn't say that the rules are the right ones
+for the robot, or that the C code does what it is told.
+
 ## A recording of a run
 
 ```
@@ -2057,6 +2095,7 @@ It is in [examples](../examples) as `tank.bear`, with more tests and the C file.
 ## Commands
 
 ```
+bearhug hug file.bear              check, test, break the sensors, list the motors
 bearhug check file.bear            look for mistakes, and build nothing
 bearhug test file.bear             run the tests, without a robot
 bearhug test file.bear --faults    and each test again with one sensor gone wrong
