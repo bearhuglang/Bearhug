@@ -8,6 +8,11 @@
   <a href="https://x.com/bearhuglang"><b>X</b></a>
 </p>
 
+<p align="center">
+  <a href="https://github.com/bearhuglang/Bearhug/actions/workflows/test.yml"><img src="https://github.com/bearhuglang/Bearhug/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff9f1c" alt="MIT License"></a>
+</p>
+
 An app bug crashes the app. A robot bug crashes the robot.
 
 **Bearhug is a programming language made for robots.** You tell it what your robot
@@ -200,12 +205,13 @@ the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</su
 
 Version 0.1.0. It's young, so here's exactly what has been tried.
 
-- [x] The compiler, the tests and the examples, on Linux
+- [x] The compiler, the tests and the examples, on Linux (x86 and ARM) and Windows
+- [x] Code for a microcontroller, on a Cortex-M3 that a computer pretends to be
 - [x] Libraries for C, C++ and Python
 - [x] Servo drivers, against a stand-in that speaks their language
 - [ ] A real robot moved by Bearhug
-- [ ] macOS and Windows, tried by us
-- [ ] ROS 2, simulators and microcontrollers, tried by us
+- [ ] ROS 2 and simulators, tried by us
+- [ ] A real microcontroller
 - [ ] Programs to download, so you don't need Rust
 
 The compiler Bearhug started from did run in ROS 2, in simulators and on a real
