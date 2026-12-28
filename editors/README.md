@@ -34,7 +34,7 @@ Its README says how to put it in.
 Not tried. For Neovim 0.11 or newer, in `init.lua`:
 
 ```lua
-vim.filetype.add({ extension = { dy = 'bearhug' } })
+vim.filetype.add({ extension = { bear = 'bearhug' } })
 vim.lsp.config('bearhug', { cmd = { 'bearhug', 'lsp' }, filetypes = { 'bearhug' } })
 vim.lsp.enable('bearhug')
 ```
