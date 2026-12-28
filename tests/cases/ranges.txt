@@ -1,0 +1,367 @@
+=== a value inside
+type Percent = 0..=100
+fn main() {
+    let p: Percent = 40
+    print(p)
+}
+--- out
+40
+=== clamp
+type Percent = 0..=100
+fn main() {
+    let n = 250
+    print(Percent.clamp(n))
+}
+--- out
+100
+=== clamp from below with units
+type Tilt = -10deg..=10deg
+fn main() {
+    let a = -45deg
+    print(round(Tilt.clamp(a) to deg))
+}
+--- out
+-10.0
+=== check
+type Percent = 0..=100
+fn main() {
+    let a = 50
+    let b = 101
+    print(Percent.check(a))
+    print(Percent.check(b))
+}
+--- out
+some(50)
+none
+=== a range works as its base
+type Percent = 0..=100
+fn half(n: int) -> int { n / 2 }
+fn main() {
+    let p: Percent = 80
+    print(half(p) + p)
+}
+--- out
+120
+=== match on a range needs no default
+type Level = 0..=3
+fn name(l: Level) -> str {
+    match l {
+        0 => "off"
+        1 | 2 => "on"
+        3 => "max"
+    }
+}
+fn main() { print(name(2)) }
+--- out
+on
+=== a range in a struct
+type Duty = 0.0..=1.0
+struct Motor { duty: Duty }
+fn main() {
+    let m = Motor { duty: 0.5 }
+    print(m)
+}
+--- out
+Motor { duty: 0.5 }
+=== constant sums are checked
+type Percent = 0..=100
+fn main() {
+    let p: Percent = 60 + 40
+    print(p)
+}
+--- out
+100
+=== a literal outside
+type Elbow = -90deg..=90deg
+fn main() { let a: Elbow = 400deg }
+--- error D020 400deg is outside `Elbow`, which goes from -90deg to 90deg
+=== a sum outside
+type Percent = 0..=100
+fn main() { let p: Percent = 60 + 41 }
+--- error D020 101 is outside
+=== a value that isn't known
+type Percent = 0..=100
+fn f(n: int) -> Percent { n }
+fn main() {}
+--- error D021 Percent.clamp
+=== arithmetic leaves the range
+type Percent = 0..=100
+fn f(p: Percent) -> Percent { p + 1 }
+fn main() {}
+--- error D021
+=== changing in place leaves the range
+type Percent = 0..=100
+fn main() {
+    var p: Percent = 5
+    p += 1
+}
+--- error D021
+=== a range can't be changed through its base
+type Percent = 0..=100
+fn bump(mut n: int) { n += 1000 }
+fn main() {
+    var p: Percent = 5
+    bump(mut p)
+}
+--- error D010
+=== one range into another
+type Small = 0..=10
+type Big = 0..=100
+fn f(b: Big) -> Small { b }
+fn main() {}
+--- error D021
+=== an empty range
+type Bad = 5..=1
+fn main() {}
+--- error D009
+=== mixed ends
+type Bad = 1m..=5s
+fn main() {}
+--- error D010
+=== wrong unit in a range
+type Elbow = -90deg..=90deg
+fn main() { let a: Elbow = 5m }
+--- error D010
+=== not a number can't be limited
+type Duty = 0.0..=1.0
+fn main() {
+    var x = 0.0
+    x = x / x
+    print(Duty.clamp(x))
+}
+--- panic not a number
+=== not a number is not in a range
+type Duty = 0.0..=1.0
+fn main() {
+    var x = 0.0
+    x = x / x
+    print(Duty.check(x))
+}
+--- out
+none
+=== a range in a list
+type Percent = 0..=100
+fn main() {
+    let xs: [Percent] = [1, 2, 300]
+}
+--- error D020 300
+
+=== min of a limited value stays inside
+type Percent = 0..=100
+fn f(n: int) -> Percent {
+    var p = Percent.clamp(n)
+    p = min(p, 50)
+    p
+}
+fn main() { print("{f(400)} {f(-3)} {f(7)}") }
+--- out
+50 0 7
+=== max and min together
+type Percent = 0..=100
+fn f(n: int) -> Percent { max(0, min(n, 100)) }
+fn main() { print("{f(400)} {f(-3)} {f(7)}") }
+--- out
+100 0 7
+=== min alone isn't enough
+type Percent = 0..=100
+fn f(n: int) -> Percent { min(n, 100) }
+fn main() {}
+--- error D021
+=== a limit that is too high
+type Percent = 0..=100
+fn f(n: int) -> Percent { max(0, min(n, 101)) }
+fn main() {}
+--- error D021
+=== the other way round
+type Elbow = -90deg..=90deg
+type Up = 0deg..=90deg
+fn f(e: Elbow) -> Elbow { -e }
+fn g(e: Elbow) -> Up { abs(e) }
+fn h(e: Elbow) -> Elbow { max(-45deg, min(e, 45deg)) }
+fn main() { print("{round(f(30deg) to deg)} {round(g(-90deg) to deg)} {round(h(80deg) to deg)}") }
+--- out
+-30.0 90.0 45.0
+=== a float could be no number
+type Power = 0.0..=1.0
+fn f(x: float) -> Power { max(0.0, min(x, 1.0)) }
+fn main() {}
+--- error D021
+=== a different range
+type Small = 0..=10
+type Big = 5..=100
+fn f(b: Big) -> Small { min(b, 11) }
+fn main() {}
+--- error D021
+=== a constant that doesn't fit an int is not another number
+type Power = 0..=100
+const NS_TOTAL = 4000000000 * 4000000000
+motor fn hw_power(p: Power) when true off 0
+fn main() { hw_power(NS_TOTAL / 200000000000000000) }
+--- error D068 this is 16000000000000000000, more than `int` can hold
+=== constants at the ends of an int
+const BIG = 9223372036854775807
+const SMALL = -9223372036854775807 - 1
+fn main() {
+    let a: u8 = 200 + 55
+    print("{a} {BIG - 1 + 1} {SMALL + 1} {-(-5)}")
+}
+--- out
+255 9223372036854775807 -9223372036854775807 5
+=== one more than an int
+const BIG = 9223372036854775807
+fn main() { print(BIG + 1) }
+--- error D068 more than `int` can hold
+=== one less than an int
+fn main() { print(-9223372036854775807 - 2) }
+--- error D068 this is -9223372036854775809, less than `int` can hold
+=== the smallest int has no other side
+const SMALL = -9223372036854775807 - 1
+fn main() { print(-SMALL) }
+--- error D068 more than `int` can hold
+=== a sum that doesn't fit a small number
+fn main() {
+    let a: u8 = 200 + 56
+}
+--- error D068 this is 256, more than `u8` can hold
+=== a constant that doesn't fit can't be an index
+const FAR = 4294967296 * 4294967296 + 2
+fn main() {
+    var xs = [0; 4]
+    xs[FAR] = 7
+}
+--- error D068
+=== a limit missed by the last digit is the limit
+type Reach = 0cm..=30cm
+type Part = -0.3..=0.3
+fn main() {
+    let r: Reach = 10cm + 20cm
+    let low: Reach = 30cm - 10cm - 20cm
+    let p: Part = -0.1 - 0.2
+    print("{r} {low} {p} {r == 30cm}")
+}
+--- out
+0.3 m 0 m -0.3 true
+=== a limit missed by more is missed
+type Reach = 0cm..=30cm
+fn main() {
+    let r: Reach = 10cm + 20cm + 0.000001mm
+}
+--- error D020 is outside `Reach`
+=== what is not a number is in no range
+type Duty = 0.0..=1.0
+fn main() {
+    let d: Duty = min(0.0 / 0.0, 1.0)
+    print(d)
+}
+--- error D021 this value could be outside `Duty`
+=== nor is it a constant in one
+type Duty = 0.0..=1.0
+fn main() {
+    let d: Duty = 0.0 / 0.0
+}
+--- error D020 is outside `Duty`
+=== the smallest whole number has no opposite
+type Any = -9223372036854775807 - 1..=9223372036854775807
+type Power = 0..=100
+fn f(w: Any) -> Power { min(abs(w), 100) }
+fn main() {}
+--- error D021 this value could be outside `Power`
+=== nor one with a minus
+type Any = -9223372036854775807 - 1..=9223372036854775807
+type Low = -9223372036854775807..=5
+fn f(w: Any) -> Low { min(-w, 5) }
+fn main() {}
+--- error D021 this value could be outside `Low`
+=== a range that stops short of the smallest number has both
+type Most = -9223372036854775807..=9223372036854775807
+type Power = 0..=100
+fn f(w: Most) -> Power { min(abs(w), 100) }
+fn g(w: Most) -> Power { min(max(-w, 0), 100) }
+fn main() { print("{f(Most.clamp(-250))} {g(Most.clamp(-7))}") }
+--- out
+100 7
+=== a let that is one of a few fixed values fits
+type Speed = -1m/s..=1m/s
+type Level = 0..=3
+enum Gear { Low, Mid, High }
+fn pick(up: bool) -> Speed {
+    let v = if up { 0.5m/s } else { -0.5m/s }
+    v
+}
+fn geared(g: Gear) -> Speed {
+    let v = match g {
+        Gear.Low => 0.1m/s
+        Gear.Mid => 0.4m/s
+        Gear.High => 1m/s
+    }
+    let w = v
+    -w
+}
+fn early(up: bool) -> Speed? {
+    let v = if up { 0.5m/s } else { return none }
+    v
+}
+fn level(n: int) -> Level {
+    let l = if n > 10 { 3 } else if n > 5 { 2 } else { 0 }
+    l
+}
+fn main() {
+    print("{pick(true)} {pick(false)} {geared(Gear.High)} {early(true) else 0m/s} {level(7)}")
+}
+--- out
+0.5 m/s -0.5 m/s -1 m/s 0.5 m/s 2
+=== one of them outside is refused
+type Speed = -1m/s..=1m/s
+fn pick(up: bool) -> Speed {
+    let v = if up { 0.5m/s } else { 1.5m/s }
+    v
+}
+fn main() {}
+--- error D021 this value could be outside `Speed`
+=== a var can change after it is made
+type Speed = -1m/s..=1m/s
+fn pick(up: bool) -> Speed {
+    var v = if up { 0.5m/s } else { -0.5m/s }
+    v = v * 4
+    v
+}
+fn main() {}
+--- error D021 this value could be outside `Speed`
+=== one way that is not fixed is enough
+type Speed = -1m/s..=1m/s
+fn far() -> m/s {
+    7m/s
+}
+fn pick(up: bool) -> Speed {
+    let v = if up { 0.5m/s } else { far() }
+    v
+}
+fn main() {}
+--- error D021 this value could be outside `Speed`
+=== a sum of a fixed value is a new value
+type Speed = -1m/s..=1m/s
+fn pick(up: bool) -> Speed {
+    let v = if up { 0.5m/s } else { -0.5m/s }
+    v * 3
+}
+fn main() {}
+--- error D021 this value could be outside `Speed`
+=== a setting is not a fixed value
+type Speed = -1m/s..=1m/s
+setting s = 0.5m/s
+fn pick() -> Speed {
+    let v = s
+    v
+}
+fn main() {}
+--- error D021 this value could be outside `Speed`
+=== a list of ranged values stays one
+type Speed = -1m/s..=1m/s
+fn longest(xs: [m/s]) -> m/s {
+    xs[0]
+}
+fn main() {
+    let xs: [Speed] = [0.5m/s]
+    print(longest(xs))
+}
+--- error D010 expected `[m/s]`, found `[Speed]`

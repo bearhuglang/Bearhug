@@ -1,0 +1,1173 @@
+=== extern: math from C
+extern fn fmax(a: m, b: m) -> m
+extern fn labs(n: int) -> int
+fn main() { print("{fmax(3m, 40cm)} {labs(-4)}") }
+--- out
+3 m 4
+
+=== extern: units are checked
+extern fn fmax(a: m, b: m) -> m
+fn main() { print(fmax(3m, 4s)) }
+--- error D011 found `s`
+
+=== extern: limits are checked
+type Power = 0..=100
+extern fn labs(n: Power) -> int
+fn main() { print(labs(101)) }
+--- error D020 outside `Power`
+
+=== extern: no text
+extern fn puts(s: str) -> int
+fn main() { print(puts("a")) }
+--- error D054 can't be passed to C
+
+=== extern: no promise about limits
+type Power = 0..=100
+extern fn labs(n: int) -> Power
+fn main() { print(labs(1)) }
+--- error D054 C can't promise
+
+=== extern can still be a name
+fn main() {
+    let extern = 1
+    print(extern)
+}
+--- out
+1
+
+=== motor: stops when the program ends
+type Speed = -1m/s..=1m/s
+motor fn hw_speed(v: Speed) when true off 0m/s
+fn main() { hw_speed(0.5m/s) }
+--- out
+speed 0.5
+speed 0
+=== motor: stops when the program crashes
+type Speed = -1m/s..=1m/s
+motor fn hw_speed(v: Speed) when true off 0m/s
+fn main() {
+    let xs = [1, 2]
+    hw_speed(1m/s)
+    for i in 0..3 { print(xs[i]) }
+}
+--- panic index
+speed 1
+1
+2
+speed 0
+=== motor: stops when the program fails
+type Power = 0..=100
+motor fn hw_power(p: Power)
+    when true
+    off 0
+fn go() -> int ! str {
+    hw_power(40)
+    fail "no"
+}
+fn main() -> int ! str { go()? }
+--- exit no
+=== motor: one that wasn't used is left alone
+type Power = 0..=100
+type Speed = -1m/s..=1m/s
+motor fn hw_power(p: Power) when true off 0
+motor fn hw_speed(v: Speed) when true off 0m/s
+fn main() {
+    if hw_never() { hw_speed(1m/s) }
+    hw_power(3)
+}
+extern fn hw_never() -> bool
+--- out
+power 3
+power 0
+=== motor: off goes in the order of the file
+type Power = 0..=100
+motor fn hw_brake(on: bool) off true when true
+motor fn hw_power(p: Power) off 0 when true
+fn main() {
+    hw_power(3)
+    hw_brake(false)
+}
+--- out
+power 3
+brake 0
+brake 1
+power 0
+=== motor: a rule that doesn't hold
+type Power = 0..=100
+motor fn hw_power(p: Power) when hw_never() off 0
+sensor fn hw_never() -> bool
+fn main() { print(hw_power(50)) }
+--- out
+power 0
+false
+=== motor: a rule can look at the value
+type Speed = -1m/s..=1m/s
+sensor fn hw_never() -> bool
+motor fn hw_speed(v: Speed) when v <= 0m/s || hw_never() off 0m/s
+fn main() { print("{hw_speed(1m/s)} {hw_speed(-1m/s)}") }
+--- out
+speed 0
+speed -1
+false true
+speed 0
+=== motor: the rule holds while the program waits
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when hw_lid() off 0
+fn main() {
+    print(hw_power(7))
+    let start = now()
+    sleep(120ms)
+    print(now() - start >= 120ms && now() - start < 200ms)
+}
+--- out
+power 7
+true
+power 0
+true
+power 0
+=== motor: no limits
+motor fn hw_speed(v: m/s) when true off 0m/s
+fn main() { hw_speed(1m/s) }
+--- error D055 v: Limit
+=== motor: no rule
+type Power = 0..=100
+motor fn hw_power(p: Power) off 0
+fn main() { hw_power(1) }
+--- error D056 when may `hw_power` run?
+=== motor: no safe value
+type Power = 0..=100
+motor fn hw_power(p: Power) when true
+fn main() { hw_power(1) }
+--- error D057 for example `off 0`
+=== motor: the safe value has to be allowed
+type Power = 10..=100
+motor fn hw_power(p: Power) when true off 0
+fn main() { hw_power(20) }
+--- error D020 0 is outside `Power`
+=== motor: a value that isn't limited
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn go(n: int) { hw_power(n) }
+fn main() { go(3) }
+--- error D021 Power.clamp
+=== motor: the rule is a yes or no
+type Power = 0..=100
+motor fn hw_power(p: Power) when 3 off 0
+fn main() { hw_power(1) }
+--- error D010 bool
+=== motor: two values
+motor fn hw_power(p: int, q: int) when true off 0
+fn main() {}
+--- error D003 a motor takes one value
+=== sensor: a reading gets old
+sensor fn hw_distance() -> m? fresh 400ms
+fn main() {
+    print(hw_distance())
+    sleep(5ms)
+    print(hw_distance())
+    sleep(600ms)
+    print(hw_distance())
+}
+--- out
+some(1 m)
+some(1 m)
+none
+=== sensor: how long is it good for
+sensor fn hw_distance() -> m?
+fn main() { print(hw_distance()) }
+--- error D058 fresh 200ms
+=== sensor: a time, not a number
+sensor fn hw_distance() -> m? fresh 3
+fn main() { print(hw_distance()) }
+--- error D011
+=== motor and sensor can still be names
+fn main() {
+    let motor = 1
+    let sensor = 2
+    let off = 3
+    let fresh = 4
+    print(motor + sensor + off + fresh)
+}
+--- out
+10
+
+=== motor: a rule that refuses the safe value
+sensor fn hw_never() -> bool
+motor fn hw_brake(on: bool) when on || hw_never() off false
+fn main() { hw_brake(true) }
+--- error D059 can refuse its own `off` value
+=== motor: a rule that refuses the safe number
+type Speed = -1m/s..=1m/s
+sensor fn hw_never() -> bool
+motor fn hw_speed(v: Speed) when v < 0m/s || hw_never() off 0m/s
+fn main() { hw_speed(0m/s) }
+--- error D059 `v == ... ||`
+=== motor: a rule that allows the safe value
+type Speed = -1m/s..=1m/s
+sensor fn hw_never() -> bool
+motor fn hw_brake(on: bool) when !on || hw_never() off false
+motor fn hw_speed(v: Speed) when hw_never() || (v >= -0.5m/s && !(v > 0m/s)) off 0m/s
+fn main() { print("{hw_brake(true)} {hw_speed(1m/s)}") }
+--- out
+brake 0
+speed 0
+false false
+=== motor: off only after a crash, normal end
+motor fn hw_brake(on: bool) when true off true on crash
+fn main() {
+    hw_brake(true)
+    hw_brake(false)
+}
+--- out
+brake 1
+brake 0
+=== motor: off only after a crash, crash
+motor fn hw_brake(on: bool) when true off true on crash
+fn main() {
+    hw_brake(false)
+    let xs = [1]
+    for i in 0..2 { print(xs[i]) }
+}
+--- panic index
+brake 0
+1
+brake 1
+=== motor: off only after a crash, failing
+motor fn hw_brake(on: bool) off true on crash when true
+fn go() -> int ! str { fail "no" }
+fn main() -> int ! str {
+    hw_brake(false)
+    go()?
+}
+--- exit no
+=== motor: the rule holds in a loop that never waits
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when hw_lid() off 0
+fn main() {
+    let _ = hw_power(7)
+    let start = now()
+    var n = 0
+    while now() - start < 200ms { n = (n + 1) % 1000 }
+    let _ = hw_power(8)
+    print("still here")
+}
+--- out
+power 7
+power 0
+power 0
+still here
+power 0
+=== motor: the rule holds in a function that calls itself
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when hw_lid() off 0
+fn wait(start: s, n: int) -> int {
+    if n == 0 || now() - start > 200ms { return 1 }
+    wait(start, n - 1) + wait(start, n - 1)
+}
+fn main() {
+    let _ = hw_power(7)
+    let n = wait(now(), 40)
+    print("back {n > 0}")
+}
+--- out
+power 7
+power 0
+back true
+power 0
+=== motor: a program that is stuck in C is stopped
+type Power = 0..=100
+extern fn hw_stuck()
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_power(7)
+    hw_stuck()
+}
+--- panic stopped: a motor was on
+=== motor: what it printed before it got stuck is not lost
+type Power = 0..=100
+extern fn hw_stuck()
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_power(7)
+    print("the last line")
+    hw_stuck()
+}
+--- panic stopped: a motor was on
+power 7
+the last line
+=== motor: C code that ends the program
+type Power = 0..=100
+extern fn hw_exit()
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_power(7)
+    hw_exit()
+}
+--- exit
+=== motor: one that gets stuck doesn't keep the others on
+type Power = 0..=100
+motor fn hw_jam(p: Power) when true off 0
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_jam(1)
+    hw_power(7)
+}
+--- panic stopped: a motor was on
+=== motor: the safe value has to be known
+type Power = 0..=100
+fn low() -> Power { 0 }
+motor fn hw_power(p: Power) when true off low()
+fn main() { hw_power(7) }
+--- error D060 has to be fixed
+=== motor: not from a parallel loop
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when hw_lid() off 0
+fn go() { hw_power(5) }
+fn main() {
+    var xs = [1, 2]
+    parallel for mut x in xs {
+        go()
+        x += 1
+    }
+}
+--- error D053 can't use `hw_lid`
+=== motor: looking at the rules changes nothing else
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn find(xs: [int], x: int) -> int {
+    for i in 0..xs.len { if xs[i] == x { return i } }
+    -1
+}
+fn main() {
+    hw_power(1)
+    var xs: [int] = []
+    for i in 0..=30000 { xs.push(i * 2) }
+    print("{xs.len} {find(xs, 50000)} {find(xs, 7)}")
+    var last = 0
+    for x in xs {
+        if x == 41000 { break }
+        if x % 4 == 0 { continue }
+        last = x
+    }
+    var sum = 0
+    for a in 0..100000 {
+        if a % 3 == 0 { continue }
+        if a > 90000 { break }
+        sum += a
+    }
+    let none: [int] = []
+    for i in 5..none.len { print("never {i}") }
+    for k in i8(100)..=i8(126) { sum += int(k) }
+    print("{last} {sum}")
+}
+--- out
+power 1
+30001 25000 -1
+40998 2700003051
+power 0
+=== motor: numbers are still checked
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_power(1)
+    let xs = [1, 2, 3]
+    for round in 0..2 {
+        var i = 0
+        for k in 0..3 { i += 2 }
+        print(xs[i])
+    }
+}
+--- panic index 6
+=== motor: a stuck one goes last
+type Power = 0..=100
+motor fn hw_jam(p: Power) when true off 0
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    hw_power(7)
+    hw_jam(0)
+}
+--- panic stopped: a motor was on
+power 7
+jam 0
+power 0
+jam 0
+=== sensor: each value has its own last reading
+sensor fn hw_side(side: int) -> m? fresh 400ms
+fn main() {
+    print(hw_side(0))
+    print(hw_side(1))
+    print(hw_side(0))
+}
+--- out
+some(0.3 m)
+none
+some(0.3 m)
+=== sent: the last value a motor got
+type Power = 0..=100
+sensor fn hw_never() -> bool
+motor fn hw_power(p: Power) when p <= 50 || hw_never() off 0
+fn main() {
+    print(sent(hw_power))
+    let _ = hw_power(40)
+    print(sent(hw_power))
+    let _ = hw_power(90)
+    print(sent(hw_power))
+}
+--- out
+0
+power 40
+40
+power 0
+0
+power 0
+=== sent: a rule can look at another motor
+type Speed = -1m/s..=1m/s
+motor fn hw_brake(on: bool) when true off true
+motor fn hw_speed(v: Speed) when v == 0m/s || !sent(hw_brake) off 0m/s
+fn main() {
+    print(hw_speed(1m/s))
+    hw_brake(false)
+    print(hw_speed(1m/s))
+    hw_brake(true)
+    sleep(20ms)
+    print(sent(hw_speed))
+}
+--- out
+speed 0
+false
+brake 0
+speed 1
+true
+brake 1
+speed 0
+0 m/s
+brake 1
+speed 0
+=== sent: only a motor
+sensor fn hw_lid() -> bool
+fn main() { print(sent(hw_lid)) }
+--- error D007 the name of a motor
+=== sent: not from a parallel loop
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn main() {
+    var xs = [1, 2]
+    parallel for mut x in xs { x += sent(hw_power) }
+}
+--- error D053 can't use `hw_power`
+=== sent is built in
+fn sent(n: int) -> int { n }
+fn main() { print(sent(1)) }
+--- error D005 built in
+=== given: a sensor reads what the test says
+sensor fn hw_lid() -> bool
+sensor fn hw_distance() -> m? fresh 40ms
+test "readings" {
+    given hw_lid() = true
+    assert hw_lid()
+    given hw_lid() = false
+    assert !hw_lid()
+    given hw_distance() = 2m
+    assert (hw_distance() else 0m) == 2m
+}
+--- tests
+=== given: a missed reading gets old
+sensor fn hw_distance() -> m? fresh 40ms
+test "old" {
+    given hw_distance() = 2m
+    assert (hw_distance() else 0m) == 2m
+    given hw_distance() = none
+    sleep(30ms)
+    assert (hw_distance() else 0m) == 2m
+    sleep(20ms)
+    assert (hw_distance() else 0m) == 0m
+}
+--- tests
+=== given: one reading for each value
+sensor fn turn(joint: int) -> deg
+sensor fn far(side: int, low: bool) -> cm? fresh 100ms
+test "values" {
+    given turn(1) = 10deg
+    given turn(2) = -20deg
+    given turn(1) = 11deg
+    assert turn(1) == 11deg && turn(2) == -20deg
+    given far(0, true) = 30cm
+    given far(1, false) = none
+    assert (far(0, true) else 0cm) == 30cm
+    assert (far(1, false) else 0cm) == 0cm
+}
+--- tests
+=== given: the motor stops when its rule stops holding
+type Power = 0..=100
+sensor fn lid() -> bool
+motor fn pump(p: Power) when p == 0 || lid() off 0
+test "lid" {
+    given lid() = true
+    assert pump(7)
+    assert sent(pump) == 7
+    given lid() = false
+    sleep(10ms)
+    assert sent(pump) == 0
+    assert !pump(7)
+}
+--- tests
+=== given: a reading that changes later
+sensor fn lid() -> bool
+sensor fn far() -> cm? fresh 100ms
+test "later" {
+    given lid() = true
+    given lid() = false after 2s
+    given far() = 30cm
+    given far() = none after 1s
+    assert lid() && (far() else 0cm) == 30cm
+    sleep(990ms)
+    assert (far() else 0cm) == 30cm
+    sleep(50ms)
+    assert (far() else 0cm) == 30cm
+    sleep(100ms)
+    assert (far() else 0cm) == 0cm
+    assert lid()
+    sleep(1s)
+    assert !lid()
+    given lid() = true
+    assert lid()
+}
+--- tests
+=== given: the delay is a time
+sensor fn lid() -> bool
+test "t" { given lid() = true after 3 }
+--- error D011 expected `s`
+=== given: no reading
+sensor fn lid() -> bool
+test "none" { assert lid() }
+--- fails gave it no reading. Write `given lid() = ...`
+=== given: the next test starts without readings
+type Power = 0..=100
+sensor fn turn(joint: int) -> deg
+motor fn pump(p: Power) when true off 0
+test "first" {
+    given turn(1) = 10deg
+    pump(5)
+    assert turn(1) == 10deg && sent(pump) == 5
+}
+test "second" {
+    assert sent(pump) == 0
+    assert turn(1) == 10deg
+}
+--- fails gave it no reading. Write `given turn(...) = ...`
+=== given: only in a test
+sensor fn hw_lid() -> bool
+fn main() { given hw_lid() = true }
+--- error D061 `given` is for tests
+=== given: only a sensor
+fn lid() -> bool { true }
+test "t" { given lid() = true }
+--- error D007 `lid` is not a sensor
+=== given: the reading has the type of the sensor
+sensor fn hw_distance() -> m? fresh 40ms
+test "t" { given hw_distance() = 2s }
+--- error D011 found `s`
+=== given: as many values as the sensor takes
+sensor fn turn(joint: int) -> deg
+test "t" { given turn() = 2deg }
+--- error D018 `turn` takes 1 value, found 0
+=== changing by: a motor moves what a sensor reads
+type Speed = -10cm/s..=10cm/s
+sensor fn height() -> cm? fresh 200ms
+motor fn lift(v: Speed)
+    when v <= 0cm/s || height() < 60cm
+    off 0cm/s
+fn go_to(target: cm) -> bool {
+    within 30s {
+        every 10ms {
+            let h = height() else { return false }
+            if abs(target - h) < 2mm { break }
+            if !lift(Speed.clamp((target - h) / 0.5s)) { return false }
+        }
+        lift(0cm/s)
+        true
+    } else {
+        false
+    }
+}
+test "there" {
+    given height() = 10cm changing by sent(lift)
+    assert go_to(40cm)
+    assert abs((height() else 0cm) - 40cm) < 2mm && sent(lift) == 0cm/s
+    assert now() > 3s && now() < 6s
+}
+test "the rule stops it at the top" {
+    given height() = 55cm changing by sent(lift)
+    assert !go_to(80cm)
+    let h = height() else { 0cm }
+    assert h >= 60cm && h < 60.2cm
+}
+--- tests
+=== changing by: a rate that reads sensors, and a reading given by hand
+sensor fn height() -> cm
+sensor fn load() -> kg
+sensor fn warmth() -> float
+test "sinks" {
+    given load() = 40kg
+    given height() = 30cm changing by -load() * 0.01cm/s/1kg
+    sleep(10s)
+    assert abs(height() - 26cm) < 0.01mm
+    given load() = 0kg
+    sleep(10s)
+    assert abs(height() - 26cm) < 0.01mm
+    given height() = 50cm
+    sleep(2s)
+    assert height() == 50cm
+}
+test "towards nothing" {
+    // every second it loses a tenth of what is left
+    given warmth() = 1.0 changing by -warmth() / 10s
+    sleep(10s)
+    assert abs(warmth() - 0.3679) < 0.001
+}
+--- tests
+=== changing by: the next test starts without it
+sensor fn height() -> cm
+test "first" {
+    given height() = 5cm changing by 1cm/s
+    sleep(1s)
+    assert abs(height() - 6cm) < 0.01mm
+}
+test "second" { assert height() == 6cm }
+--- fails gave it no reading. Write `given height() = ...`
+=== changing by: the rate is the reading's unit in a second
+sensor fn height() -> cm
+test "t" { given height() = 10cm changing by 2kg/s }
+--- error D011 so it changes by `m` in a second
+=== changing by: not with a variable of the test
+sensor fn height() -> cm
+test "t" {
+    let k = 2cm/s
+    given height() = 10cm changing by k
+}
+--- error D007 nothing called `k` here
+=== changing by: only a measurement or a float
+sensor fn lid() -> bool
+test "t" { given lid() = true changing by 1/1s }
+--- error D065 can't change by a rate
+=== changing by: not a sensor with values
+sensor fn angle(joint: int) -> deg
+test "t" { given angle(2) = 10deg changing by 1deg/s }
+--- error D003 asked with values
+=== changing by: a reading that gets old, in its own rate
+sensor fn level() -> cm? fresh 100ms
+fn drain() -> cm/s {
+    let now = level() else { return 0cm/s }
+    (20cm - now) / 2s
+}
+test "written out" {
+    given level() = 40cm changing by (20cm - (level() else 20cm)) / 2s
+    sleep(2s)
+    assert abs((level() else 0cm) - 27.358cm) < 0.01cm
+}
+test "through a function" {
+    given level() = 40cm changing by drain()
+    let start = now()
+    sleep(2s)
+    assert abs((level() else 0cm) - 27.358cm) < 0.01cm
+    // the rate looked at the reading two thousand times, and the clock stood still for it
+    assert now() - start < 2.0001s
+}
+--- tests
+=== changing by: two that get old read each other
+sensor fn level() -> cm? fresh 100ms
+sensor fn warmth() -> float? fresh 50ms
+test "t" {
+    given level() = 40cm changing by (20cm - (level() else 20cm)) / 2s
+    given warmth() = 10.0 changing by ((level() else 0cm) / 1cm - (warmth() else 0.0)) / 1s
+    sleep(1s)
+    assert abs((level() else 0cm) - 32.13cm) < 0.01cm
+    assert abs((warmth() else 0.0) - 25.87) < 0.01
+}
+--- tests
+=== changing by: a rate that waits still comes to an end
+sensor fn level() -> cm? fresh 100ms
+fn drain() -> cm/s {
+    sleep(1ms)
+    let now = level() else { return 0cm/s }
+    (20cm - now) / 2s
+}
+test "t" {
+    given level() = 40cm changing by drain()
+    sleep(100ms)
+    assert abs((level() else 0cm) - 39.02cm) < 0.01cm
+}
+--- tests
+=== changing by: something to start from
+sensor fn height() -> cm? fresh 1s
+test "t" { given height() = none changing by 1cm/s }
+--- fails needs one to start from
+=== given and sent can still be names
+fn main() {
+    var given = 1
+    given += 1
+    let sent = given
+    print(given + sent)
+}
+--- out
+4
+=== given: a program with tests still runs
+type Power = 0..=100
+sensor fn hw_never() -> bool
+motor fn hw_power(p: Power) when p == 0 || !hw_never() off 0
+fn main() { print(hw_power(3)) }
+test "t" {
+    given hw_never() = true
+    assert !hw_power(3)
+}
+--- out
+power 3
+true
+power 0
+=== motor: one rule on each line
+type Speed = -1m/s..=1m/s
+sensor fn hw_lid() -> bool
+sensor fn hw_distance() -> m? fresh 40ms
+motor fn hw_brake(on: bool) when true off true
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || !sent(hw_brake)
+    when v == 0m/s || hw_lid()
+    when v <= 0m/s || (hw_distance() else 0m) > 1m
+    off 0m/s
+test "all of them hold" {
+    given hw_lid() = true
+    given hw_distance() = 2m
+    assert !hw_speed(0.5m/s)
+    hw_brake(false)
+    assert hw_speed(0.5m/s)
+    assert hw_speed(-0.5m/s)
+    given hw_distance() = 0.5m
+    assert !hw_speed(0.5m/s)
+    assert hw_speed(-0.5m/s)
+    given hw_lid() = false
+    assert !hw_speed(-0.5m/s)
+    assert sent(hw_speed) == 0m/s
+}
+--- tests
+=== motor: each rule has to allow the safe value
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power)
+    when p == 0 || hw_lid()
+    when p > 10
+    off 0
+fn main() { hw_power(20) }
+--- error D059 every `when` that looks at `p`
+=== motor: a rule that doesn't look at the value
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power)
+    when hw_lid()
+    when p < 50
+    off 0
+test "both" {
+    given hw_lid() = true
+    assert hw_power(40)
+    assert !hw_power(60)
+    assert sent(hw_power) == 0
+}
+--- tests
+=== rule: a reading that is missing means no
+type Power = 0..=100
+sensor fn hw_distance() -> m? fresh 40ms
+motor fn hw_power(p: Power)
+    when p == 0 || hw_distance() > 1m
+    off 0
+test "blind" {
+    given hw_distance() = none
+    assert !hw_power(50)
+    given hw_distance() = 2m
+    assert hw_power(50)
+    given hw_distance() = none
+    sleep(30ms)
+    assert sent(hw_power) == 50
+    sleep(20ms)
+    assert sent(hw_power) == 0
+}
+--- tests
+=== rule: else says what a missing reading counts as
+type Power = 0..=100
+sensor fn hw_distance() -> m? fresh 40ms
+motor fn hw_power(p: Power)
+    when p == 0 || (hw_distance() else 5m) > 1m
+    off 0
+test "missing is fine here" {
+    given hw_distance() = none
+    assert hw_power(50)
+    given hw_distance() = 0.5m
+    assert !hw_power(50)
+}
+--- tests
+=== rule: a reading can be matched
+type Power = 0..=100
+sensor fn hw_distance() -> m? fresh 40ms
+motor fn hw_power(p: Power)
+    when p == 0 || match hw_distance() { some(d) => d > 1m, none => p < 10 }
+    off 0
+test "slow when blind" {
+    given hw_distance() = none
+    assert hw_power(5)
+    assert !hw_power(50)
+    given hw_distance() = 2m
+    assert hw_power(50)
+}
+--- tests
+=== rule: only a rule reads a missing reading as no
+sensor fn hw_distance() -> m? fresh 40ms
+fn main() {
+    if hw_distance() > 1m { print("far") }
+}
+--- error D010 one side may be missing
+=== program_crashes: every motor gets its safe value
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+motor fn hw_brake(on: bool) when true off true on crash
+test "crash" {
+    hw_power(40)
+    hw_brake(false)
+    program_crashes()
+    assert sent(hw_power) == 0
+    assert sent(hw_brake)
+}
+test "normal end" {
+    hw_power(40)
+    hw_brake(false)
+    program_ends()
+    assert sent(hw_power) == 0
+    assert !sent(hw_brake)
+}
+test "nothing is sent after it" {
+    hw_power(40)
+    program_ends()
+    assert !hw_power(70)
+    assert sent(hw_power) == 0
+}
+--- tests
+=== program_ends: only in a test
+fn main() { program_ends() }
+--- error D061 is for tests
+=== program_ends: without motors
+test "nothing to do" {
+    program_ends()
+    program_crashes()
+}
+--- tests
+=== rules that no test tried are listed
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+sensor fn hw_distance() -> m? fresh 40ms
+motor fn hw_power(p: Power)
+    when p == 0 || hw_lid()
+    when p == 0
+        || hw_distance() > 1m
+    off 0
+motor fn hw_brake(on: bool) when true off true
+test "lid" {
+    given hw_lid() = false
+    assert !hw_power(50)
+}
+--- tests
+ok    lid
+
+1 passed, 0 failed
+
+no test made these rules stop their motor:
+  case.dy:6  when p == 0 || hw_distance() > 1m
+=== rules that were all tried are not listed
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+test "lid" {
+    given hw_lid() = true
+    assert hw_power(50)
+    given hw_lid() = false
+    sleep(10ms)
+    assert sent(hw_power) == 0
+}
+--- tests
+ok    lid
+
+1 passed, 0 failed
+=== all that a motor got in a test
+type Power = 0..=100
+type Force = 0N..=4N
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+motor fn hw_grip(f: Force) when true off 0N
+motor fn hw_brake(on: bool) when true off true on crash
+test "nothing yet" {
+    assert all_sent(hw_power).len == 0
+}
+test "in order, with what a rule and the end gave it" {
+    given hw_lid() = true
+    assert hw_power(40)
+    assert hw_power(70)
+    given hw_lid() = false after 1s
+    sleep(2s)
+    assert !hw_power(20)
+    hw_brake(false)
+    hw_grip(2.5N)
+    hw_grip(1N)
+    program_crashes()
+    assert all_sent(hw_power) == [40, 70, 0, 0, 0]
+    assert all_sent(hw_brake) == [false, true]
+    var most = 0N
+    for f in all_sent(hw_grip) {
+        most = max(most, f)
+    }
+    assert most == 2.5N
+}
+test "the next test starts with none" {
+    assert all_sent(hw_power).len == 0
+    assert all_sent(hw_grip).len == 0
+}
+--- tests
+=== all_sent outside of a test
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn main() { print(all_sent(hw_power).len) }
+--- error D061 `all_sent` is for tests
+=== all_sent of something that is no motor
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+test "t" { assert all_sent(3).len == 0 }
+--- error D007 `all_sent` takes the name of a motor
+=== a failed test says that a quiet sensor went on with its last reading
+type Power = 0..=100
+sensor fn hw_level() -> float? fresh 200ms
+motor fn hw_power(p: Power) when p == 0 || hw_level() > 1.0 off 0
+test "quiet" {
+    given hw_level() = 2.0
+    assert hw_power(50)
+    given hw_level() = none
+    assert !hw_power(50)
+}
+--- fails hw_level: it was given `none` and still gave its last reading, which is good for 200 ms. `sleep(200ms)` after the `given` lets it get old
+=== and the sleep it names is enough
+type Power = 0..=100
+sensor fn hw_level() -> float? fresh 200ms
+sensor fn hw_side(side: int) -> float? fresh 2s
+motor fn hw_power(p: Power) when p == 0 || hw_level() > 1.0 off 0
+test "quiet" {
+    given hw_level() = 2.0
+    assert hw_power(50)
+    given hw_level() = none
+    sleep(200ms)
+    assert !hw_power(50)
+}
+test "each side" {
+    given hw_side(1) = 3.0
+    given hw_side(2) = 4.0
+    assert (hw_side(1) else 0.0) == 3.0
+    given hw_side(1) = none
+    assert (hw_side(1) else 0.0) == 3.0
+    sleep(2s)
+    assert hw_side(1) == none
+    assert (hw_side(2) else 0.0) == 4.0
+}
+--- tests
+ok    quiet
+ok    each side
+
+2 passed, 0 failed
+=== motor: off before a program that calls itself without end is over
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn more(n: int) -> int {
+    if n < 0 { return 0 }
+    more(n + 1) + more(n + 2)
+}
+fn main() {
+    hw_power(7)
+    print(more(1))
+}
+--- panic called itself too deeply
+power 7
+power 0
+
+=== motor: a rule that runs another motor
+type Speed = -1m/s..=1m/s
+motor fn hw_brake(on: bool) when true off true
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || hw_brake(false)
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't run a motor, and this runs `hw_brake`
+=== motor: a rule that runs another motor, a call away
+type Speed = -1m/s..=1m/s
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn warm() -> bool { hw_power(100) }
+fn sure() -> bool { warm() }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || sure()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't run a motor, and `warm` runs `hw_power`
+=== motor: a rule that runs its own motor
+type Speed = -1m/s..=1m/s
+fn again() -> bool { hw_speed(0m/s) }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || again()
+    off 0m/s
+fn main() {}
+--- error D067 `again` runs `hw_speed`
+=== motor: a rule that calls C
+type Speed = -1m/s..=1m/s
+extern fn hw_never() -> bool
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || hw_never()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't call C code, and this calls `hw_never`
+=== motor: a rule that waits
+type Speed = -1m/s..=1m/s
+fn slow() -> bool { sleep(300ms)
+    true }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || slow()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't wait, and `slow` calls `sleep`
+=== motor: a rule that waits in a limit
+type Speed = -1m/s..=1m/s
+fn slow() -> bool { within 1ms { true } else { false } }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || slow()
+    off 0m/s
+fn main() {}
+--- error D067 can't wait, and `slow` has a `within`
+=== motor: a rule that prints
+type Speed = -1m/s..=1m/s
+fn loud() -> bool { print("asked")
+    true }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || loud()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't print, and `loud` does
+=== motor: a rule that asks through functions
+type Speed = -1m/s..=1m/s
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn most(xs: [float]) -> float {
+    var m = 0.0
+    var i = 0
+    while i < xs.len { m = max(m, xs[i])
+        i += 1 }
+    m
+}
+fn calm(v: m/s) -> bool { sent(hw_power) == 0 && hw_lid() && most([abs(v / 1m/s), 0.5]) < 2.0 }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || calm(v)
+    off 0m/s
+fn main() { print(hw_speed(0.5m/s)) }
+--- out
+speed 0.5
+true
+speed 0
+=== a reading can't stay fresh for no time
+sensor fn level() -> float? fresh 0ms
+fn main() { print(level() else -1.0) }
+--- error D009 the time a reading stays fresh has to be longer than zero
+=== or for less than none
+sensor fn level() -> float? fresh -5s
+fn main() { print(level() else -1.0) }
+--- error D009 say how old a reading of `level` may be
+=== motor: an answer that nobody hears
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn main() {
+    hw_power(60)
+}
+--- error D081 `hw_power` can say no, and the answer is ignored
+=== motor: an answer is heard, kept, passed on or let go
+type Power = 0..=100
+type Speed = -1m/s..=1m/s
+const STOP = 0m/s
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+motor fn hw_speed(v: Speed) when v == 0m/s || hw_lid() off 0m/s
+motor fn hw_brake(on: bool) when true off true
+fn ask() -> bool { hw_power(8) }
+fn main() {
+    if !hw_power(7) { print("no") }
+    let ok = hw_power(7)
+    let _ = hw_power(7)
+    print(ok && ask())
+    hw_power(0)
+    hw_speed(0cm/s)
+    hw_speed(STOP)
+    hw_brake(false)
+}
+--- out
+power 7
+power 7
+power 7
+power 8
+true
+power 0
+speed 0
+speed 0
+brake 0
+power 0
+speed 0
+brake 1
+=== motor: an answer dropped at the end of a branch
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn main() {
+    let far = true
+    if far { hw_power(60) } else { hw_power(0) }
+}
+--- error D081 `hw_power` can say no
+=== motor: an answer dropped in a loop, in a match and under a limit
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn main() {
+    for i in 0..3 { hw_power(Power.clamp(i)) }
+}
+--- error D081 `hw_power` can say no
+=== motor: an answer dropped in a match
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn main() {
+    match true {
+        true => hw_power(5)
+        false => hw_power(0)
+    }
+}
+--- error D081 `hw_power` can say no
+=== motor: an answer dropped under a limit
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+fn main() {
+    within 1s { hw_power(5) } else { hw_power(0) }
+}
+--- error D081 `hw_power` can say no
+=== motor: an answer dropped in a test
+type Power = 0..=100
+sensor fn lid() -> bool
+motor fn power(p: Power) when p == 0 || lid() off 0
+test "it runs" {
+    given lid() = true
+    power(60)
+    assert sent(power) == 60
+}
+fn main() { }
+--- error D081 `power` can say no

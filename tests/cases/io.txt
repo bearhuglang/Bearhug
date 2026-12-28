@@ -1,0 +1,1671 @@
+=== fails without a value: the error is passed on
+fn save(text: str) ! str {
+    if text.len == 0 {
+        fail "nothing to save"
+    }
+    print("saved {text}")
+}
+fn both() ! str {
+    save("a")?
+    save("")?
+    save("never")?
+}
+fn main() {
+    save("x") else {
+        print("not saved")
+    }
+    save("") else {
+        print("not saved")
+    }
+    match both() {
+        ok(_) => print("both")
+        err(e) => print("failed: {e}")
+    }
+}
+--- out
+saved x
+not saved
+saved a
+failed: nothing to save
+=== fails without a value: the error can't be dropped
+fn save(text: str) ! str {
+    if text.len == 0 { fail "nothing to save" }
+}
+fn main() { save("x") }
+--- error D045 this can fail, and the error is ignored
+=== fails without a value: main ends with it
+fn save(text: str) ! str { fail "the disk is away" }
+fn main() ! str {
+    save("x")?
+    print("never")
+}
+--- exit error: the disk is away
+=== text: split
+fn main() {
+    print("a,b,,c".split(","))
+    print("max 40".split(" "))
+    print("".split(","))
+    print("abc".split(""))
+    print("ab".split("abc"))
+    print("aXXbXXXc".split("XX"))
+    print(",".split(","))
+    print("one".split(",").len)
+    let parts = "x=1;y=2".split(";")
+    for p in parts {
+        let pair = p.split("=")
+        print("{pair[0]} is {pair[1]}")
+    }
+}
+--- out
+["a", "b", "", "c"]
+["max", "40"]
+[""]
+["abc"]
+["ab"]
+["a", "b", "Xc"]
+["", ""]
+1
+x is 1
+y is 2
+=== text: lines
+fn main() {
+    print("one\ntwo\r\n\nthree\n".lines())
+    print("".lines())
+    print("x".lines())
+    print("\n".lines())
+    print("a\rb\n".lines()[0].len)
+    print("last\n\n".lines().len)
+}
+--- out
+["one", "two", "", "three"]
+[]
+["x"]
+[""]
+3
+2
+=== text: trim
+fn main() {
+    print("[{"  max 40 \r\n".trim()}]")
+    print("[{"\t\n".trim()}]")
+    print("[{"".trim()}]")
+    print("[{"a".trim()}]")
+    print("[{" a b ".trim()}]")
+    let s = "  kept  "
+    let t = s.trim()
+    print("{s.len} {t.len}")
+}
+--- out
+[max 40]
+[]
+[]
+[a]
+[a b]
+8 4
+=== text: starts_with, ends_with, contains
+fn main() {
+    let s = "hello"
+    print("{s.starts_with("he")} {s.starts_with("hello")} {s.starts_with("hello!")} {s.starts_with("")} {s.starts_with("el")}")
+    print("{s.ends_with("llo")} {s.ends_with("hello")} {s.ends_with("xhello")} {s.ends_with("")} {s.ends_with("ll")}")
+    print("{s.contains("ll")} {s.contains("lo!")} {s.contains("")} {s.contains("hello")} {"".contains("a")} {"".contains("")}")
+    if "GET /state".starts_with("GET ") && !"log.txt".ends_with(".bin") {
+        print("yes")
+    }
+}
+--- out
+true true false true false
+true true false true false
+true false true true false true
+yes
+=== text: find
+fn at(v: int?) -> str {
+    match v {
+        some(n) => "{n}"
+        none => "none"
+    }
+}
+fn main() {
+    let s = "max=40"
+    print("{at(s.find("="))} {at(s.find("max"))} {at(s.find("40"))} {at(s.find("x=4"))} {at(s.find("41"))} {at(s.find(""))} {at("".find(""))} {at("".find("a"))}")
+    print(at("aaab".find("ab")))
+    if let i = s.find("=") {
+        print("{s.slice(0, i)} and {s.slice(i + 1, s.len)}")
+    }
+    let i = s.find("?") else -1
+    print(i)
+}
+--- out
+3 0 4 2 none 0 0 none
+2
+max and 40
+-1
+=== text: to_int
+fn n(s: str) -> str {
+    match s.to_int() {
+        some(v) => "{v}"
+        none => "none"
+    }
+}
+fn main() {
+    print("{n("40")} {n("-40")} {n("+7")} {n("0")} {n("-0")} {n("00012")}")
+    print("{n("")} {n("-")} {n("+")} {n("4x")} {n(" 4")} {n("4 ")} {n("4.0")} {n("1e3")} {n("0x10")} {n("--4")}")
+    print("{n("9223372036854775807")} {n("9223372036854775808")} {n("-9223372036854775808")} {n("-9223372036854775809")} {n("99999999999999999999999")}")
+    let speed = "25".to_int() else 10
+    let other = "fast".to_int() else 10
+    print(speed + other)
+}
+--- out
+40 -40 7 0 0 12
+none none none none none none none none none none
+9223372036854775807 none -9223372036854775808 none none
+35
+=== text: to_float
+fn f(s: str) -> str {
+    match s.to_float() {
+        some(v) => "{v}"
+        none => "none"
+    }
+}
+fn main() {
+    print("{f("1.5")} {f("-2")} {f(".5")} {f("5.")} {f("1e3")} {f("1E-2")} {f("+0.25")} {f("-0")} {f("007.50")}")
+    print("{f("")} {f(".")} {f("+")} {f("1e")} {f("1e+")} {f("e5")} {f("inf")} {f("nan")} {f(" 1")} {f("1 ")} {f("1,5")} {f("0x10")} {f("1.2.3")} {f("1_000")}")
+    print("{f("0.1")} {f("0.30000000000000004")} {f("9007199254740993")} {f("9007199254740995")} {f("123456789012345678901234567890")}")
+    print("{f("1.7976931348623157e308")} {f("1.7976931348623159e308")} {f("1e999")} {f("-1e999")} {f("1e-999")}")
+    print("{f("4.9e-324")} {f("2.4e-324")} {f("2.5e-324")} {f("2.2250738585072011e-308")} {f("2.2250738585072014e-308")}")
+    print("{f("0.000000000000000000000000000000000000000000000001e48")} {f("1000000000000000000000000000000000000000000e-42")} {f("1e99999999999999999999")} {f("0e99999999999999999999")}")
+    let gain = "0.75".to_float() else 1.0
+    print(gain * 2.0)
+}
+--- out
+1.5 -2.0 0.5 5.0 1000.0 0.01 0.25 -0.0 7.5
+none none none none none none none none none none none none none none
+0.1 0.30000000000000004 9007199254740992.0 9007199254740996.0 1.2345678901234568e+29
+1.7976931348623157e+308 none none none 0.0
+5e-324 0.0 5e-324 2.225073858507201e-308 2.2250738585072014e-308
+1.0 1.0 none 0.0
+1.5
+=== text: to_float is exact for long numbers
+fn main() {
+    // the middle between 1 and the float after it, and one digit more
+    let middle = "1.00000000000000011102230246251565404236316680908203125"
+    print(middle.to_float() else 0.0)
+    print((middle + "0000000000000000000000000001").to_float() else 0.0)
+    var long = "0."
+    for i in 0..900 {
+        long = long + "3"
+    }
+    print(long.to_float() else 0.0)
+    var zeros = "1"
+    for i in 0..400 {
+        zeros = zeros + "0"
+    }
+    print((zeros + "e-400").to_float() else 0.0)
+    print((zeros + "").to_float() else -1.0)
+}
+--- out
+1.0
+1.0000000000000002
+0.3333333333333333
+1.0
+-1.0
+=== text: bytes and back
+fn main() {
+    let b = "hi!".bytes()
+    print(b)
+    print(b.len)
+    print("".bytes().len)
+    var frame: [u8] = [104, 101]
+    frame.push(121)
+    print(frame.text() else "not text")
+    let broken: [u8] = [104, 255]
+    print(broken.text() else "not text")
+    let half: [u8] = [0xE2, 0x82]
+    print(half.text() else "not text")
+    let long: [u8] = [0xC0, 0x80]
+    print(long.text() else "not text")
+    let euro: [u8] = [0xE2, 0x82, 0xAC]
+    if let t = euro.text() {
+        print("{t} {t.len}")
+    }
+    let none: [u8] = []
+    print("[{none.text() else "not text"}]")
+    print("café".bytes().text() else "not text")
+}
+--- out
+[104, 105, 33]
+3
+0
+hey
+not text
+not text
+not text
+€ 3
+[]
+café
+=== text: a helper of a text takes a text
+fn main() { print("a,b".split(44)) }
+--- error D010 expected `str`, found `int`
+=== text: how many values a helper takes
+fn main() { print("a b".split()) }
+--- error D018 `split` takes 1 value
+=== text: trim takes nothing
+fn main() { print(" a ".trim(" ")) }
+--- error D018 `trim` takes 0 values, found 1
+=== text: to_float takes nothing
+fn main() { print("1".to_float(10)) }
+--- error D018 `to_float` takes 0 values, found 1
+=== text: a method that is not there
+fn main() { print("a".upper()) }
+--- error D017 `str` has no method `upper`
+=== text: a method from another language
+fn main() { print(" a ".strip()) }
+--- error D017 it is called `trim`
+=== text: a number is asked for with to_int
+fn main() { print("4".parse()) }
+--- error D017 `to_int()` and `to_float()` give the number
+=== text: a name that is nearly right
+fn main() { print("a b".splitt(" ")) }
+--- error D017 did you mean `split`?
+=== text: text is for bytes
+fn main() { print([104, 105].text() else "") }
+--- error D017 `text` turns bytes into a `str`, and bytes are a `[u8]`
+=== text: a missing number is not a number
+fn main() {
+    let n: int = "4".to_int()
+    print(n)
+}
+--- error D010 it may be empty: add `else default` or use `match`
+=== text: a list has no trim
+fn main() { print([1, 2].trim()) }
+--- error D017 `[int]` has no method `trim`
+=== text: in a steady round, what only looks is allowed
+fn main() {
+    let line = "speed=40"
+    var total = 0
+    var rounds = 0
+    every 1ms steady {
+        if line.starts_with("speed") && line.ends_with("0") && line.contains("=") {
+            let at = line.find("=") else 0
+            total += at
+        }
+        total += "12".to_int() else 0
+        total += int("1.5".to_float() else 0.0)
+        rounds += 1
+        if rounds == 3 { break }
+    }
+    print(total)
+}
+--- out
+54
+=== text: split in a steady round
+fn main() {
+    let line = "a b"
+    every 1ms steady {
+        let parts = line.split(" ")
+        break
+    }
+}
+--- error D066 `split` makes a new list, which needs memory, and a `steady` round can't ask for memory
+=== text: lines in a steady round
+fn main() {
+    let text = "a\nb"
+    every 1ms steady {
+        let n = text.lines().len
+        break
+    }
+}
+--- error D066 `lines` makes a new list, which needs memory, and a `steady` round can't ask for memory
+=== text: trim in a steady round
+fn main() {
+    let line = " a "
+    every 1ms steady {
+        let n = line.trim().len
+        break
+    }
+}
+--- error D066 `trim` makes a new text, which needs memory, and a `steady` round can't ask for memory
+=== text: bytes in a steady round
+fn main() {
+    let line = "abc"
+    every 1ms steady {
+        let n = line.bytes().len
+        break
+    }
+}
+--- error D066 `bytes` makes a new list, which needs memory, and a `steady` round can't ask for memory
+=== text: text in a steady round
+fn main() {
+    let b: [u8] = [104]
+    every 1ms steady {
+        let ok = b.text() else ""
+        break
+    }
+}
+--- error D066 `text` makes a new text, which needs memory, and a `steady` round can't ask for memory
+=== text: a function called from a steady round that splits
+fn first(line: str) -> int {
+    line.split(" ").len
+}
+fn main() {
+    every 1ms steady {
+        let n = first("a b")
+        break
+    }
+}
+--- error D066 `first` has `split` in it, and a `steady` round can't ask for memory
+=== text: the rule of a motor can look into a text
+type Power = 0..=100
+fn mode() -> str { "slow run" }
+motor fn pump(p: Power) when p <= 50 || !mode().starts_with("slow") off 0
+test "rule" {
+    assert pump(40)
+    assert !pump(60)
+}
+--- tests
+=== text: helpers in a parallel loop
+struct Row { line: str, max: int }
+fn main() {
+    var rows = [Row { line: "max 40", max: 0 }, Row { line: " max 2 ", max: 0 }, Row { line: "off", max: 0 }]
+    parallel for mut r in rows {
+        let parts = r.line.trim().split(" ")
+        if parts.len == 2 {
+            r.max = parts[1].to_int() else -1
+        }
+    }
+    for r in rows {
+        print(r.max)
+    }
+}
+--- out
+40
+2
+0
+=== text: a function of the program with the name of a helper
+struct Line { text: str }
+fn Line.split(self, sep: str) -> int { self.text.split(sep).len }
+fn main() {
+    let l = Line { text: "a b c" }
+    print(l.split(" "))
+}
+--- out
+3
+=== files: a test says what a file holds
+fn limit(path: str) -> int ! str {
+    let text = read_file(path)?
+    for line in text.lines() {
+        let parts = line.split(" ")
+        if parts.len == 2 && parts[0] == "max" {
+            return parts[1].to_int() else 0
+        }
+    }
+    fail "{path} has no max"
+}
+test "a limit from a file" {
+    given file("limits.txt") = "min 2\nmax 40\n"
+    assert file_exists("limits.txt")
+    assert (limit("limits.txt") else -1) == 40
+    given file("limits.txt") = "min 2\n"
+    match limit("limits.txt") {
+        ok(_) => assert false
+        err(e) => assert e == "limits.txt has no max"
+    }
+}
+test "a file that is not there" {
+    assert !file_exists("limits.txt")
+    match limit("limits.txt") {
+        ok(_) => assert false
+        err(e) => assert e == "can't read limits.txt: no such file"
+    }
+    match read_bytes("limits.txt") {
+        ok(_) => assert false
+        err(e) => assert e == "can't read limits.txt: no such file"
+    }
+}
+--- tests
+=== files: what the program wrote
+fn log(line: str) ! str {
+    append_file("log.txt", line + "\n")?
+}
+fn save(n: int) ! str {
+    write_file("state.txt", "n {n}\n")?
+}
+test "written" {
+    assert written("log.txt") == ""
+    log("start") else { assert false }
+    log("stop") else { assert false }
+    assert written("log.txt") == "start\nstop\n"
+    save(1) else { assert false }
+    save(2) else { assert false }
+    assert written("state.txt") == "n 2\n"
+    assert file_exists("state.txt")
+    assert (read_file("state.txt") else "") == "n 2\n"
+    assert written("other.txt") == ""
+    assert !file_exists("other.txt")
+}
+test "the next test starts with nothing written" {
+    assert written("log.txt") == ""
+    assert !file_exists("state.txt")
+}
+--- tests
+=== files: adding to a file that the test gave
+test "append" {
+    given file("log.txt") = "old\n"
+    assert written("log.txt") == ""
+    append_file("log.txt", "new\n") else { assert false }
+    assert written("log.txt") == "new\n"
+    assert (read_file("log.txt") else "") == "old\nnew\n"
+    write_file("log.txt", "fresh\n") else { assert false }
+    assert written("log.txt") == "fresh\n"
+    assert (read_file("log.txt") else "") == "fresh\n"
+    append_file("log.txt", "more\n") else { assert false }
+    assert written("log.txt") == "fresh\nmore\n"
+}
+--- tests
+=== files: bytes
+test "bytes" {
+    given file("shot.bin") = [1, 2, 255]
+    let got = read_bytes("shot.bin") else []
+    assert got.len == 3 && got[2] == 255
+    match read_file("shot.bin") {
+        ok(_) => assert false
+        err(e) => assert e == "can't read shot.bin: not text"
+    }
+    let frame: [u8] = [9, 0, 200]
+    write_bytes("out.bin", frame) else { assert false }
+    assert written("out.bin").bytes() == [9, 0, 200]
+    assert (read_bytes("out.bin") else []) == frame
+    given file("words.txt") = "héllo"
+    assert (read_bytes("words.txt") else []).len == 6
+    given file("empty.txt") = ""
+    assert file_exists("empty.txt")
+    assert (read_file("empty.txt") else "x") == ""
+    assert (read_bytes("empty.txt") else [1]).len == 0
+}
+--- tests
+=== files: a path is taken letter for letter in a test
+test "paths" {
+    given file("a.txt") = "a"
+    assert !file_exists("./a.txt")
+    assert !file_exists("A.txt")
+    given file("") = "nameless"
+    assert (read_file("") else "") == "nameless"
+}
+--- tests
+=== files: a file that was not given fails the test that needs it
+fn limit() -> int ! str {
+    read_file("limits.txt")?.trim().to_int() else 0
+}
+test "needs it" {
+    match limit() {
+        ok(n) => assert n == 40
+        err(e) => panic(e)
+    }
+}
+--- fails can't read limits.txt: no such file
+=== files: one that is not there
+fn main() {
+    print(file_exists("no/such/file.txt"))
+    match read_file("no/such/file.txt") {
+        ok(t) => print(t)
+        err(e) => print(e)
+    }
+    match read_bytes("no-such-file.bin") {
+        ok(b) => print(b)
+        err(e) => print(e)
+    }
+    match read_file("") {
+        ok(t) => print(t)
+        err(e) => print(e)
+    }
+    print(file_exists(""))
+}
+--- out
+false
+can't read no/such/file.txt: no such file
+can't read no-such-file.bin: no such file
+can't read : no such file
+false
+=== files: a folder is not a file
+fn main() {
+    print(file_exists("."))
+    match read_file(".") {
+        ok(t) => print(t)
+        err(e) => print(e)
+    }
+    match write_file(".", "x") {
+        ok(_) => print("written")
+        err(e) => print(e)
+    }
+    match append_file(".", "x") {
+        ok(_) => print("written")
+        err(e) => print(e)
+    }
+    match write_file("no-such-folder/a.txt", "x") {
+        ok(_) => print("written")
+        err(e) => print(e)
+    }
+    let b: [u8] = [1]
+    match write_bytes("", b) {
+        ok(_) => print("written")
+        err(e) => print(e)
+    }
+}
+--- out
+false
+can't read .: is a folder
+can't write .: is a folder
+can't write .: is a folder
+can't write no-such-folder/a.txt: no such folder
+can't write : no such folder
+=== files: main ends with the error
+fn main() ! str {
+    let text = read_file("no-such-file.txt")?
+    print(text)
+}
+--- exit error: can't read no-such-file.txt: no such file
+=== files: a read that is dropped
+fn main() { read_file("a.txt") }
+--- error D045 this can fail, and the error is ignored
+=== files: a write that is dropped
+fn main() { write_file("a.txt", "x") }
+--- error D045 this can fail, and the error is ignored
+=== files: an append that is dropped
+fn log(line: str) { append_file("log.txt", line) }
+fn main() { log("x") }
+--- error D045 add `?` to pass it on, or `else { ... }` to handle it
+=== files: what was read is not a text yet
+fn main() {
+    let text: str = read_file("a.txt")
+    print(text)
+}
+--- error D010 it may have failed: add `?`, `else default` or use `match`
+=== files: write_file takes the path and the text
+fn main() ! str { write_file("a.txt")? }
+--- error D018 it takes the path and the text: `write_file("log.txt", line)?`
+=== files: read_file takes a path
+fn main() ! str { print(read_file()?) }
+--- error D018 `read_file` takes 1 value, found 0
+=== files: write_file takes a text
+fn main() ! str { write_file("a.txt", 40)? }
+--- error D010 expected `str`, found `int`
+=== files: write_bytes takes bytes
+fn main() ! str { write_bytes("a.bin", "text")? }
+--- error D010 expected `[u8]`, found `str`
+=== files: a name that is nearly right
+fn main() ! str { print(readfile("a.txt")?) }
+--- error D007 did you mean `read_file`?
+=== files: written is for tests
+fn main() { print(written("log.txt")) }
+--- error D061 `written` is for tests
+=== files: given file is for tests
+fn main() { given file("a.txt") = "a" }
+--- error D061
+=== files: given file takes one path
+test "t" { given file("a.txt", "b.txt") = "a" }
+--- error D090 `given file` takes the path of one file
+=== files: given file takes a text or bytes
+test "t" { given file("a.txt") = 40 }
+--- error D090 a file holds a text or bytes, found `int`
+=== files: given file has no later
+test "t" { given file("a.txt") = "a" after 1s }
+--- error D090 a file that a test gives is there from then on
+=== files: not in a steady round
+fn main() {
+    every 10ms steady {
+        let text = read_file("limits.txt") else ""
+        break
+    }
+}
+--- error D066 `read_file` waits for the disk, and a `steady` round can't wait
+=== files: no write in a steady round
+fn main() {
+    var n = 0
+    every 10ms steady {
+        n += 1
+        append_file("log.txt", "round\n") else { break }
+    }
+}
+--- error D066 `append_file` waits for the disk, and a `steady` round can't wait
+=== files: no look for a file in a steady round
+fn main() {
+    every 10ms steady {
+        if file_exists("stop") { break }
+    }
+}
+--- error D066 `file_exists` waits for the disk, and a `steady` round can't wait
+=== files: not through a function in a steady round
+fn log(line: str) {
+    append_file("log.txt", line) else { return }
+}
+fn main() {
+    every 10ms steady {
+        log("round\n")
+        break
+    }
+}
+--- error D066 `log` has `append_file` in it, and a `steady` round can't wait
+=== files: not in the rule of a motor
+type Power = 0..=100
+motor fn pump(p: Power) when p <= 50 || file_exists("fast") off 0
+fn main() { assert pump(40) }
+--- error D067 the rule of `pump` can't use a file, and this calls `file_exists`
+=== files: not in a function that a rule calls
+type Power = 0..=100
+fn limit() -> int {
+    (read_file("limit.txt") else "50").to_int() else 50
+}
+motor fn pump(p: Power) when int(p) <= limit() off 0
+fn main() { assert pump(40) }
+--- error D067 the rule of `pump` can't use a file, and `limit` calls `read_file`
+=== files: not in a parallel loop
+fn main() {
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        x += (read_file("n.txt") else "").len
+    }
+}
+--- error D053 a parallel loop can't use `read_file`, a file belongs to one thread
+=== files: not in a function that a parallel loop calls
+fn note(n: int) {
+    append_file("log.txt", "{n}\n") else { return }
+}
+fn main() {
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        note(x)
+    }
+}
+--- error D053 a parallel loop can't use `append_file`, a file belongs to one thread
+=== files: a function of the program with the same name
+fn read_file(path: str) -> str { "mine: {path}" }
+fn main() { print(read_file("a.txt")) }
+--- out
+mine: a.txt
+=== files: in an arena
+fn main() {
+    var n = 0
+    arena {
+        let lines = (read_file("no-such-file.txt") else "a\nb\n").lines()
+        n = lines.len
+    }
+    print(n)
+}
+--- out
+2
+=== net: a made-up device answers
+fn ask(conn: Tcp, n: int) -> [u8] ! str {
+    let frame: [u8] = [1, 3, 0, 0, 0, 2]
+    conn.send(frame)?
+    conn.receive(n, 200ms)
+}
+fn speed() -> int ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    let got = ask(conn, 64)?
+    if got.len < 2 {
+        fail "short answer"
+    }
+    int(got[0]) * 256 + int(got[1])
+}
+test "it answers" {
+    given tcp("192.168.1.20:502") = fn(sent: [u8]) -> [u8] { [sent[0], sent[1] + 1] }
+    let v = speed() else panic("no answer")
+    assert v == 260
+    assert sent_to("192.168.1.20:502") == [1, 3, 0, 0, 0, 2]
+    assert sent_to("192.168.1.20:503") == []
+}
+test "it is quiet" {
+    given tcp("192.168.1.20:502") = fn(sent) { [] }
+    let t0 = now()
+    match speed() {
+        ok(v) => panic("{v}")
+        err(e) => assert e == "short answer"
+    }
+    assert now() - t0 >= 200ms && now() - t0 < 201ms
+}
+test "in pieces" {
+    given tcp("10.0.0.2:23") = fn(sent) { sent.copy() }
+    let conn = tcp_connect("10.0.0.2:23", 1s) else panic("no")
+    conn.send("hello ") else panic("no")
+    conn.send("there") else panic("no")
+    let a = conn.receive(4, 1s) else panic("no")
+    let b = conn.receive(0, 1s) else panic("no")
+    let c = conn.receive(64, 1s) else panic("no")
+    assert a.text() == some("hell") && b.len == 0 && c.text() == some("o there")
+    assert now() < 1ms
+    print("{conn}")
+}
+--- tests
+ok    it answers
+ok    it is quiet
+Tcp
+ok    in pieces
+
+3 passed, 0 failed
+=== net: packets from a stand-in
+struct Robot { sock: Udp, seen: int }
+fn poll(mut r: Robot) -> str ! str {
+    r.sock.send("10.0.0.5:9000", "state?")?
+    if let p = r.sock.receive(50ms) {
+        r.seen += 1
+        return "{p.from}: {p.data.text() else "?"}"
+    }
+    "nothing"
+}
+test "an answer, and none" {
+    let words = "ready"
+    given udp("10.0.0.5:9000") = fn(sent) { if sent.len == 6 { words.bytes() } else { [] } }
+    let sock = udp_open(9000) else panic("no socket")
+    assert sock.port == 9000
+    var r = Robot { sock: sock, seen: 0 }
+    assert (poll(mut r) else "failed") == "10.0.0.5:9000: ready"
+    given udp("10.0.0.5:9000") = fn(sent) { [] }
+    let t0 = now()
+    assert (poll(mut r) else "failed") == "nothing"
+    assert now() - t0 >= 50ms
+    assert r.seen == 1
+    assert sent_to("10.0.0.5:9000") == "state?state?".bytes()
+    let any = udp_open(0) else panic("no socket")
+    let more = udp_open(0) else panic("no socket")
+    print("{any.port} {more.port} {r.sock}")
+    match udp_open(70000) {
+        ok(_) => panic("a port")
+        err(e) => print(e)
+    }
+}
+--- tests
+49152 49153 Udp
+can't open port 70000: not a port
+ok    an answer, and none
+
+1 passed, 0 failed
+=== net: nobody calls in a test
+test "a listener waits" {
+    let server = tcp_listen(8080) else panic("no listener")
+    let t0 = now()
+    if let c = server.accept(1s) {
+        panic("a caller")
+    }
+    assert now() - t0 >= 1s && server.port == 8080
+}
+--- tests
+ok    a listener waits
+
+1 passed, 0 failed
+=== net: an address without a stand-in fails the test
+test "tcp" {
+    let c = tcp_connect("1.2.3.4:5", 1s) else panic("an error")
+}
+test "udp" {
+    let s = udp_open(0) else panic("an error")
+    s.send("1.2.3.4:5", [1]) else panic("an error")
+}
+--- fails this test gave `1.2.3.4:5` no stand-in. Write `given tcp("1.2.3.4:5") = fn(sent: [u8]) -> [u8] { ... }` first
+=== net: a test refuses what the network would refuse
+test "addresses and sizes" {
+    given udp("robot.local:9000") = fn(sent) { sent.copy() }
+    given udp("10.0.0.5:9000") = fn(sent) { [u8(sent.len % 256)] }
+    given tcp("robot.local:502") = fn(sent) { sent.copy() }
+    let sock = udp_open(0) else panic("no socket")
+    match sock.send("robot.local:9000", "x") {
+        ok(_) => panic("a name")
+        err(e) => print(e)
+    }
+    let most: [u8] = [1; 65507]
+    sock.send("10.0.0.5:9000", most) else panic("too large")
+    let more: [u8] = [1; 65508]
+    match sock.send("10.0.0.5:9000", more) {
+        ok(_) => panic("sent")
+        err(e) => print(e)
+    }
+    assert sent_to("10.0.0.5:9000").len == 65507
+    match tcp_connect("robot.local", 1s) {
+        ok(_) => panic("no port")
+        err(e) => print(e)
+    }
+    let conn = tcp_connect("robot.local:502", 1s) else panic("a name is fine")
+    assert now() < 1ms
+}
+--- tests
+can't send to robot.local:9000: the address has to be numbers and a port, as in 192.168.1.20:9000
+can't send to 10.0.0.5:9000: too large
+can't connect to robot.local: the address has to be a host and a port, as in 192.168.1.20:502
+ok    addresses and sizes
+
+1 passed, 0 failed
+=== net: handles in a choice, a result and a field that may be empty
+struct Link { sock: Udp?, name: str }
+enum Way { Net(Tcp), Off }
+fn open(port: int) -> Udp ! str {
+    let s = udp_open(port)?
+    s
+}
+fn link(port: int) -> Link ! str {
+    Link { sock: some(open(port)?), name: "x" }
+}
+fn free(port: int) -> bool {
+    match udp_open(port) {
+        ok(_) => true
+        err(_) => false
+    }
+}
+fn pick(a: Udp, b: Udp, first: bool) -> int {
+    if first { a.port } else { b.port }
+}
+fn main() ! str {
+    let first = open(0)?
+    let port = first.port
+    first.close()
+    var l = link(port)?
+    print(!free(port))
+    l.sock = none
+    print(free(port))
+    l = link(port)?
+    if let s = l.sock {
+        print(s.port == port)
+    }
+    print(!free(port))
+    l = Link { sock: none, name: "y" }
+    print(free(port))
+    let server = tcp_listen(0)?
+    var w = Way.Off
+    for i in 0..200 {
+        w = Way.Net(tcp_connect("127.0.0.1:{server.port}", 5s)?)
+        if let c = server.accept(5s) {
+            match w {
+                Way.Net(conn) => conn.send([u8(i % 256)])?
+                Way.Off => {}
+            }
+            let got = c.receive(1, 5s)?
+            if got.len != 1 || int(got[0]) != i % 256 {
+                print("wrong at {i}")
+            }
+        } else {
+            print("no caller at {i}")
+        }
+    }
+    print("200 callers")
+    let a = open(0)?
+    let b = open(0)?
+    print(pick(a, b, true) == a.port && pick(a, b, false) == b.port)
+}
+--- out
+true
+true
+true
+true
+true
+200 callers
+true
+=== net: the rules of a motor hold while a test waits for a packet
+type Power = 0..=100
+sensor fn lid_closed() -> bool
+motor fn set_pump(p: Power) when lid_closed() off 0
+test "the lid opens during the wait" {
+    given lid_closed() = true
+    given lid_closed() = false after 20ms
+    let sock = udp_open(0) else panic("no socket")
+    assert set_pump(60)
+    assert sock.receive(1s) == none
+    assert all_sent(set_pump) == [60, 0]
+    assert now() >= 1s
+}
+--- tests
+ok    the lid opens during the wait
+
+1 passed, 0 failed
+=== net: a wait ends at the limit around it, in a test
+test "within" {
+    given tcp("10.0.0.2:23") = fn(sent) { [] }
+    let conn = tcp_connect("10.0.0.2:23", 1s) else panic("no")
+    var late = false
+    within 100ms {
+        let got = conn.receive(8, 5s) else panic("no")
+        panic("the receive came back")
+    } else {
+        late = true
+    }
+    assert late && now() >= 100ms && now() < 101ms
+}
+--- tests
+ok    within
+
+1 passed, 0 failed
+=== net: udp on this computer
+fn main() ! str {
+    let a = udp_open(0)?
+    let b = udp_open(0)?
+    print(a.port != b.port && a.port > 0)
+    a.send("127.0.0.1:{b.port}", "ping")?
+    if let p = b.receive(2s) {
+        print("{p.data.text() else "?"} {p.from == "127.0.0.1:{a.port}"}")
+        b.send(p.from, [1, 2, 255])?
+    } else {
+        print("nothing came")
+    }
+    if let p = a.receive(2s) {
+        print(p.data)
+    }
+    let t0 = now()
+    print(a.receive(100ms) == none)
+    let waited = now() - t0
+    print(waited >= 100ms && waited < 2s)
+    print(a.receive(0s) == none)
+    match a.send("robot.local:9000", "x") {
+        ok(_) => print("sent")
+        err(e) => print(e)
+    }
+    match a.send("127.0.0.1:0", "x") {
+        ok(_) => print("sent")
+        err(e) => print(e)
+    }
+    match udp_open(b.port) {
+        ok(_) => print("twice")
+        err(e) => print(e == "can't open port {b.port}: taken")
+    }
+    match udp_open(-1) {
+        ok(_) => print("a port")
+        err(e) => print(e)
+    }
+}
+--- out
+true
+ping true
+[1, 2, 255]
+true
+true
+true
+can't send to robot.local:9000: the address has to be numbers and a port, as in 192.168.1.20:9000
+can't send to 127.0.0.1:0: the address has to be numbers and a port, as in 192.168.1.20:9000
+true
+can't open port -1: not a port
+=== net: tcp on this computer
+fn main() ! str {
+    let server = tcp_listen(0)?
+    let conn = tcp_connect("127.0.0.1:{server.port}", 2s)?
+    conn.send("hello")?
+    if let c = server.accept(2s) {
+        let got = c.receive(64, 2s)?
+        print(got.text() else "?")
+        c.send([7, 8])?
+        c.send([9])?
+        var all: [u8] = []
+        while all.len < 3 {
+            let part = conn.receive(2, 2s)?
+            if part.len == 0 {
+                break
+            }
+            for b in part {
+                all.push(b)
+            }
+        }
+        print(all)
+        print(conn.receive(64, 50ms)?)
+        c.close()
+        match conn.receive(64, 2s) {
+            ok(b) => print("still {b}")
+            err(e) => print(e)
+        }
+    } else {
+        print("nobody called")
+    }
+    let t0 = now()
+    if let c = server.accept(100ms) {
+        print("a second caller")
+    }
+    print(now() - t0 >= 100ms && now() - t0 < 2s)
+    let named = tcp_connect("localhost:{server.port}", 5s)?
+    print(named)
+    for bad in ["no-colon", "host:", ":80", "host:0", "host:70000", "a:b:80"] {
+        match tcp_connect(bad, 1s) {
+            ok(_) => print("connected")
+            err(e) => print(e)
+        }
+    }
+}
+--- out
+hello
+[7, 8, 9]
+[]
+can't receive: the other side closed
+true
+Tcp
+can't connect to no-colon: the address has to be a host and a port, as in 192.168.1.20:502
+can't connect to host:: the address has to be a host and a port, as in 192.168.1.20:502
+can't connect to :80: the address has to be a host and a port, as in 192.168.1.20:502
+can't connect to host:0: the address has to be a host and a port, as in 192.168.1.20:502
+can't connect to host:70000: the address has to be a host and a port, as in 192.168.1.20:502
+can't connect to a:b:80: the address has to be a host and a port, as in 192.168.1.20:502
+=== net: a handle closes where its variable ends
+struct Link { sock: Udp, name: str }
+fn keep(own s: Udp) -> int { s.port }
+fn hold(s: Udp) -> int { s.port }
+fn free(port: int) -> bool {
+    match udp_open(port) {
+        ok(_) => true
+        err(_) => false
+    }
+}
+fn early(port: int) -> bool {
+    let s = udp_open(port) else { return false }
+    if port > 0 {
+        return true
+    }
+    false
+}
+fn room(port: int) -> bool {
+    var taken = false
+    arena {
+        let t = udp_open(port) else { return false }
+        taken = !free(port)
+    }
+    taken
+}
+fn main() ! str {
+    var port = 0
+    {
+        let s = udp_open(0)?
+        port = s.port
+        print(free(port))
+    }
+    print(free(port))
+    let s = udp_open(port)?
+    print(hold(s) == port && !free(port))
+    print(keep(s) == port && free(port))
+    {
+        let l = Link { sock: udp_open(port)?, name: "a" }
+        print(!free(port))
+    }
+    print(free(port))
+    var l = Link { sock: udp_open(port)?, name: "b" }
+    l = Link { sock: udp_open(0)?, name: "c" }
+    print(free(port))
+    for i in 0..3 {
+        let again = udp_open(port)?
+    }
+    print(early(port) && free(port))
+    if let got = some(udp_open(port)?) {
+        print(!free(port))
+    }
+    print(free(port))
+    var k = udp_open(port)?
+    k = udp_open(0)?
+    print(free(port))
+    udp_open(port)?.send("127.0.0.1:9", "x")?
+    print(free(port))
+    print(room(port) && free(port))
+    let last = udp_open(port)?
+    last.close()
+    print(free(port))
+}
+--- out
+false
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+true
+=== net: the rules of a motor hold while it waits for a packet
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when hw_lid() off 0
+fn main() ! str {
+    let sock = udp_open(0)?
+    print(hw_power(7))
+    let start = now()
+    print(sock.receive(300ms) == none)
+    print(now() - start >= 300ms && now() - start < 2s)
+}
+--- out
+power 7
+true
+power 0
+true
+true
+power 0
+=== net: a program that waits for the network is not stuck
+type Speed = -1m/s..=1m/s
+motor fn hw_speed(v: Speed) when true off 0m/s
+fn main() ! str {
+    let server = tcp_listen(0)?
+    print(hw_speed(1m/s))
+    if let c = server.accept(400ms) {
+        print("a caller")
+    }
+    match tcp_connect("127.0.0.1:{server.port}", 400ms) {
+        ok(c) => print(c.receive(8, 400ms)?)
+        err(e) => print(e)
+    }
+}
+--- out
+speed 1
+true
+[]
+speed 0
+=== net: a wait ends at the limit around it
+fn main() ! str {
+    let sock = udp_open(0)?
+    let t0 = now()
+    within 150ms {
+        let p = sock.receive(30s)
+        print("the receive came back")
+    } else {
+        print("late")
+    }
+    print(now() - t0 >= 150ms && now() - t0 < 5s)
+    let server = tcp_listen(0)?
+    within 150ms {
+        if let c = server.accept(30s) {
+            print("a caller")
+        }
+        print("the accept came back")
+    } else {
+        print("late")
+    }
+}
+--- out
+late
+true
+late
+=== net: main ends with the error
+fn main() ! str {
+    let conn = tcp_connect("nowhere", 1s)?
+    conn.send("x")?
+}
+--- exit error: can't connect to nowhere: the address has to be a host and a port, as in 192.168.1.20:502
+=== net: a send that is dropped
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    conn.send("x")
+    print("sent")
+}
+--- error D045 this can fail
+=== net: a receive without a time
+fn main() ! str {
+    let sock = udp_open(9000)?
+    let p = sock.receive()
+}
+--- error D087 `receive` waits, and a wait needs its longest time
+=== net: a receive of bytes without a time
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    let got = conn.receive(64)?
+}
+--- error D087 say how long at most: `conn.receive(64, 200ms)`
+=== net: a connect without a time
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502")?
+}
+--- error D087 `tcp_connect` waits, and a wait needs its longest time
+=== net: an accept without a time
+fn main() ! str {
+    let server = tcp_listen(8080)?
+    if let c = server.accept() { }
+}
+--- error D087 say how long at most: `server.accept(1s)`
+=== net: a wait is a time
+fn main() ! str {
+    let sock = udp_open(9000)?
+    let p = sock.receive(50)
+}
+--- error D011 a wait is a time, found `int`
+=== net: a handle can't be copied
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    let other = conn.copy()
+}
+--- error D088 a `Tcp` can't be copied
+=== net: what holds a handle can't be copied
+struct Robot { conn: Tcp, n: int }
+fn main() ! str {
+    let r = Robot { conn: tcp_connect("192.168.1.20:502", 1s)?, n: 1 }
+    let q = r.copy()
+}
+--- error D088 a `Robot` holds a `Tcp`, and that can't be copied
+=== net: a function value can't take a handle along
+fn main() ! str {
+    let sock = udp_open(9000)?
+    let f = fn(x: int) -> int { x + sock.port }
+}
+--- error D088 a function value takes its own copy of `sock`, and a `Udp` can't be copied
+=== net: a handle that was given away
+fn keep(own c: Tcp) { }
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    keep(conn)
+    conn.send("x")?
+}
+--- error D040 `conn` was given away earlier
+=== net: a handle that was closed
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    conn.close()
+    conn.send("x")?
+}
+--- error D040 `conn` was given away earlier
+=== net: a borrowed handle can't be closed
+fn done(conn: Tcp) { conn.close() }
+fn main() { }
+--- error D041 `conn` is borrowed, so it can't be closed here
+=== net: a handle in a field can't be closed by itself
+struct Robot { conn: Tcp }
+fn done(own r: Robot) { r.conn.close() }
+fn main() { }
+--- error D041 this `Tcp` is a part of `r`, so it can't be closed by itself
+=== net: handles can't be compared
+fn main() ! str {
+    let a = udp_open(0)?
+    let b = udp_open(0)?
+    print(a == b)
+}
+--- error D091 a `Udp` can't be compared
+=== net: no list of handles
+fn main() ! str {
+    var all: [Tcp] = []
+}
+--- error D091 a list or a map can't hold a `Tcp` yet
+=== net: no map of handles
+struct Robot { conn: Tcp }
+fn main() ! str {
+    var all: [str: Robot] = [:]
+}
+--- error D091 a list or a map can't hold a `Tcp` yet
+=== net: no handle by hand
+fn main() { let c = Listener { port: 80, id: 3 } }
+--- error D091 it comes from `tcp_listen(8080)?`
+=== net: what is inside a handle
+fn main() ! str {
+    let sock = udp_open(0)?
+    print(sock.id)
+}
+--- error D017 `Udp` has no field `id`
+=== net: a method of another library
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    let got = conn.recv(64, 1s)?
+}
+--- error D017 it is called `receive`
+=== net: a listener doesn't send
+fn main() ! str {
+    let server = tcp_listen(8080)?
+    server.send("x")?
+}
+--- error D017 `accept` gives the connection, and that one sends and receives
+=== net: a packet needs an address
+fn main() ! str {
+    let sock = udp_open(0)?
+    sock.send("x")?
+}
+--- error D018 a packet needs to know where it goes
+=== net: a connection has its address
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    conn.send("192.168.1.20:502", "x")?
+}
+--- error D018 a connection has its other side already
+=== net: what goes out is bytes or a text
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    conn.send(42)?
+}
+--- error D010 `send` takes bytes or a text, found `int`
+=== net: a handle can't go to C
+extern fn hw_take(c: Tcp)
+fn main() { }
+--- error D054 `c` can't be passed to C
+=== net: a name that is built in
+struct Packet { n: int }
+fn main() { }
+--- error D005 `Packet` is built in
+=== net: sent_to is for tests
+fn main() { print(sent_to("192.168.1.20:502")) }
+--- error D061 `sent_to` is for tests
+=== net: a stand-in is a function
+test "t" { given tcp("192.168.1.20:502") = [1, 2] }
+--- error D090 the stand-in of an address is a `fn([u8]) -> [u8]`
+=== net: a stand-in has no later
+test "t" { given udp("192.168.1.20:502") = fn(sent) { [] } after 2s }
+--- error D090 a stand-in is there from then on, and not later
+=== net: a stand-in takes one address
+test "t" { given tcp() = fn(sent) { [] } }
+--- error D090 `given tcp` takes one address
+=== net: not in a steady round
+fn main() ! str {
+    let sock = udp_open(9000)?
+    every 10ms steady {
+        if let p = sock.receive(1ms) { }
+    }
+}
+--- error D066 `receive` waits for the network, and a `steady` round can't wait
+=== net: no send in a steady round
+fn main() ! str {
+    let conn = tcp_connect("192.168.1.20:502", 1s)?
+    every 10ms steady {
+        conn.send("x") else { }
+    }
+}
+--- error D066 `send` goes through the system, which can make it wait, and a `steady` round can't wait
+=== net: not through a function in a steady round
+fn open() -> bool {
+    match tcp_connect("192.168.1.20:502", 1s) {
+        ok(_) => true
+        err(_) => false
+    }
+}
+fn main() {
+    every 10ms steady {
+        if open() { }
+    }
+}
+--- error D066 `open` has `tcp_connect` in it, and a `steady` round can't wait
+=== net: not in the rule of a motor
+type Power = 0..=100
+fn up() -> bool {
+    match tcp_connect("192.168.1.20:502", 10ms) {
+        ok(_) => true
+        err(_) => false
+    }
+}
+motor fn set_pump(p: Power) when up() off 0
+fn main() { let _ = set_pump(60) }
+--- error D067 the rule of `set_pump` can't use the network, and `up` calls `tcp_connect`
+=== net: not in a parallel loop
+fn main() ! str {
+    let sock = udp_open(9000)?
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        if let p = sock.receive(1ms) {
+            x = 0
+        }
+    }
+}
+--- error D053 a parallel loop can't use `receive`, a connection belongs to one thread
+=== net: not in a function that a parallel loop calls
+fn ask(n: int) -> int {
+    let conn = tcp_connect("192.168.1.20:502", 1s) else { return 0 }
+    n
+}
+fn main() {
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        x = ask(x)
+    }
+}
+--- error D053 a parallel loop can't use `tcp_connect`, a connection belongs to one thread
+=== net: a function of the program with the same name
+fn udp_open(port: int) -> int { port + 1 }
+fn main() { print(udp_open(1)) }
+--- out
+2
+=== serial: a made-up servo answers
+struct Bus { port: Serial, asked: int }
+fn ask(mut bus: Bus, id: int) -> int ! str {
+    bus.port.clear()
+    bus.port.send([255, 255, u8(id), 2, 1])?
+    bus.asked += 1
+    let got = bus.port.receive(8, 20ms)?
+    if got.len < 6 {
+        fail "servo {id} is quiet"
+    }
+    int(got[5])
+}
+fn main() ! str {
+    var bus = Bus { port: serial_open("/dev/ttyUSB0", 1000000)?, asked: 0 }
+    print(ask(mut bus, 1)?)
+}
+test "it answers" {
+    given serial("/dev/ttyUSB0") = fn(sent: [u8]) -> [u8] { [255, 255, sent[2], 2, 0, 40] }
+    var bus = Bus { port: serial_open("/dev/ttyUSB0", 1000000) else panic("no port"), asked: 0 }
+    assert (ask(mut bus, 1) else 0) == 40
+    assert sent_to("/dev/ttyUSB0") == [255, 255, 1, 2, 1]
+    assert bus.asked == 1 && now() < 1ms
+    print("{bus.port}")
+}
+test "it is quiet" {
+    given serial("/dev/ttyUSB0") = fn(sent) { [] }
+    var bus = Bus { port: serial_open("/dev/ttyUSB0", 115200) else panic("no port"), asked: 0 }
+    let t0 = now()
+    match ask(mut bus, 7) {
+        ok(v) => panic("{v}")
+        err(e) => print(e)
+    }
+    assert now() - t0 >= 20ms && now() - t0 < 21ms
+}
+test "what waits is dropped" {
+    given serial("/dev/ttyACM0") = fn(sent) { sent.copy() }
+    let port = serial_open("/dev/ttyACM0", 9600) else panic("no port")
+    port.send("old, ") else panic("no")
+    port.send("older") else panic("no")
+    let a = port.receive(3, 1s) else panic("no")
+    port.clear()
+    port.send("new") else panic("no")
+    let b = port.receive(64, 1s) else panic("no")
+    let c = port.receive(0, 1s) else panic("no")
+    assert a.text() == some("old") && b.text() == some("new") && c.len == 0
+    port.close()
+    let again = serial_open("/dev/ttyACM0", 9600) else panic("no port")
+    let d = again.receive(64, 1s) else panic("no")
+    assert d.len == 0 && now() >= 1s
+    assert sent_to("/dev/ttyACM0").text() == some("old, oldernew")
+}
+test "a speed that was worked out" {
+    given serial("/dev/ttyUSB0") = fn(sent) { [] }
+    let speed = 9600 + 1
+    match serial_open("/dev/ttyUSB0", speed) {
+        ok(_) => panic("a speed")
+        err(e) => print(e)
+    }
+}
+--- tests
+Serial
+ok    it answers
+servo 7 is quiet
+ok    it is quiet
+ok    what waits is dropped
+can't open /dev/ttyUSB0: no such speed
+ok    a speed that was worked out
+
+4 passed, 0 failed
+=== serial: a port without a stand-in fails the test
+test "the port" {
+    let port = serial_open("/dev/ttyUSB1", 115200) else panic("an error")
+}
+--- fails this test gave `/dev/ttyUSB1` no stand-in. Write `given serial("/dev/ttyUSB1") = fn(sent: [u8]) -> [u8] { ... }` first
+=== serial: the rules of a motor hold while a test waits for a port
+type Power = 0..=100
+sensor fn lid_closed() -> bool
+motor fn set_pump(p: Power) when lid_closed() off 0
+test "the lid opens during the wait" {
+    given lid_closed() = true
+    given lid_closed() = false after 20ms
+    given serial("/dev/ttyUSB0") = fn(sent) { [] }
+    let port = serial_open("/dev/ttyUSB0", 115200) else panic("no port")
+    assert set_pump(60)
+    let got = port.receive(8, 1s) else panic("an error")
+    assert got.len == 0 && all_sent(set_pump) == [60, 0] && now() >= 1s
+}
+test "within" {
+    given serial("/dev/ttyUSB0") = fn(sent) { [] }
+    let port = serial_open("/dev/ttyUSB0", 115200) else panic("no port")
+    var late = false
+    within 100ms {
+        let got = port.receive(8, 5s) else panic("an error")
+        panic("the receive came back")
+    } else {
+        late = true
+    }
+    assert late && now() >= 100ms && now() < 101ms
+}
+--- tests
+ok    the lid opens during the wait
+ok    within
+
+2 passed, 0 failed
+=== serial: a speed that no port has
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115000)?
+}
+--- error D093 115000 is not a speed that a serial port has
+=== serial: the port and its speed
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0")?
+}
+--- error D018 it takes the port and its speed: `serial_open("/dev/ttyUSB0", 115200)?`
+=== serial: a speed is a whole number
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200Hz)?
+}
+--- error D010 expected `int`, found `Hz`
+=== serial: an open that is dropped
+fn main() {
+    serial_open("/dev/ttyUSB0", 115200)
+}
+--- error D045 this can fail
+=== serial: a send that is dropped
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.send([1, 2])
+    print("sent")
+}
+--- error D045 this can fail
+=== serial: a receive without a time
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    let got = port.receive(8)?
+}
+--- error D087 say how long at most: `port.receive(8, 20ms)`
+=== serial: a port can't be copied
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    let other = port.copy()
+}
+--- error D088 a `Serial` can't be copied
+=== serial: a port that was closed
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.close()
+    port.clear()
+}
+--- error D040 `port` was given away earlier
+=== serial: no port by hand
+fn main() { let p = Serial { id: 1 } }
+--- error D091 it comes from `serial_open("/dev/ttyUSB0", 115200)?`
+=== serial: ports can't be compared
+fn same(a: Serial, b: Serial) -> bool { a == b }
+fn main() { }
+--- error D091 a `Serial` can't be compared
+=== serial: no list of ports
+fn main() {
+    var all: [Serial] = []
+}
+--- error D091 a list or a map can't hold a `Serial` yet
+=== serial: a method of another library
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.reset_input_buffer()
+}
+--- error D017 it is called `clear`
+=== serial: nothing waits to be written
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.flush()
+}
+--- error D017 `send` hands the bytes to the system at once
+=== serial: a port reads with receive
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    let got = port.read(8, 20ms)?
+}
+--- error D017 it is called `receive`
+=== serial: clear takes nothing
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.clear(8)
+}
+--- error D018 `clear` takes 0 values, found 1
+=== serial: a port has its other side
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    port.send("/dev/ttyUSB0", [1])?
+}
+--- error D018 it takes the bytes: `port.send(bytes)?`
+=== serial: a name that is built in
+enum Serial { A, B }
+fn main() { }
+--- error D005 `Serial` is built in
+=== serial: a port can't go to C
+extern fn hw_take(p: Serial)
+fn main() { }
+--- error D054 `p` can't be passed to C
+=== serial: a stand-in is a function
+test "t" { given serial("/dev/ttyUSB0") = "ok\n" }
+--- error D090 the stand-in of a port is a `fn([u8]) -> [u8]`
+=== serial: a stand-in takes one port
+test "t" { given serial("/dev/ttyUSB0", 115200) = fn(sent) { [] } }
+--- error D090 `given serial` takes one port
+=== serial: not in a steady round
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    every 10ms steady {
+        let got = port.receive(8, 1ms) else { break }
+    }
+}
+--- error D066 `receive` waits for the port, and a `steady` round can't wait
+=== serial: no clear in a steady round
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    every 10ms steady {
+        port.clear()
+    }
+}
+--- error D066 `clear` goes through the system, which can make it wait, and a `steady` round can't wait
+=== serial: not opened in a steady round
+fn main() {
+    every 10ms steady {
+        let port = serial_open("/dev/ttyUSB0", 115200) else { break }
+    }
+}
+--- error D066 `serial_open` goes through the system, which can make it wait, and a `steady` round can't wait
+=== serial: not in the rule of a motor
+type Power = 0..=100
+fn there() -> bool {
+    match serial_open("/dev/ttyUSB0", 115200) {
+        ok(_) => true
+        err(_) => false
+    }
+}
+motor fn set_pump(p: Power) when there() off 0
+fn main() { let _ = set_pump(60) }
+--- error D067 the rule of `set_pump` can't use a serial port, and `there` calls `serial_open`
+=== serial: not in a parallel loop
+fn main() ! str {
+    let port = serial_open("/dev/ttyUSB0", 115200)?
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        port.send([u8(x)]) else { }
+    }
+}
+--- error D053 a parallel loop can't use `send`, a port belongs to one thread
+=== serial: not in a function that a parallel loop calls
+fn ask(n: int) -> int {
+    let port = serial_open("/dev/ttyUSB0", 115200) else { return 0 }
+    n
+}
+fn main() {
+    var xs = [1, 2, 3]
+    parallel for mut x in xs {
+        x = ask(x)
+    }
+}
+--- error D053 a parallel loop can't use `serial_open`, a port belongs to one thread
+=== serial: a function of the program with the same name
+fn serial_open(path: str, speed: int) -> str { "{path} at {speed}" }
+fn main() { print(serial_open("a", 5)) }
+--- out
+a at 5

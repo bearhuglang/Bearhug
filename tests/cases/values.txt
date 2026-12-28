@@ -1,0 +1,1544 @@
+=== a named function as a value
+fn double(x: int) -> int { x * 2 }
+fn main() {
+    let f = double
+    print(f(3))
+    print(f(f(3)))
+}
+--- out
+6
+12
+=== an anonymous function with its types written
+fn main() {
+    let half = fn(x: float) -> float { x / 2.0 }
+    let hello = fn() { print("hello") }
+    print(half(3.0))
+    hello()
+}
+--- out
+1.5
+hello
+=== the result is read off the body
+fn main() {
+    let far = fn(a: m, b: m) { a + b > 1m }
+    let text = fn(n: int) { "<{n}>" }
+    print(far(60cm, 50cm))
+    print(text(4))
+}
+--- out
+true
+<4>
+=== the types come from where it is used
+struct Task { name: str, done: fn(int) -> bool }
+fn twice(f: fn(int) -> int, x: int) -> int { f(f(x)) }
+fn pick(up: bool) -> fn(int) -> int {
+    if up { fn(x) { x + 1 } } else { fn(x) { x - 1 } }
+}
+fn main() {
+    let f: fn(int) -> int = fn(x) { x * 3 }
+    let fs: [fn(int) -> int] = [fn(x) { x + 10 }, fn(x) { x * x }]
+    let t = Task { name: "wait", done: fn(n) { n > 3 } }
+    print(f(2))
+    print(twice(fn(x) { x + 4 }, 1))
+    print(fs[0](1) + fs[1](5))
+    print(t.done(4))
+    print(pick(true)(5) + pick(false)(5))
+}
+--- out
+6
+9
+36
+true
+10
+=== it holds its own copy of what is around it
+fn main() {
+    var step = 10
+    var names = ["a" + "b"]
+    let add = fn(x: int) -> int { x + step }
+    let count = fn() -> int { names.len }
+    step = 1000
+    names.push("c")
+    names.push("d")
+    print(add(1))
+    print(count())
+    print(names.len)
+}
+--- out
+11
+1
+3
+=== text, lists and structs are held
+struct Limit { lo: float, hi: float, name: str }
+fn main() {
+    let greeting = "good " + "day"
+    let l = Limit { lo: 0.5, hi: 2.0, name: "arm" + "s" }
+    let xs = [1.5, 2.5]
+    let say = fn(who: str) -> str { "{greeting}, {who}" }
+    let inside = fn(x: float) -> bool { x >= l.lo && x <= l.hi }
+    let sum = fn() -> float { xs.sum() }
+    let name = fn() -> str { l.name.copy() }
+    print(say("Ada"))
+    print(inside(1.0))
+    print(inside(3.0))
+    print(sum())
+    print(name())
+}
+--- out
+good day, Ada
+true
+false
+4.0
+arms
+=== returned from a function
+fn adder(n: int) -> fn(int) -> int {
+    fn(x) { x + n }
+}
+fn tagger(tag: str) -> fn(str) -> str {
+    fn(s) { "{tag}:{s}" }
+}
+fn main() {
+    let add5 = adder(5)
+    let warn = tagger("warn")
+    print(add5(1))
+    print(adder(2)(40))
+    print(warn("hot"))
+    print(tagger("a" + "b")("c"))
+}
+--- out
+6
+42
+warn:hot
+ab:c
+=== passed through two functions
+fn apply(f: fn(float) -> float, x: float) -> float { f(x) }
+fn both(f: fn(float) -> float, x: float) -> float { apply(f, x) + apply(f, x + 1.0) }
+fn main() {
+    let k = 3.0
+    print(both(fn(x) { x * k }, 1.0))
+}
+--- out
+9.0
+=== a generic function with a function parameter
+fn each<T, U>(xs: [T], f: fn(T) -> U) -> [U] {
+    var out: [U] = []
+    for x in xs { out.push(f(x)) }
+    out
+}
+fn apply<T>(x: T, f: fn(T) -> T) -> T { f(x) }
+fn same<T>(x: T) -> T { x }
+fn main() {
+    let names = ["ab", "cde"]
+    print(each([1, 2, 3], fn(x) { float(x) / 2.0 }))
+    print(each(names, fn(s) { s.len }))
+    print(each([3cm, 1m], fn(d) { d * 2.0 }))
+    print(apply(4, fn(x) { x * x }))
+    print(apply(1.5, same))
+    let f: fn(int) -> int = same
+    print(f(7))
+}
+--- out
+[0.5, 1.0, 1.5]
+[2, 3]
+[0.06 m, 2 m]
+16
+1.5
+7
+=== a generic function makes one for each type
+fn scaled<T>(xs: [T], pick: fn(T) -> float, k: float) -> [float] {
+    let f = fn(x: T) -> float { pick(x) * k }
+    var out: [float] = []
+    for x in xs { out.push(f(x)) }
+    out
+}
+struct P { x: float, y: float }
+fn main() {
+    print(scaled([1.0, 2.0], fn(v) { v }, 10.0))
+    print(scaled([P { x: 1.0, y: 2.0 }], fn(p) { p.x + p.y }, 2.0))
+}
+--- out
+[10.0, 20.0]
+[6.0]
+=== one inside another
+fn main() {
+    let a = 100
+    let b = "b"
+    let outer = fn(x: int) -> fn(int) -> str {
+        fn(y) { "{a + x + y}{b}" }
+    }
+    let inner = outer(20)
+    print(inner(3))
+    print(outer(1)(1))
+}
+--- out
+123b
+102b
+=== a field that holds one, and a method of the same name
+struct Gate { limit: int, open: fn(int) -> bool, shut: fn(int) -> bool }
+fn Gate.shut(self, n: int) -> bool { n > self.limit }
+fn main() {
+    let g = Gate { limit: 5, open: fn(n) { n < 3 }, shut: fn(n) { false } }
+    print(g.open(2))
+    print(g.shut(9))
+    let held = g.shut.copy()
+    print(held(9))
+}
+--- out
+true
+true
+false
+=== in lists, enums and optional values
+enum Step {
+    Wait(float),
+    Run(fn(float) -> float),
+}
+fn main() {
+    let k = 2.0
+    let steps = [Step.Wait(1.0), Step.Run(fn(x) { x * k }), Step.Run(fn(x) { x + 0.5 })]
+    var v = 1.0
+    for s in steps {
+        match s {
+            Wait(t) => v += t
+            Run(f) => v = f(v)
+        }
+    }
+    print(v)
+    var maybe: (fn(int) -> int)? = none
+    print(maybe)
+    maybe = some(fn(x) { x + 1 })
+    if let f = maybe { print(f(1)) }
+    let fs: [fn(int) -> int] = []
+    print(fs.len)
+}
+--- out
+4.5
+none
+2
+0
+=== a copy has its own copy
+struct Job { name: str, run: fn(int) -> [int] }
+fn main() {
+    let base = [1, 2, 3]
+    let j = Job { name: "j", run: fn(n) {
+        var out = base.copy()
+        out.push(n)
+        out
+    } }
+    let k = j.copy()
+    var fs = [j.run.copy()]
+    fs.push(k.run.copy())
+    fs.push(fs[0].copy())
+    print(k.run(4))
+    print(fs[2](5))
+    print(fs.len)
+}
+--- out
+[1, 2, 3, 4]
+[1, 2, 3, 5]
+3
+=== given away and filled again
+fn keep(own f: fn(int) -> int) -> [fn(int) -> int] { [f] }
+fn main() {
+    let n = "n".len
+    var f = fn(x: int) -> int { x + n }
+    let kept = keep(f)
+    f = fn(x: int) -> int { x * 2 }
+    print(kept[0](1))
+    print(f(4))
+    var fs = kept
+    fs[0] = f
+    print(fs[0](5))
+}
+--- out
+2
+8
+10
+=== printing one prints its type
+fn id(x: int) -> int { x }
+struct Hook { name: str, f: fn(m, s) -> m/s }
+fn main() {
+    let h = Hook { name: "v", f: fn(d, t) { d / t } }
+    let quiet: fn() = fn() {}
+    print(id)
+    print(h)
+    print("{quiet} and {[id]}")
+    print(fn(x: [float]) -> float? { none })
+}
+--- out
+fn(int) -> int
+Hook { name: "v", f: fn(m, s) -> m/s }
+fn() and [fn(int) -> int]
+fn([float]) -> float?
+=== one that can fail
+enum Bad { Low, High }
+fn checked(lo: int, hi: int) -> fn(int) -> int ! Bad {
+    fn(x) {
+        if x < lo { fail Bad.Low }
+        if x > hi { fail Bad.High }
+        x
+    }
+}
+fn run(f: fn(int) -> int ! Bad, x: int) -> int ! Bad {
+    let v = f(x)?
+    v * 2
+}
+fn main() {
+    let f = checked(0, 10)
+    print(run(f, 4) else -1)
+    print(run(f, 40) else -1)
+    let g = fn(x: int) -> int? { if x > 0 { return x }; none }
+    print(g(3) else 0)
+    print(g(-3) else 0)
+}
+--- out
+8
+-1
+3
+0
+=== a struct with a type parameter
+struct Rule<T> { name: str, ok: fn(T) -> bool }
+fn count<T>(xs: [T], r: Rule<T>) -> int {
+    var n = 0
+    for x in xs {
+        if r.ok(x) { n += 1 }
+    }
+    n
+}
+fn main() {
+    let big = Rule<float> { name: "big", ok: fn(x) { x > 1.0 } }
+    let short = Rule<str> { name: "short", ok: fn(s) { s.len < 3 } }
+    print(count([0.5, 1.5, 2.5], big))
+    print(count(["a", "abcd"], short))
+}
+--- out
+2
+1
+=== map, filter, any, all and find
+fn main() {
+    let xs = [3, 1, 2, 5, 4]
+    let k = 10
+    print(xs.map(fn(x) { x * k }))
+    print(xs.map(fn(x) { "{x}!" }))
+    print(xs.filter(fn(x) { x % 2 == 1 }))
+    print(xs.any(fn(x) { x > 4 }))
+    print(xs.all(fn(x) { x > 4 }))
+    print(xs.find(fn(x) { x > 3 }))
+    print(xs.find(fn(x) { x > 30 }))
+    print(xs.map(fn(x) { x * 2 }).filter(fn(x) { x > 4 }).map(fn(x) { float(x) }).sum())
+    let none_yet: [int] = []
+    print(none_yet.map(fn(x) { x + 1 }))
+    print(none_yet.any(fn(x) { true }))
+    print(none_yet.all(fn(x) { false }))
+    print(none_yet.find(fn(x) { true }))
+}
+--- out
+[30, 10, 20, 50, 40]
+["3!", "1!", "2!", "5!", "4!"]
+[3, 1, 5]
+true
+false
+some(5)
+none
+24.0
+[]
+false
+true
+none
+=== the list helpers take a named function
+fn odd(x: int) -> bool { x % 2 == 1 }
+fn name(x: int) -> str { "n{x}" }
+fn main() {
+    let xs = [1, 2, 3]
+    print(xs.filter(odd))
+    print(xs.map(name))
+    print(xs.any(odd))
+    print(xs.find(odd))
+}
+--- out
+[1, 3]
+["n1", "n2", "n3"]
+true
+some(1)
+=== the list helpers on items that own memory
+struct Part { name: str, sizes: [float] }
+fn main() {
+    let ps = [Part { name: "arm", sizes: [1.0, 2.0] }, Part { name: "leg", sizes: [] }, Part { name: "hand", sizes: [0.5] }]
+    let big = ps.filter(fn(p) { p.sizes.len > 0 })
+    print(big.len)
+    print(ps.map(fn(p) { p.name.len }))
+    print(ps.map(fn(p) { p.sizes.copy() }))
+    print(ps.find(fn(p) { p.name == "leg" }))
+    print(ps.find(fn(p) { p.name == "foot" }))
+    let names = ["b", "a"]
+    print(names.filter(fn(n) { n != "a" }))
+    print(names.find(fn(n) { n < "b" }))
+}
+--- out
+2
+[3, 3, 4]
+[[1.0, 2.0], [], [0.5]]
+some(Part { name: "leg", sizes: [] })
+none
+["b"]
+some("a")
+=== sort_by sorts in place and keeps the order of equal items
+struct Reading { at: float, name: str }
+fn main() {
+    var xs = [3, 1, 2, 5, 4, 1]
+    xs.sort_by(fn(a, b) { a < b })
+    print(xs)
+    xs.sort_by(fn(a, b) { a > b })
+    print(xs)
+    var rs = [Reading { at: 2.0, name: "b" }, Reading { at: 1.0, name: "a" }, Reading { at: 2.0, name: "c" }, Reading { at: 0.5, name: "d" }, Reading { at: 2.0, name: "e" }]
+    rs.sort_by(fn(a, b) { a.at < b.at })
+    print(rs.map(fn(r) { r.name.copy() }))
+    var words = ["pear", "fig", "apple", "kiwi", "plum", "date"]
+    words.sort_by(fn(a, b) { a.len < b.len })
+    print(words)
+    var one = [7]
+    one.sort_by(fn(a, b) { a < b })
+    var empty: [int] = []
+    empty.sort_by(fn(a, b) { a < b })
+    print(one)
+    print(empty)
+}
+--- out
+[1, 1, 2, 3, 4, 5]
+[5, 4, 3, 2, 1, 1]
+["d", "a", "b", "c", "e"]
+["fig", "pear", "kiwi", "plum", "date", "apple"]
+[7]
+[]
+=== sort_by on many items
+fn main() {
+    var xs: [int] = []
+    var seed = 12345
+    for i in 0..5000 {
+        seed = (seed * 1103515245 + 12345) % 2147483648
+        xs.push(seed % 1000)
+    }
+    xs.sort_by(fn(a, b) { a < b })
+    var sorted = true
+    for i in 1..xs.len {
+        if xs[i - 1] > xs[i] { sorted = false }
+    }
+    print(sorted)
+    print(xs.len)
+    print(xs[0] <= xs[4999])
+}
+--- out
+true
+5000
+true
+=== the list helpers on lists in columns
+columns struct Dot { x: float, y: float, id: int }
+fn main() {
+    var ds: [Dot] = []
+    for i in 0..5 {
+        ds.push(Dot { x: float(5 - i), y: float(i) * 2.0, id: i })
+    }
+    ds.sort_by(fn(a, b) { a.x < b.x })
+    print(ds.map(fn(d) { d.id }))
+    print(ds.filter(fn(d) { d.y > 3.0 }).len)
+    print(ds.any(fn(d) { d.x + d.y == 9.0 }))
+    print(ds.find(fn(d) { d.id == 3 }))
+}
+--- out
+[4, 3, 2, 1, 0]
+3
+true
+some(Dot { x: 2.0, y: 6.0, id: 3 })
+=== called in a parallel loop
+fn main() {
+    var xs: [float] = []
+    for i in 0..64 { xs.push(float(i)) }
+    let k = 2.0
+    let f = fn(x: float) -> float { x * k + 1.0 }
+    parallel for mut x in xs { x = f(x) }
+    print(xs.sum())
+    var rows = [[1, 2, 3], [4, 5], [6]]
+    parallel for mut r in rows {
+        r = r.map(fn(v) { v * 10 })
+    }
+    print(rows)
+}
+--- out
+4096.0
+[[10, 20, 30], [40, 50], [60]]
+=== made before a steady round and called in it
+fn main() {
+    let gain = 0.5
+    let ease = fn(x: float) -> float { x + (10.0 - x) * gain }
+    var v = 0.0
+    var rounds = 0
+    every 1ms steady {
+        v = ease(v)
+        rounds += 1
+        if rounds == 4 { break }
+    }
+    print(v)
+}
+--- out
+9.375
+=== made and used inside an arena
+fn main() {
+    let xs = [1, 2, 3]
+    let total = arena {
+        let tag = "t" + "ag"
+        let f = fn(x: int) -> int { x + tag.len }
+        let ys = xs.map(f)
+        let gs = [f.copy(), fn(x) { x * 2 }]
+        ys[0] + ys[2] + gs[1](5) + gs[0](1)
+    }
+    print(total)
+}
+--- out
+24
+=== under a time limit
+fn main() {
+    let f = fn(x: int) -> int { x + 1 }
+    let v = within 200ms { f(1) } else { -1 }
+    print(v)
+}
+--- out
+2
+=== in a test
+fn double(x: int) -> int { x * 2 }
+test "function values" {
+    let f = double
+    let n = 3
+    assert f(2) == 4
+    assert [1, 2].map(fn(x) { x + n }) == [4, 5]
+}
+--- tests
+=== a mistake inside one is found where it is
+fn main() {
+    let ys = [1, 2, 3]
+    let at = fn(i: int) -> int { ys[i] }
+    print(at(1))
+    print([0, 5].map(at))
+}
+--- panic index 5 is outside a list of 3
+2
+=== one that calls itself through a value
+fn again(n: int) -> int {
+    if n < 0 { return 0 }
+    let f = again
+    f(n + 1) + f(n + 2)
+}
+fn main() {
+    print("start")
+    print(again(0))
+}
+--- panic called itself too deeply
+start
+=== back to itself through a list helper
+fn deep(xs: [int]) -> int {
+    xs.map(fn(x) {
+        deep([x, x])
+    }).len
+}
+fn main() {
+    print("start")
+    print(deep([1]))
+}
+--- panic called itself too deeply
+start
+=== two that call each other through a struct
+struct Pair { ping: fn(int) -> int, pong: fn(int) -> int }
+fn ping(n: int) -> int {
+    if n < 0 { return 0 }
+    let b = both()
+    b.pong(n + 1) + b.pong(n + 2)
+}
+fn pong(n: int) -> int {
+    let b = both()
+    b.ping(n + 1) + b.ping(n + 2)
+}
+fn both() -> Pair { Pair { ping: ping, pong: pong } }
+fn main() {
+    print("start")
+    print(ping(0))
+}
+--- panic called itself too deeply
+start
+=== only an anonymous function comes back to itself
+fn acts() -> [str: fn(int) -> int] {
+    ["again": fn(n) {
+        if n < 0 { return 0 }
+        let all = acts()
+        all["again"](n + 1) + all["again"](n + 2)
+    }]
+}
+fn main() {
+    print("start")
+    let all = acts()
+    print(all["again"](0))
+}
+--- panic `fn(n)` called itself too deeply
+start
+=== not a value: a motor
+type Power = 0.0..=1.0
+motor fn hw_speed(p: Power) when true off 0.0
+fn main() {
+    let f = hw_speed
+}
+--- error D076 `hw_speed` is a motor, so it can't be a value by its name
+=== not a value: the fix wraps the call
+type Power = 0.0..=1.0
+motor fn hw_speed(p: Power) when true off 0.0
+fn main() {
+    let f = hw_speed
+}
+--- error D076 `fn(p) { hw_speed(p) }`
+=== not a value: a sensor
+sensor fn hw_lid() -> bool
+fn main() {
+    let f = hw_lid
+}
+--- error D076 `hw_lid` is a sensor
+=== not a value: an extern fn
+extern fn labs(n: int) -> int
+fn main() {
+    print([1, -2].map(labs))
+}
+--- error D076 `labs` is an `extern fn`
+=== not a value: an export fn
+export fn step(a: int) -> int { a + 1 }
+fn main() {
+    let f = step
+}
+--- error D076 `step` is an `export fn`
+=== not a value: a method
+struct Joint { at: float }
+fn Joint.moved(self, by: float) -> float { self.at + by }
+fn main() {
+    let f = Joint.moved
+}
+--- error D076 `fn(it, by) { it.moved(by) }`
+=== not a value: a function that changes what it gets
+fn grow(mut xs: [int]) { xs.push(1) }
+fn main() {
+    let f = grow
+}
+--- error D076 `grow` takes `mut xs`, so it can't be a function value yet
+=== not a value: a function that keeps what it gets
+fn eat(own xs: [int]) -> int { xs.len }
+fn main() {
+    let f = eat
+}
+--- error D076 `eat` takes `own xs`
+=== the wrapped motor is a value
+type Power = 0.0..=1.0
+motor fn hw_speed(p: Power) when true off 0.0
+fn main() {
+    let set = fn(p: Power) { hw_speed(p) }
+    set(0.5)
+    let all = [set.copy(), set.copy()]
+    for f in all { f(0.25) }
+}
+--- out
+speed 0.5
+speed 0.25
+speed 0.25
+speed 0
+=== the types of an anonymous function have to be known
+fn main() {
+    let f = fn(x) { x * 2 }
+}
+--- error D077 can't tell the type of `x`
+=== a generic function that gets its function first
+fn apply<T>(f: fn(T) -> T, x: T) -> T { f(x) }
+fn main() {
+    print(apply(fn(x) { x }, 2))
+}
+--- error D077 can't tell the type of `x`
+=== return needs the result written
+fn main() {
+    let f = fn(x: int) { if x > 2 { return 1 }; 2 }
+}
+--- error D077 `return` needs to know what this function gives back
+=== a generic function as a value needs its types
+fn first<T>(xs: [T]) -> T? {
+    if xs.len == 0 { return none }
+    xs[0].copy()
+}
+fn main() {
+    let f = first
+}
+--- error D016 can't tell what `T` is in `first`
+=== the written type and the wanted one differ
+fn main() {
+    let g: fn(int) -> int = fn(a: float) { 1 }
+}
+--- error D010 `a` is a `int` here, and it is declared as `float`
+=== the wrong result
+fn main() {
+    let h: fn(int) -> int = fn(a) { "x" }
+}
+--- error D010 expected `int`, found `str`
+=== the wrong function type
+fn half(x: float) -> float { x / 2.0 }
+fn main() {
+    let f: fn(int) -> int = half
+}
+--- error D010 expected `fn(int) -> int`, found `fn(float) -> float`
+=== too many parameters for its place
+fn main() {
+    let f: fn(int) -> int = fn(a, b) { a + b }
+}
+--- error D018 this function takes 2 values, and one that takes 1 is wanted here
+=== called with too many values
+fn main() {
+    let f = fn(x: int) -> int { x }
+    print(f(1, 2))
+}
+--- error D018 this function takes 1 value, found 2
+=== called with the wrong type
+fn main() {
+    let f = fn(x: m) -> m { x }
+    print(f(2s))
+}
+--- error D011 found `s`
+=== called with mut
+fn main() {
+    let f = fn(x: int) -> int { x }
+    var n = 3
+    print(f(mut n))
+}
+--- error D043 a function value doesn't change what it gets
+=== a number is not called
+fn main() {
+    let n = 3
+    print(n(2))
+}
+--- error D019 `n` is not a function
+=== one that may be missing is taken out first
+fn main() {
+    let o: (fn(int) -> int)? = none
+    print(o(1))
+}
+--- error D019 this is a `(fn(int) -> int)?`, not a function
+=== no mut parameter
+fn main() {
+    let f = fn(mut xs: [int]) { xs.push(1) }
+}
+--- error D003 a function value can't take a value as `mut`
+=== what it gets can't change
+fn main() {
+    let f = fn(xs: [int]) { xs.push(1) }
+}
+--- error D043 `xs` can't change
+=== what it holds can't be assigned to
+fn main() {
+    var total = 0
+    let add = fn(x: int) { total += x }
+    add(3)
+}
+--- error D078 `total` is this function's own copy
+=== what it holds can't be pushed to
+fn main() {
+    var xs = [1, 2]
+    let add = fn(x: int) { xs.push(x) }
+    add(3)
+}
+--- error D078 give the new value back as the result
+=== what it holds can't be given away
+fn main() {
+    let name = "a" + "b"
+    let f = fn() -> str { name }
+    print(f())
+}
+--- error D041 `name` stays with this function for its next call
+=== what it gets can't be given away
+fn main() {
+    let f = fn(s: str) -> str { s }
+    print(f("a"))
+}
+--- error D041 `s` is borrowed
+=== what was given away can't be held
+fn eat(own s: str) {}
+fn main() {
+    let s = "a" + "b"
+    eat(s)
+    let f = fn() -> int { s.len }
+}
+--- error D040 `s` was given away earlier
+=== no break out of one
+fn main() {
+    for i in 0..3 {
+        let f = fn() { break }
+    }
+}
+--- error D015 `break` only works inside a loop
+=== not compared
+fn main() {
+    let f = fn(x: int) -> int { x }
+    let g = fn(x: int) -> int { x }
+    print(f == g)
+}
+--- error D079 function values can't be compared
+=== a struct that holds one is not compared
+struct Task { name: str, run: fn(int) -> int }
+fn main() {
+    let a = Task { name: "a", run: fn(x) { x } }
+    let b = Task { name: "b", run: fn(x) { x } }
+    print(a != b)
+}
+--- error D079 a `Task` holds a function value, and those can't be compared
+=== a list of them is not compared
+fn main() {
+    let a = [fn(x: int) -> int { x }]
+    print(a == a)
+}
+--- error D079 holds a function value
+=== not passed to C
+extern fn c_each(f: fn(int) -> int) -> int
+fn main() {
+    print(c_each(fn(x) { x }))
+}
+--- error D054 `f` is a function value, and C can't call one
+=== not back from C
+extern fn c_pick() -> fn(int) -> int
+fn main() {
+    let f = c_pick()
+}
+--- error D054 a function value can't come back from C
+=== not into an export fn
+export fn run(f: fn(int) -> int) -> int { f(1) }
+--- error D054 `f` is a function value, and C has none to give
+=== not out of an export fn
+export fn pick() -> fn(int) -> int { fn(x) { x } }
+--- error D054 a function value can't go back to C
+=== not what a sensor reads
+sensor fn hw_pick() -> fn(int) -> int
+fn main() {}
+--- error D054 a function value can't come back from C
+=== not a field of a machine
+machine Door {
+    open: bool = false
+    check: fn(int) -> bool = fn(x) { x > 0 }
+    on push { open = true }
+}
+fn main() {}
+--- error D080 a machine can't hold a function value yet, and `check` would
+=== not what an action takes
+machine Door {
+    open: bool = false
+    on push(f: fn(int) -> bool) { open = f(1) }
+}
+fn main() {}
+--- error D080 an action of a machine can't take a function value yet
+=== not inside a machine
+machine Door {
+    open: bool = false
+    on push {
+        let f = fn(x: int) -> bool { x > 0 }
+        open = f(1)
+    }
+}
+fn main() {}
+--- error D080 a machine can't use function values yet
+=== not in a constant
+const F = fn(x: int) -> int { x }
+fn main() {}
+--- error D008 not allowed in a constant
+=== not out of an arena
+fn main() {
+    let xs = [1, 2, 3]
+    let f = arena {
+        let k = xs.len
+        fn(x: int) -> int { x + k }
+    }
+    print(f(1))
+}
+--- error D052 this `fn(int) -> int` is freed with the arena
+=== not into a variable outside an arena
+fn main() {
+    var f = fn(x: int) -> int { x }
+    arena {
+        let k = 2
+        f = fn(x: int) -> int { x + k }
+    }
+    print(f(1))
+}
+--- error D052 `f` lives longer than the arena
+=== map needs a function that gives something
+fn main() {
+    let xs = [1, 2, 3]
+    let ys = xs.map(fn(x) { print(x) })
+}
+--- error D014 this function gives nothing back, so `map` has nothing to put in its list
+=== map takes a function
+fn main() {
+    let xs = [1, 2, 3]
+    let zs = xs.map(1)
+}
+--- error D010 `map` takes a function here, found `int`
+=== filter takes one that says yes or no
+fn main() {
+    let xs = [1, 2, 3]
+    let ws = xs.filter(fn(x) { x })
+}
+--- error D010 expected `bool`, found `int`
+=== sort_by changes its list
+fn main() {
+    let xs = [1, 2, 3]
+    xs.sort_by(fn(a, b) { a < b })
+}
+--- error D043 `xs` can't change
+=== sort_by not while a loop goes through the list
+fn main() {
+    var xs = [3, 1, 2]
+    for x in xs {
+        xs.sort_by(fn(a, b) { a < b })
+    }
+}
+--- error D042 `xs` can't change here: the loop is going through it
+=== a helper with one value too many
+fn main() {
+    let xs = [1, 2, 3]
+    print(xs.map(fn(x) { x }, 2))
+}
+--- error D018 `map` takes 1 value, found 2
+=== arrays have no map
+fn main() {
+    let xs: [int; 3] = [1, 2, 3]
+    print(xs.map(fn(x) { x }))
+}
+--- error D017 `[int; 3]` has no method `map`
+=== rule: a motor through a struct field
+type Speed = -1m/s..=1m/s
+type Power = 0..=100
+struct Plan { ok: fn(int) -> bool }
+motor fn hw_power(p: Power) when true off 0
+fn warm(n: int) -> bool { hw_power(50) }
+fn plan() -> Plan { Plan { ok: warm } }
+fn sure() -> bool {
+    let p = plan()
+    p.ok(100)
+}
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || sure()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't run a motor, and `warm` runs `hw_power`
+=== rule: the error says where it became a value
+type Speed = -1m/s..=1m/s
+type Power = 0..=100
+struct Plan { ok: fn(int) -> bool }
+motor fn hw_power(p: Power) when true off 0
+fn warm(n: int) -> bool { hw_power(50) }
+fn plan() -> Plan { Plan { ok: warm } }
+fn sure() -> bool {
+    let p = plan()
+    p.ok(100)
+}
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || sure()
+    off 0m/s
+fn main() {}
+--- error D067 .dy:6, and a call through a value may reach every function of its type
+=== rule: waiting in a list of functions
+type Speed = -1m/s..=1m/s
+fn checks() -> [fn() -> bool] {
+    [fn() { true }, fn() {
+        sleep(300ms)
+        true
+    }]
+}
+fn sure() -> bool {
+    let cs = checks()
+    cs[0]()
+}
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || sure()
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't wait, and `fn()` calls `sleep`
+=== rule: C code in a function that was returned
+type Speed = -1m/s..=1m/s
+extern fn hw_never() -> bool
+fn asker() -> fn(int) -> bool {
+    fn(n) { n > 0 && hw_never() }
+}
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || asker()(1)
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't call C code, and `fn(n)` calls `hw_never`
+=== rule: printing through two generic functions
+type Speed = -1m/s..=1m/s
+fn loud(x: int) -> int {
+    print("asked")
+    x
+}
+fn one<T>(f: fn(T) -> T, x: T) -> T { two(f, x) }
+fn two<T>(f: fn(T) -> T, x: T) -> T { f(x) }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || one(loud, 1) > 0
+    off 0m/s
+fn main() {}
+--- error D067 the rule of `hw_speed` can't print, and `loud` does
+=== rule: its own motor through a value
+type Speed = -1m/s..=1m/s
+fn sure(v: Speed) -> bool {
+    let again = fn(s: Speed) -> bool { hw_speed(s) }
+    again(v)
+}
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || sure(v)
+    off 0m/s
+fn main() {}
+--- error D067 `fn(s)` runs `hw_speed`
+=== rule: every function of the type counts
+type Speed = -1m/s..=1m/s
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+fn ready(f: fn(int) -> bool) -> bool { f(3) }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || ready(fn(x) { x > 0 })
+    off 0m/s
+fn main() {
+    let warm = fn(n: int) -> bool { hw_power(100) }
+    print(warm(1))
+}
+--- error D067 the rule of `hw_speed` can't run a motor, and `fn(n)` runs `hw_power`
+=== rule: a function value that only asks
+type Speed = -1m/s..=1m/s
+sensor fn hw_lid() -> bool
+fn ready(f: fn(int) -> bool) -> bool { f(3) }
+motor fn hw_speed(v: Speed)
+    when v == 0m/s || ready(fn(x) { x > 0 && hw_lid() })
+    off 0m/s
+fn main() {
+    let other = fn(x: float) -> bool {
+        print("not of that type")
+        x > 0.0
+    }
+    print(other(1.0))
+    print(hw_speed(0.5m/s))
+}
+--- out
+not of that type
+true
+speed 0.5
+true
+speed 0
+=== rule: tried through a function value
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+motor fn hw_brake(on: bool) when !on || hw_lid() off false
+test "lid" {
+    let set = fn(p: Power) -> bool { hw_power(p) }
+    given hw_lid() = false
+    assert !set(50)
+}
+--- tests
+ok    lid
+
+1 passed, 0 failed
+
+no test made these rules stop their motor:
+  case.dy:4  when !on || hw_lid()
+=== steady: waiting in a function made before the loop
+fn main() {
+    let slow = fn(x: float) -> float {
+        sleep(1ms)
+        x
+    }
+    var v = 0.0
+    every 1ms steady {
+        v = slow(v)
+        break
+    }
+}
+--- error D066 `fn(x)` has `sleep` in it, and a `steady` round can't wait
+=== steady: every function of the type counts
+fn plain(x: float) -> float { x + 1.0 }
+fn slow(x: float) -> float {
+    sleep(1ms)
+    x
+}
+fn run(f: fn(float) -> float) -> float {
+    var v = 0.0
+    every 1ms steady {
+        v = f(v)
+        if v > 2.0 { break }
+    }
+    v
+}
+fn main() {
+    let unused = slow
+    print(run(plain))
+}
+--- error D066 .dy:15, and a call through a value may reach every function of its type
+=== steady: memory in a function from a struct field
+struct Filter { name: str, step: fn(float) -> [float] }
+fn main() {
+    let f = Filter { name: "f", step: fn(x) { [x, x] } }
+    var n = 0
+    every 1ms steady {
+        n += f.step(1.0).len
+        break
+    }
+}
+--- error D066 `fn(x)` has a new list in it, and a `steady` round can't ask for memory
+=== steady: a while in a function from a list
+fn main() {
+    let steps = [fn(x: int) -> int {
+        var n = x
+        while n > 0 { n -= 1 }
+        n
+    }]
+    var n = 0
+    every 1ms steady {
+        n += steps[0](3)
+        break
+    }
+}
+--- error D066 `fn(x)` has a `while` in it, and a `steady` round has to end
+=== steady: one that calls itself through a value
+fn down(n: int) -> int {
+    if n == 0 { return 0 }
+    let f = down
+    f(n - 1)
+}
+fn main() {
+    var n = 0
+    every 1ms steady {
+        n += down(3)
+        break
+    }
+}
+--- error D066 `down` calls itself, and a `steady` round has to end
+=== steady: making one that holds something
+fn main() {
+    let k = 2.0
+    var v = 1.0
+    every 1ms steady {
+        let f = fn(x: float) -> float { x * k }
+        v = f(v)
+        break
+    }
+}
+--- error D066 a function value that holds something from outside needs memory, and a `steady` round can't ask for memory
+=== steady: a copy of one that holds something
+fn main() {
+    let k = 2.0
+    let f = fn(x: float) -> float { x * k }
+    var v = 1.0
+    every 1ms steady {
+        let g = f.copy()
+        v = g(v)
+        break
+    }
+}
+--- error D066 a copy of a function value needs memory
+=== steady: map makes a list
+fn main() {
+    let xs = [1.0, 2.0]
+    var v = 0.0
+    every 1ms steady {
+        v = xs.map(fn(x) { x * 2.0 }).sum()
+        break
+    }
+}
+--- error D066 a new list needs memory, and a `steady` round can't ask for memory
+=== steady: sort_by needs memory
+fn main() {
+    var xs = [2.0, 1.0]
+    every 1ms steady {
+        xs.sort_by(fn(a, b) { a < b })
+        break
+    }
+}
+--- error D066 a new list needs memory
+=== steady: waiting in what a list helper calls
+fn main() {
+    let xs = [1.0, 2.0]
+    every 1ms steady {
+        let late = xs.any(fn(x) {
+            sleep(1ms)
+            x > 1.0
+        })
+        break
+    }
+}
+--- error D066 `fn(x)` has `sleep` in it, and a `steady` round can't wait
+=== steady: any, all and find with one that holds nothing
+fn big(x: float) -> bool { x > 1.5 }
+fn main() {
+    let xs = [1.0, 2.0, 3.0]
+    let near = fn(x: float) -> bool { x < xs[1] }
+    var n = 0
+    every 1ms steady {
+        if xs.any(big) { n += 1 }
+        if xs.all(fn(x) { x > 0.0 }) { n += 10 }
+        if xs.any(near) { n += 100 }
+        let first = xs.find(big) else 0.0
+        if first == 2.0 { n += 1000 }
+        let twice = fn(x: float) -> float { x * 2.0 }
+        if twice(first) == 4.0 { n += 10000 }
+        break
+    }
+    print(n)
+}
+--- out
+11111
+=== parallel: a sensor through a value
+sensor fn hw_lid() -> bool
+fn main() {
+    var xs = [1, 2, 3]
+    let ask = fn(x: int) -> int { if hw_lid() { x } else { 0 } }
+    parallel for mut x in xs { x = ask(x) }
+}
+--- error D053 a parallel loop can't use `hw_lid`
+=== parallel: a motor through a struct field
+type Power = 0..=100
+motor fn hw_power(p: Power) when true off 0
+struct Job { run: fn(int) -> bool }
+fn job() -> Job { Job { run: fn(x) { hw_power(50) } } }
+fn main() {
+    var xs = [1, 2, 3]
+    let j = job()
+    parallel for mut x in xs {
+        if j.run(x) { x = 0 }
+    }
+}
+--- error D053 a parallel loop can't use `hw_power`
+=== parallel: a sensor in what map calls
+sensor fn hw_lid() -> bool
+fn main() {
+    var rows = [[1, 2], [3]]
+    parallel for mut r in rows {
+        r = r.map(fn(v) { if hw_lid() { v } else { 0 } })
+    }
+}
+--- error D053 a parallel loop can't use `hw_lid`
+=== parallel: the list that changes can't be held
+fn main() {
+    var xs = [1.0, 2.0, 3.0]
+    parallel for mut x in xs {
+        let first = fn() -> float { xs[0] }
+        x = first()
+    }
+}
+--- error D053 other threads are changing this list
+=== a time limit and a loop through a value
+fn spin(n: int) -> int {
+    var k = n
+    while k != 0 { k += 1 }
+    k
+}
+fn main() {
+    let g = spin
+    let v = within 50ms { g(3) } else { -1 }
+    print(v)
+}
+--- error D032 `spin` can loop forever, so this time limit can't stop it
+=== given away in a loop
+fn keep(own f: fn(int) -> int) {}
+fn main() {
+    let n = "n".len
+    let f = fn(x: int) -> int { x + n }
+    for i in 0..3 { keep(f) }
+}
+--- error D040 the loop needs it again
+=== used after it was given away
+fn keep(own f: fn(int) -> int) {}
+fn main() {
+    let n = "n".len
+    let f = fn(x: int) -> int { x + n }
+    keep(f)
+    print(f(1))
+}
+--- error D040 `f` was given away earlier
+=== not what a motor takes
+motor fn hw_run(f: fn(int) -> int) when true off 0
+fn main() {}
+--- error D054 `f` is a function value, and C can't call one
+=== not what a sensor is asked with
+sensor fn hw_ask(f: fn(int) -> int) -> int
+fn main() {}
+--- error D054 `f` is a function value, and C can't call one
+=== not to C inside a list
+export fn steps(xs: [fn(int) -> int]) -> int { xs.len }
+--- error D054 `xs` holds a function value, and C has none to give
+=== used inside a function that C calls
+type Power = 0.0..=1.0
+motor fn hw_speed(p: Power) when true off 0.0
+export fn step(target: float) -> float {
+    let gains = [0.5, 0.25]
+    let parts = gains.map(fn(g) { g * target })
+    let out = Power.clamp(parts.sum())
+    let send = fn(p: Power) -> bool { hw_speed(p) }
+    if send(out) { out } else { 0.0 }
+}
+fn main() {
+    print(step(1.0))
+    print(step(4.0))
+}
+--- out
+speed 0.75
+0.75
+speed 1
+1.0
+speed 0
+=== a limit on what it takes is checked at the call
+type Power = 0.0..=1.0
+fn main() {
+    let f: fn(Power) -> float = fn(p) { p * 2.0 }
+    print(f(0.5))
+    print(f(1.5))
+}
+--- error D020 1.5 is outside `Power`
+=== made in a loop, each holds that turn's value
+fn main() {
+    var fs: [fn(int) -> int] = []
+    var names = ["a" + "b"]
+    for i in 0..4 {
+        let step = i * 10
+        fs.push(fn(x) { x + step + names.len })
+        names.push("more")
+    }
+    print(fs.map(fn(f) { f(1) }))
+    fs.pop()
+    fs.swap(0, 2)
+    print(fs.map(fn(f) { f(1) }))
+}
+--- out
+[2, 13, 24, 35]
+[24, 13, 2]
+=== a method gives one that holds self
+struct Joint { at: float, name: str }
+fn Joint.mover(self) -> fn(float) -> float {
+    fn(by) { self.at + by }
+}
+fn Joint.grow(mut self, f: fn(float) -> float) {
+    self.at = f(self.at)
+}
+fn main() {
+    var j = Joint { at: 1.0, name: "j" + "1" }
+    let move = j.mover()
+    j.grow(move)
+    j.grow(move)
+    j.grow(fn(x) { x * 10.0 })
+    print(j.at)
+    print(move(0.5))
+}
+--- out
+30.0
+1.5
+=== what a mut parameter is at that moment is held
+fn counter(mut xs: [int]) -> fn() -> int {
+    xs.push(7)
+    let seen = fn() -> int { xs.len }
+    xs.push(8)
+    seen
+}
+fn main() {
+    var xs = [1]
+    let seen = counter(mut xs)
+    print(seen())
+    print(xs)
+}
+--- out
+2
+[1, 7, 8]
+=== the helpers on fields and on lists in lists
+struct Robot { name: str, parts: [float], rows: [[int]] }
+fn Robot.tidy(mut self) {
+    self.parts.sort_by(fn(a, b) { a < b })
+}
+fn order(mut xs: [int], down: bool) {
+    xs.sort_by(fn(a, b) { if down { a > b } else { a < b } })
+}
+fn main() {
+    var r = Robot { name: "r", parts: [3.0, 1.0, 2.0], rows: [[3, 1, 2], [9, 8]] }
+    r.parts.sort_by(fn(a, b) { a > b })
+    print(r.parts)
+    r.tidy()
+    print(r.parts)
+    r.rows[0].sort_by(fn(a, b) { a < b })
+    r.rows.sort_by(fn(a, b) { a.len < b.len })
+    print(r.rows)
+    for mut row in r.rows { row.sort_by(fn(a, b) { a > b }) }
+    print(r.rows)
+    var ys = [1, 3, 2]
+    order(mut ys, true)
+    print(ys)
+    print(r.rows.map(fn(row) { row.filter(fn(v) { v > 2 }).len }))
+}
+--- out
+[3.0, 2.0, 1.0]
+[1.0, 2.0, 3.0]
+[[9, 8], [1, 2, 3]]
+[[9, 8], [3, 2, 1]]
+[3, 2, 1]
+[2, 1]
+=== map can give texts, lists, missing values and functions
+fn main() {
+    print(["b", "a"].map(fn(s) { s + "!" }))
+    print([1, 2, 3].map(fn(x) { if x > 1 { some(x) } else { none } }))
+    print([1, 2].map(fn(x) { [x, x * 2] }))
+    let adders = [1, 2].map(fn(x) { fn(y: int) -> int { x + y } })
+    print(adders.map(fn(f) { f(10) }))
+    print([1m, 250cm].map(fn(d) { d / 2s }))
+}
+--- out
+["b!", "a!"]
+[none, some(2), some(3)]
+[[1, 2], [2, 4]]
+[11, 12]
+[0.5 m/s, 1.25 m/s]
+=== parallel: each thread makes one that holds a value
+fn main() {
+    var rows = [[1, 2, 3], [4, 5], [6], [7, 8, 9, 10]]
+    let k = 10
+    let names = ["a" + "b", "c"]
+    parallel for mut r in rows {
+        let scale = fn(v: int) -> int { v * k + names.len }
+        r = r.map(scale).filter(fn(v) { v > 30 + k })
+    }
+    print(rows)
+}
+--- out
+[[], [42, 52], [62], [72, 82, 92, 102]]
+=== not replaced while it is called
+fn renew(mut f: fn(int) -> int) -> int {
+    f = fn(x) { x + 100 }
+    1
+}
+fn main() {
+    let k = "k".len
+    var f = fn(x: int) -> int { x + k }
+    print(f(renew(mut f)))
+}
+--- error D042 `f` can't change here: it is being called in the same expression
+=== a list of them is not changed while one is called
+fn swap_in(mut fs: [fn(int) -> int]) -> int {
+    fs[0] = fn(x) { x + 100 }
+    1
+}
+fn main() {
+    var fs = [fn(x: int) -> int { x }]
+    print(fs[0](swap_in(mut fs)))
+}
+--- error D042 `fs` can't change here: it is being called in the same expression
+=== kept in a map
+fn double(x: int) -> int { x * 2 }
+fn main() {
+    let k = 10
+    var ops: [str: fn(int) -> int] = ["double": double, "add": fn(x) { x + k }]
+    ops["square"] = fn(x) { x * x }
+    print(ops["double"](4) + ops["add"](1) + ops["square"](3))
+    for name, f in ops { print("{name} {f(2)}") }
+    if let f = ops.get("add") { print(f(5)) }
+    let other = ops.copy()
+    ops.remove("add")
+    print("{ops.len} {other.len}")
+    print(ops)
+}
+--- out
+28
+double 4
+add 12
+square 4
+15
+2 3
+["double": fn(int) -> int, "square": fn(int) -> int]
+=== the keys of a map go through the helpers
+fn main() {
+    let ages = ["ada": 36, "bob": 41]
+    let k = 10
+    print(ages.keys().map(fn(n) { ages[n] + k }))
+    print(ages.keys().filter(fn(n) { n < "b" }))
+    print(ages.keys().any(fn(n) { ages[n] > 40 }))
+}
+--- out
+[46, 51]
+["ada"]
+true
+=== not a key of a map
+fn main() {
+    let m: [fn(int) -> int: int] = [:]
+}
+--- error D072 a key of a map is a whole number, a text or a `bool`, found `fn(int) -> int`
+=== a map of them is not compared
+fn main() {
+    let a: [str: fn(int) -> int] = ["a": fn(x) { x }]
+    print(a == a)
+}
+--- error D079 holds a function value
+=== held in a for mut loop, it is a copy of the item
+fn main() {
+    var xs = [1, 2, 3]
+    for mut x in xs {
+        let seen = fn() -> int { x * 100 }
+        x = x + 1
+        print(seen())
+    }
+    print(xs)
+}
+--- out
+100
+200
+300
+[2, 3, 4]
+=== a struct holds a function that takes the struct
+struct Rec { n: int, f: fn(Rec) -> int }
+struct Node { name: str, kids: [Node], visit: [fn(Node) -> int] }
+fn size(r: Rec) -> int { r.n * 2 }
+fn count(n: Node) -> int {
+    var c = 1
+    for k in n.kids { c += count(k) }
+    c
+}
+fn main() {
+    let r = Rec { n: 21, f: size }
+    print(r.f(r))
+    let plus = 5
+    let r2 = Rec { n: 1, f: fn(x) { x.n + plus } }
+    print(r2.f(r))
+    let leaf = Node { name: "leaf", kids: [], visit: [] }
+    let tree = Node { name: "root", kids: [leaf.copy(), leaf.copy()], visit: [count, fn(n) { n.kids.len }] }
+    for v in tree.visit { print(v(tree)) }
+    print(r)
+}
+--- out
+42
+26
+3
+2
+Rec { n: 21, f: fn(Rec) -> int }
+=== and one that gives the struct back, with a type of its own
+struct Pair<T> { x: T, f: fn(Pair<T>) -> Pair<T> }
+fn same(p: Pair<int>) -> Pair<int> { p.copy() }
+fn main() {
+    let p = Pair { x: 4, f: same }
+    let q = p.f(p)
+    print(q.x)
+}
+--- out
+4
+=== an enum holds a function that takes the enum
+enum Step { Stop, Go(fn(Step) -> int) }
+fn main() {
+    let s = Step.Go(fn(s) { 7 })
+    match s {
+        Step.Go(f) => print(f(Step.Stop)),
+        Step.Stop => print("stop"),
+    }
+}
+--- out
+7
+=== a struct inside the function's type still has to be there
+struct Arm { f: fn(Wrist) }
+fn main() {}
+--- error D007 unknown type `Wrist`
+=== two structs that hold each other are not saved by a function field
+struct Arm { b: Hand }
+struct Hand { f: fn(Arm) -> int, a: Arm }
+fn main() {}
+--- error D013 contains itself

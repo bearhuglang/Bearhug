@@ -1,0 +1,380 @@
+=== speed from distance and time
+fn main() {
+    let v = 100m / 10s
+    print(v)
+}
+--- out
+10 m/s
+=== units convert when written
+fn main() { print(1km + 5m) }
+--- out
+1005 m
+=== show in another unit
+fn main() { print(90km/h to m/s) }
+--- out
+25.0
+=== force from mass and acceleration
+fn main() { print(2kg * 3m/s^2) }
+--- out
+6 N
+=== torque and speed give power
+fn main() {
+    let p = 10N * 2m / 4s
+    print(p)
+}
+--- out
+5 W
+=== the same unit cancels
+fn main() { print(10m / 4m) }
+--- out
+2.5
+=== number times unit
+fn main() { print(3 * 2m + 2m * 0.5) }
+--- out
+7 m
+=== negative units
+fn main() { print(-5m + 2m) }
+--- out
+-3 m
+=== square root of an area
+fn main() { print(sqrt(16m^2)) }
+--- out
+4 m
+=== sine of an angle
+fn main() { print(round(sin(90deg))) }
+--- out
+1.0
+=== a unit type in a function
+fn stop(v: m/s, brake: m/s^2) -> s { v / brake }
+fn main() { print(stop(10m/s, 5m/s^2)) }
+--- out
+2 s
+=== ohms law
+fn main() { print(12V / 4ohm to A) }
+--- out
+3.0
+=== own unit
+unit inch = 2.54cm
+fn main() { print(10inch to cm) }
+--- out
+25.4
+=== spaces divide by a variable
+fn main() {
+    let t = 2.0
+    print(10m / t)
+}
+--- out
+5 m
+=== a variable with the name of a unit, and spaces
+fn main() {
+    let s = 4s
+    print(8m / s)
+}
+--- error D069 this divides by the variable `s`, and without the spaces it would be the unit `s`
+=== a variable with the name of a unit, and no spaces
+fn main() {
+    let s = 4s
+    print(8m/s)
+}
+--- error D069 `s` is the unit here, and this program also has a variable `s`
+=== a constant with the name of a unit
+const g = 9.81m/s^2
+fn main() { print(5kg*g) }
+--- error D069 `g` is the unit here, and this program also has a constant `g`
+=== a constant with the name of a unit, and spaces
+const g = 9.81m/s^2
+fn main() { print(5kg * g) }
+--- error D069 this multiplies by the constant `g`
+=== a unit after to, with a variable of that name
+fn main() {
+    let s = 2.0
+    print(36km/h to m/s)
+}
+--- error D069 `s` is the unit here
+=== the name of a unit for something that is not a number
+struct Step { len: m }
+fn main() {
+    let s = Step { len: 2m }
+    let m = "text"
+    let h = [1, 2]
+    print("{s.len / 4s} {8m/s} {m} {h.len} {90min to h}")
+}
+--- out
+0.5 m/s 8 m/s text 2 1.5
+=== a number with the name of a unit, where nothing is divided
+fn main() {
+    let s = 4s
+    let m = 3
+    let d = 10m
+    print("{d / s} {m * 2} {d to cm} {5m}")
+}
+--- out
+2.5 m/s 6 1000.0 5 m
+=== a whole number comes back whole
+fn main() {
+    var off = 0
+    for i in 0..=2000 {
+        if int(float(i) * 1deg to deg) != i { off += 1 }
+        if int(float(i) * 1cm to cm) != i { off += 1 }
+        if int(float(i) * 1ft to ft) != i { off += 1 }
+        if int(float(-i) * 1us to us) != -i { off += 1 }
+    }
+    print(off)
+    print("{int(30deg to deg)} {30deg to deg} {int(29cm to cm)} {(15deg + 15deg) to deg}")
+    print("{0.1deg to deg} {2.9999999cm to cm} {int(2.9999999cm to cm)} {0m to mm}")
+}
+--- out
+0
+30 30.0 29 30.0
+0.1 2.9999999 2 0.0
+=== a whole number comes back whole in a constant too
+type Turn = 0.0..=360.0
+const HALF = 180deg to deg
+fn main() {
+    let t: Turn = 360deg to deg
+    print("{t} {HALF}")
+}
+--- out
+360.0 180.0
+=== rpm
+fn main() { print(round(60rpm to rev/s)) }
+--- out
+1.0
+=== comparing units
+fn main() { print(1km > 999m) }
+--- out
+true
+=== atan2 gives an angle
+fn main() { print(round(atan2(1m, 1m) to deg)) }
+--- out
+45.0
+=== from a plain number back to an angle
+fn main() {
+    let side = 3m
+    let far = 6m
+    let lean: deg = asin(side / far)
+    print(round(lean to deg))
+    print(round(acos(0.5) to deg))
+    print(round(atan(1.0) to deg))
+}
+--- out
+30.0
+60.0
+45.0
+=== an angle from a length
+fn main() { print(acos(1m)) }
+--- error D010 `acos` needs a `float`, found `m`
+=== exp and ln
+fn main() {
+    print(ln(exp(2.0)))
+    print(round(exp(1.0) * 1000.0))
+}
+--- out
+2.0
+2718.0
+=== acos of a ratio past one
+type Elbow = 0rad..=2.6rad
+fn main() {
+    // a ratio that rounding pushed past 1
+    let bend = acos(1.0000001)
+    print(Elbow.check(bend) == none)
+}
+--- out
+true
+=== min of units
+fn main() { print(min(3m, 200cm)) }
+--- out
+2 m
+=== list of units
+fn main() { print([1m, 50cm]) }
+--- out
+[1 m, 0.5 m]
+=== frequency
+fn main() { print(1 / 10ms) }
+--- out
+100 Hz
+=== metres and seconds
+fn main() { let x = 5m + 3s }
+--- error D011 left is in `m`, right is in `s`
+=== a plain number is not a length
+fn main() { let x = 5m + 3 }
+--- error D011 a plain number
+=== comparing different units
+fn main() { print(5m < 3kg) }
+--- error D011
+=== a number where a length is needed
+fn f(x: m) {}
+fn main() { f(5) }
+--- error D011 a plain number has no unit
+=== wrong unit for a function
+fn f(x: m) {}
+fn main() { f(5kg) }
+--- error D011 expected `m`, found `kg`
+=== wrong unit for the result
+fn f(d: m, t: s) -> m/s { d * t }
+fn main() {}
+--- error D011 expected `m/s`, found `m*s`
+=== a pound of force is converted
+struct Impulse { total: N*s }
+fn burn(force: lbf, time: s) -> Impulse { Impulse { total: force * time } }
+fn main() { print(round((burn(1lbf, 1s).total to N*s) * 100.0)) }
+--- out
+445.0
+=== the mars orbiter, in the right unit
+fn burn(force: N, time: s) -> N*s { force * time }
+fn main() {
+    let p = burn(1lbf, 1s) to N*s
+    print(round(p * 100.0))
+}
+--- out
+445.0
+=== the mars orbiter, without a unit
+fn burn(force: N, time: s) -> N*s { force * time }
+fn main() { burn(4.45, 1s) }
+--- error D011
+=== sine needs an angle
+fn main() { print(sin(1.5)) }
+--- error D011 needs an angle
+=== a unit can't become a plain number by accident
+fn main() { let x: float = 5m }
+--- error D011 with `to`
+=== int of a unit
+fn main() { print(int(5m)) }
+--- error D011 say which unit
+=== unknown unit
+fn main() { let x = 5parsec }
+--- error D006 unknown unit `parsec`
+=== to a wrong unit
+fn main() { print(5m to s) }
+--- error D011 can't be shown
+=== square root without a unit
+fn main() { print(sqrt(5m)) }
+--- error D011 has no unit
+=== whole numbers don't mix with units
+fn main() {
+    let n = 3
+    print(n * 2m)
+}
+--- error D010 float(...)
+=== a unit twice
+unit m = 5cm
+fn main() {}
+--- error D005 already exists
+
+=== an angle times a length is a length
+fn rim(turn: deg/s, radius: cm) -> m/s { turn * radius }
+fn main() {
+    print(rim(180deg/s, 1m) to m/s)
+    let per_turn = 5mm/rev
+    print(round((3rev * per_turn) to mm))
+    let torque = 2N*m
+    print(torque / 1rad)
+    print(torque / 1rad * 90deg)
+    let arc = 10cm
+    print(arc / 0.5rad * 1rad)
+}
+--- out
+3.141592653589793
+15.0
+2 J/rad
+3.141592653589793 J
+0.2 m
+=== what is for each turn stays so until it meets an angle
+fn travel(lead: mm/rev, turns: float) -> mm { lead * turns }
+fn main() {}
+--- error D011 this is still for each bit of angle
+=== a spring in a joint needs the angle, not a number
+fn torque(k: N*m/rad, error_in_degrees: float) -> N*m { k * error_in_degrees }
+fn main() {}
+--- error D011 this is still for each bit of angle
+=== a product is one thing, however it is grouped
+fn main() {
+    let turns = 2.5rev
+    let a = turns * 80cm / 1rev
+    let b = turns * (80cm / 1rev)
+    let c = turns / 1rev * 80cm
+    let d = 80cm / 1rev * turns
+    let e = (turns * 80cm) / 1rev
+    print("{round(a to cm)} {round(b to cm)} {round(c to cm)} {round(d to cm)} {round(e to cm)}")
+    let part = turns * 80cm
+    print(round(part / 1rev * 1rad to cm))
+}
+--- out
+200.0 200.0 200.0 200.0 200.0
+200.0
+=== once a product has a name it is a length
+fn main() {
+    let part = 2.5rev * 80cm
+    let left: m = part / 1rev
+}
+--- error D011 this is still for each bit of angle
+=== a radius from an arc, a torque from a power
+fn radius(arc: m, angle: rad) -> m { arc / angle * 1rad }
+fn torque(power: W, speed: rad/s) -> N*m { power / speed * 1rad }
+fn bare(power: W, speed: rad/s) -> N*m { power / speed }
+fn main() {}
+--- error D011 expected `J`, found `J/rad`
+=== for each turn, times the turns
+fn travel(lead: mm/rev, turns: float) -> mm { lead * turns * 1rev }
+fn torque(k: N*m/rad, error: deg) -> N*m { k * error }
+fn main() {
+    print("{round(travel(5mm/rev, 3.0) to mm)} {round(torque(2N*m/rad, 10deg) to J * 1000.0)}")
+    let lead: mm/rev = 15mm / 3rev
+    print(round((lead * 2rev) to mm))
+}
+--- out
+15.0 349.0
+10.0
+=== turns and angles stay apart
+fn f(v: m/s, r: m) -> rad/s { v / r }
+fn main() {}
+--- error D011 Multiply by `1rev`
+=== turns per second aren't rpm
+fn f(v: m/s, around: m) -> float { (v / around) to rpm }
+fn main() {}
+--- error D011 Multiply by `1rev`
+=== turns made into an angle
+fn f(v: m/s, around: m) -> float { (v / around * 1rev) to rpm }
+fn main() { print(round(f(1m/s, 1m))) }
+--- out
+60.0
+=== a number out of `to` has no unit
+fn turns(v: m/s) -> rpm { (v / 6cm * 1rad) to rpm }
+fn main() { print(turns(1m/s) to rpm) }
+--- error D011 Leave it out
+=== a unit can't have the name of a type
+unit float = 1m
+fn main() {}
+--- error D006 `float` is a type, and can't be a unit too
+=== nor of another one
+unit bool = 1s
+fn main() {}
+--- error D006 `bool` is a type
+=== times or over a bracket that gives measurements
+fn main() {
+    let c = true
+    let a = 720km
+    let far: m? = some(4m)
+    print(a / (if c { 360km } else { 1.5m }))
+    print(a * (if c { 2m } else { 3m }))
+    print(a / (match c { true => 2m, false => 3m }))
+    print(a / { 2m })
+    print(a / (if let f = far { f } else { 1m }))
+    print(a / (if c { 2 } else { 3 }))
+    print(a * (if c { -2 } else { -(1 + 2) }))
+}
+--- out
+2.0
+1440000 m^2
+360000.0
+360000.0
+180000.0
+360000 m
+-1440000 m
+=== and the two sides of the bracket still have to agree
+fn main() {
+    let c = true
+    let a = 720km
+    print(a / (if c { 2m } else { 3s }))
+}
+--- error D011 expected `m`, found `s`

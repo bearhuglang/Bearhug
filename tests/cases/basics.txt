@@ -1,0 +1,533 @@
+=== hello
+fn main() { print("hello") }
+--- out
+hello
+=== arithmetic
+fn main() { print(1 + 2 * 3 - 4 / 2) }
+--- out
+5
+=== precedence with parentheses
+fn main() { print((1 + 2) * 3) }
+--- out
+9
+=== remainder keeps the sign
+fn main() { print(-7 % 3) }
+--- out
+-1
+=== float division
+fn main() { print(7.0 / 2.0) }
+--- out
+3.5
+=== floats show a point
+fn main() { print(3.0) }
+--- out
+3.0
+=== shortest float text
+fn main() { print(0.1 + 0.2) print(0.1) }
+--- error D003 expected a new line
+=== shortest float text on two lines
+fn main() {
+    print(0.1 + 0.2)
+    print(0.1)
+}
+--- out
+0.30000000000000004
+0.1
+=== a product and a sum are rounded one after the other
+fn mix(a: float, b: float, c: float) -> float { a * b - c }
+fn main() {
+    var b = 10.0
+    b += 0.0
+    print(mix(0.1, b, 1.0))
+}
+--- out
+0.0
+=== of two shortest texts that are as near, the even one
+fn main() {
+    var x = 979874361191722.25
+    x += 0.0
+    print(x)
+    var y = 25.6015625
+    y += 0.0
+    print(f32(y))
+}
+--- out
+979874361191722.2
+25.601562
+=== hex and separators
+fn main() { print(0xff + 1_000) }
+--- out
+1255
+=== smallest int
+fn main() { print(-9223372036854775808) }
+--- out
+-9223372036854775808
+=== bit operators
+fn main() { print((6 & 3) + (6 | 3) * 10 + (6 ^ 0b011) * 100) }
+--- out
+572
+=== ^ is not a power
+fn main() {
+    let n = 3
+    print(n ^ 2)
+}
+--- error D010 between whole numbers `^` flips bits, it is not a power
+=== ^ is not a power of two either
+fn main() {
+    let n = 10
+    print(2 ^ n)
+}
+--- error D010 multiply for a power: `n * n`
+=== ^ with the bits written out
+fn main() {
+    let n = 3
+    let mask = 6
+    print("{n ^ 0b10} {n ^ 0x2} {0xff ^ 15} {n ^ mask} {-n ^ mask}")
+}
+--- out
+1 1 240 5 -5
+=== shifts
+fn main() { print((1 << 10) + (1024 >> 3)) }
+--- out
+1152
+=== variables change
+fn main() {
+    var x = 1
+    x += 4
+    x *= 3
+    x -= 1
+    x /= 2
+    x %= 4
+    print(x)
+}
+--- out
+3
+=== if gives a value
+fn main() {
+    let x = if 2 > 1 { "yes" } else { "no" }
+    print(x)
+}
+--- out
+yes
+=== else if
+fn f(n: int) -> str {
+    if n < 0 { "minus" } else if n == 0 { "zero" } else { "plus" }
+}
+fn main() {
+    print(f(-1))
+    print(f(0))
+    print(f(1))
+}
+--- out
+minus
+zero
+plus
+=== while with break and continue
+fn main() {
+    var i = 0
+    var sum = 0
+    while true {
+        i += 1
+        if i > 10 { break }
+        if i % 2 == 0 { continue }
+        sum += i
+    }
+    print(sum)
+}
+--- out
+25
+=== for over numbers
+fn main() {
+    var a = 0
+    var b = 0
+    for i in 0..5 { a += i }
+    for i in 0..=5 { b += i }
+    print(a * 100 + b)
+}
+--- out
+1015
+=== empty loop
+fn main() {
+    for i in 5..2 { print(i) }
+    print("done")
+}
+--- out
+done
+=== recursion
+fn fib(n: int) -> int { if n < 2 { n } else { fib(n - 1) + fib(n - 2) } }
+fn main() { print(fib(20)) }
+--- out
+6765
+=== early return
+fn f(x: int) -> int {
+    if x > 3 { return 100 }
+    x
+}
+fn main() { print(f(5) + f(1)) }
+--- out
+101
+=== shadowing in a block
+fn main() {
+    let x = 1
+    {
+        let x = 2
+        print(x)
+    }
+    print(x)
+}
+--- out
+2
+1
+=== constants
+const SIZE = 4 * 1024
+const NAME = "dyno"
+fn main() { print("{NAME} {SIZE}") }
+--- out
+dyno 4096
+=== small number types
+fn main() {
+    let a: u8 = 200
+    let b: i16 = -300
+    print(int(a) + int(b))
+}
+--- out
+-100
+=== and stops early
+fn loud(b: bool) -> bool {
+    print("asked")
+    b
+}
+fn main() {
+    print(false && loud(true))
+    print(true || loud(true))
+    print(true && loud(false))
+}
+--- out
+false
+true
+asked
+false
+=== values are read from left to right
+fn next(mut n: int) -> int {
+    n += 1
+    n
+}
+fn main() {
+    var n = 0
+    print(n * 100 + next(mut n) * 10 + n)
+}
+--- out
+11
+=== arguments are read from left to right
+fn three(a: int, b: int, c: int) -> int { a * 100 + b * 10 + c }
+fn next(mut n: int) -> int {
+    n += 1
+    n
+}
+fn main() {
+    var n = 0
+    print(three(n, next(mut n), n))
+}
+--- out
+11
+=== a new line starts a new statement
+fn main() {
+    let a = 5
+    -a
+    print(a)
+}
+--- out
+5
+=== expressions go on after an operator
+fn main() {
+    let a = 1 +
+        2 +
+        3
+    print(a)
+}
+--- out
+6
+=== comments
+// at the top
+fn main() { // here
+    print("a // b") // there
+}
+--- out
+a // b
+=== rounding
+fn main() { print(floor(2.7) + ceil(2.1) * 10.0 + round(2.5) * 100.0) }
+--- out
+332.0
+=== min max abs
+fn main() { print(min(3, 5) + max(3, 5) * 10 + abs(-7) * 100) }
+--- out
+753
+=== float to int drops the rest
+fn main() { print(int(3.99) + int(-3.99)) }
+--- out
+0
+=== f32
+fn main() {
+    let x: f32 = 0.1
+    print(x)
+}
+--- out
+0.1
+=== overflow of i32 only
+fn main() {
+    let a: i64 = 3000000000
+    print(a)
+}
+--- out
+3000000000
+=== nested functions calls
+fn twice(x: int) -> int { x * 2 }
+fn main() { print(twice(twice(twice(1)))) }
+--- out
+8
+=== match on numbers
+fn f(n: int) -> str {
+    match n {
+        0 => "none"
+        1 | 2 => "few"
+        3..=9 => "some"
+        _ => "many"
+    }
+}
+fn main() { print("{f(0)} {f(2)} {f(9)} {f(10)} {f(-1)}") }
+--- out
+none few some many many
+=== match on text
+fn f(s: str) -> int {
+    match s {
+        "one" => 1
+        "two" => 2
+        _ => 0
+    }
+}
+fn main() { print(f("one") + f("two") * 10 + f("x") * 100) }
+--- out
+21
+=== match on bool
+fn main() {
+    let r = match 1 < 2 {
+        true => "t"
+        false => "f"
+    }
+    print(r)
+}
+--- out
+t
+=== match covers a small number type
+fn f(n: u8) -> str {
+    match n {
+        0..=99 => "low"
+        100..=255 => "high"
+    }
+}
+fn main() { print(f(99) + f(100)) }
+--- out
+lowhigh
+=== break out of a nested loop only once
+fn main() {
+    var n = 0
+    for i in 0..3 {
+        for j in 0..10 {
+            if j == 2 { break }
+            n += 1
+        }
+    }
+    print(n)
+}
+--- out
+6
+=== main can fail
+enum E { Bad(int) }
+fn main() ! E { fail E.Bad(7) }
+--- exit error: Bad(7)
+=== main can succeed
+enum E { Bad }
+fn main() ! E { print("fine") }
+--- out
+fine
+=== a function that never stops calling itself
+fn more(n: int) -> int {
+    if n < 0 { return 0 }
+    more(n + 1) + more(n + 2)
+}
+fn main() {
+    print("start")
+    print(more(1))
+}
+--- panic `more` called itself too deeply, the stack is full
+start
+=== two that never stop calling each other
+struct P { n: int }
+fn P.up(self, k: int) -> int { self.down(k + 1) + 1 }
+fn P.down(self, k: int) -> int { self.up(k + 1) + self.up(k + 2) }
+fn main() {
+    let p = P { n: 1 }
+    print(p.up(1))
+}
+--- panic called itself too deeply
+=== deep is fine when it ends
+fn sum(n: int) -> int {
+    if n == 0 { return 0 }
+    n + sum(n - 1)
+}
+fn main() { print(sum(10000)) }
+--- out
+50005000
+=== a test that calls itself without end fails, and the next one runs
+fn more(n: int) -> int {
+    if n < 0 { return 0 }
+    more(n + 1) + more(n + 2)
+}
+test "deep" { assert more(1) == 0 }
+test "after it" { assert 1 + 1 == 2 }
+--- fails `more` called itself too deeply
+=== never stops calling itself inside a parallel loop
+fn more(n: int) -> int {
+    if n < 0 { return 0 }
+    more(n + 1) + more(n + 2)
+}
+fn sum(n: int) -> int {
+    if n == 0 { return 0 }
+    n + sum(n - 1)
+}
+fn main() {
+    var xs: [int] = []
+    for i in 0..64 { xs.push(i) }
+    parallel for mut x in xs { x = sum(5000 + x) }
+    print(xs[0] + xs[63])
+    parallel for mut x in xs { x = more(x) }
+}
+--- panic called itself too deeply
+25322016
+
+
+=== the value is worked out before the place it goes to
+fn main() {
+    let a = [1, 2]
+    var b = [0; 4]
+    let i = 7
+    b[i + 2] += a[i]
+    print(b)
+}
+--- panic index 7 is outside a list of 2
+=== and so it is with a plain assignment
+fn main() {
+    let a = [1, 2]
+    var b = [0; 4]
+    let i = 7
+    b[i + 2] = a[i]
+    print(b)
+}
+--- panic index 7 is outside a list of 2
+
+=== what is written first is worked out first
+struct P { x: int, y: int }
+fn say(s: str, n: int) -> int { print(s); n }
+fn two(a: int, b: int) -> int { a + b }
+fn main() {
+    var b = [0; 4]
+    b[say("place", 1)] += say("value", 5)
+    b[say("place", 2)] = say("value", 6)
+    print(b)
+    print(two(say("first", 1), say("second", 2)))
+    let p = P { x: say("x", 1), y: say("y", 2) }
+    print([say("one", 1), say("two", 2)].len + p.x)
+}
+--- out
+value
+place
+value
+place
+[0, 5, 6, 0]
+first
+second
+3
+x
+y
+one
+two
+3
+=== of two that stop the program, the left one does: a sum
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    print(a[i] + b[i + 2])
+}
+--- panic index 7 is outside a list of 2
+=== the left one: a comparison
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    print(a[i] < b[i + 2])
+}
+--- panic index 7 is outside a list of 2
+=== the left one: what a call is given
+fn two(a: int, b: int) -> int { a + b }
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    print(two(a[i], b[i + 2]))
+}
+--- panic index 7 is outside a list of 2
+=== the left one: the fields of a struct
+struct P { x: int, y: int }
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    let p = P { x: a[i], y: b[i + 2] }
+    print(p.x)
+}
+--- panic index 7 is outside a list of 2
+=== the left one: the items of a list
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    print([a[i], b[i + 2]])
+}
+--- panic index 7 is outside a list of 2
+=== the left one: a list and its index
+fn main() {
+    let grid = [[1, 2], [3, 4]]
+    let a = [1, 2]
+    let i = 7
+    print(grid[i][a[i + 2]])
+}
+--- panic index 7 is outside a list of 2
+=== the left one: a division and an index
+fn main() {
+    let a = [1, 2]
+    let zero = a[0] - 1
+    let i = 7
+    print(10 / zero + a[i])
+}
+--- panic division by zero
+=== the left one: a key and its value
+fn main() {
+    let a = [1, 2]
+    let b = [1, 2, 3]
+    let i = 7
+    let m = [a[i]: b[i + 2]]
+    print(m)
+}
+--- panic index 7 is outside a list of 2
+=== one that never stops calling itself, written so that it could be a loop
+fn f(n: int) -> int { f(n + 1) + 1 }
+fn main() { print(f(0)) }
+--- panic `f` called itself too deeply, the stack is full
+=== and one whose last step is the call
+fn last(n: int, acc: int) -> int {
+    if n < 0 { return acc }
+    last(n + 1, acc + n)
+}
+fn main() { print(last(0, 0)) }
+--- panic `last` called itself too deeply, the stack is full

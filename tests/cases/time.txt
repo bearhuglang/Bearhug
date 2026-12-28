@@ -1,0 +1,628 @@
+=== a limit that is kept
+fn main() {
+    let r = within 5s { "done" } else { "late" }
+    print(r)
+}
+--- out
+done
+=== a limit that runs out
+test "late" {
+    var n = 0
+    let r = within 1s {
+        while true {
+            sleep(100ms)
+            n += 1
+        }
+        "never"
+    } else { "late" }
+    assert r == "late"
+    assert n == 9
+}
+--- error D044
+=== a limit that runs out in a loop
+test "late" {
+    var n = 0
+    within 1s {
+        while true {
+            sleep(300ms)
+            n += 1
+        }
+    } else { n += 100 }
+    assert n == 103
+}
+--- tests
+=== a long pause is cut short
+test "cut" {
+    let start = now()
+    within 1s { sleep(1h) } else {}
+    assert now() - start < 1.1s
+}
+--- tests
+=== a limit frees what it leaves
+test "free" {
+    within 1s {
+        let s = "a" + "b"
+        while true {
+            let t = s + "c"
+            sleep(300ms)
+        }
+    } else {}
+}
+--- tests
+=== the outer limit wins
+test "outer" {
+    var r = ""
+    within 1s {
+        within 1h {
+            while true { sleep(100ms) }
+        } else { r = "inner" }
+    } else { r = "outer" }
+    assert r == "outer"
+}
+--- tests
+=== every keeps its pace
+test "pace" {
+    let start = now()
+    var n = 0
+    every 10ms {
+        n += 1
+        if n == 101 { break }
+    }
+    let t = now() - start
+    assert t > 0.99s && t < 1.01s
+}
+--- tests
+=== every can go on
+test "skip" {
+    var n = 0
+    var odd = 0
+    every 1s {
+        n += 1
+        if n > 10 { break }
+        if n % 2 == 0 { continue }
+        odd += 1
+    }
+    assert odd == 5
+}
+--- tests
+=== real time passes
+fn main() {
+    let t = now()
+    sleep(20ms)
+    print(now() - t >= 20ms)
+}
+--- out
+true
+=== a real limit
+fn main() {
+    let t = now()
+    within 30ms { while true {} } else { print("late") }
+    print(now() - t < 5s)
+}
+--- out
+late
+true
+=== a limit, and C code that comes back after it
+extern fn hw_late() -> int
+fn main() {
+    let a = within 20ms { hw_late() } else { -1 }
+    let b = within 1s { hw_late() } else { -1 }
+    print("{a} {b}")
+}
+--- out
+-1 7
+=== a limit, and a text that came too late
+extern fn hw_late() -> int
+fn main() {
+    let s = within 20ms { "it took {hw_late()}" } else { "late" }
+    print(s)
+}
+--- out
+late
+=== a limit that is not a number
+fn zero() -> float { 0.0 }
+fn main() {
+    within zero() / zero() * 1s { print("in time") } else { print("late") }
+}
+--- panic the time limit is not a number
+=== a limit that is written as no number
+fn main() {
+    within 0.0 / 0.0 * 1s { print("in time") } else { print("late") }
+}
+--- panic the time limit is not a number
+=== a sleep that is not a number
+fn zero() -> float { 0.0 }
+fn main() {
+    sleep(zero() / zero() * 1s)
+    print("back")
+}
+--- panic the time to sleep is not a number
+=== a value given away inside a limit
+fn eat(own s: str) {}
+test "moved" {
+    let s = "a" + "b"
+    within 1s {
+        sleep(10ms)
+        eat(s)
+        sleep(1h)
+    } else {}
+}
+--- tests
+=== a value given away inside a limit is gone after it
+fn eat(own s: str) {}
+fn main() {
+    let s = "a" + "b"
+    within 1s { eat(s) } else { print(s) }
+}
+--- error D040
+=== a limit without an else
+fn main() { within 2s { print(1) } }
+--- error D031 what happens when time runs out
+=== a limit that isn't a time
+fn main() { within 5 { } else { } }
+--- error D011
+=== a period that isn't a time
+fn main() { every 5m { break } }
+--- error D011
+=== a function that can hang
+fn wait() { while true { sleep(1ms) } }
+fn main() { within 1s { wait() } else {} }
+--- error D032 `wait` can loop forever
+=== a function that can hang, two calls away
+fn wait() { while true { sleep(1ms) } }
+fn mid() { wait() }
+fn main() { within 1s { mid() } else {} }
+--- error D032
+=== a function with its own limit
+fn wait() -> bool { within 1s { while true { sleep(1ms) } } else {}
+    false
+}
+fn main() {}
+--- out
+=== recursion can hang
+fn f(n: int) { f(n) }
+fn main() { within 1s { f(1) } else {} }
+--- error D032
+=== a period of zero
+fn main() { every 0s { break } }
+--- error D009
+=== a period that turns out to be zero
+fn main() {
+    var p = 0s
+    every p { break }
+}
+--- panic longer than zero
+=== together: each loop keeps its own time
+fn main() {
+    var order = ""
+    within 1s {
+        together {
+            every 250ms { order = "{order}a" }
+            every 500ms { order = "{order}b" }
+        }
+    } else {
+        print(order)
+    }
+}
+--- out
+abaaba
+=== together: break leaves all of them
+fn main() {
+    var n = 0
+    together {
+        every 10ms { n += 1 }
+        every 30ms { if n >= 6 { break } }
+    }
+    print(n >= 6)
+}
+--- out
+true
+=== together: return and continue
+fn find() -> int {
+    var n = 0
+    var odd = 0
+    together {
+        every 1ms {
+            n += 1
+            if n % 2 == 0 { continue }
+            odd += 1
+        }
+        every 10ms { if n >= 20 { return odd } }
+    }
+}
+fn main() { print(find() >= 10) }
+--- out
+true
+=== together: the test clock
+test "three speeds" {
+    var a = 0
+    var b = 0
+    var c = 0
+    within 2s {
+        together {
+            every 125ms { a += 1 }
+            every 250ms { b += 1 }
+            every 1s { c += 1 }
+        }
+    } else {}
+    assert a == 16
+    assert b == 8
+    assert c == 2
+}
+test "a long round makes the others late" {
+    var fast = 0
+    within 1s {
+        together {
+            every 125ms { fast += 1 }
+            every 500ms { sleep(250ms) }
+        }
+    } else {}
+    assert fast >= 4
+    assert fast < 8
+}
+--- tests
+=== together: one loop alone
+fn main() {
+    var n = 0
+    together {
+        every 1ms {
+            n += 1
+            if n == 3 { break }
+        }
+    }
+    print(n)
+}
+--- out
+3
+=== together: only every loops
+fn main() {
+    together {
+        print(1)
+    }
+}
+--- error D003 only `every` loops run together
+=== together: needs a loop
+fn main() {
+    together {}
+}
+--- error D003 nothing runs together here
+=== together: a period of zero
+fn main() {
+    together {
+        every 10ms { break }
+        every 0ms { break }
+    }
+}
+--- error D009 longer than zero
+=== together: a period that turns out to be zero
+fn period() -> s { 0s }
+fn main() {
+    together {
+        every 10ms { print("a") }
+        every period() { break }
+    }
+}
+--- panic the period has to be longer than zero
+=== together: a period is a time
+fn main() {
+    together {
+        every 10m { break }
+    }
+}
+--- error D011 the period is a time
+=== together: nothing comes after loops that never end
+fn main() {
+    together {
+        every 10ms { }
+        every 20ms { }
+    }
+    print("never")
+}
+--- error D044 can never run
+=== together: a value given away in a loop
+fn eat(own v: [int]) {}
+fn main() {
+    let v = [1, 2]
+    together {
+        every 10ms { eat(v) }
+        every 20ms { break }
+    }
+}
+--- error D040 the loop needs it again
+=== together: still a name
+fn main() {
+    let together = 3
+    print(together + 1)
+}
+--- out
+4
+=== together: the rules of the motors are looked at
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+test "the lid opens between two rounds" {
+    given hw_lid() = true
+    given hw_lid() = false after 35ms
+    var rounds = 0
+    together {
+        every 100ms {
+            rounds += 1
+            if rounds == 1 { assert hw_power(50) }
+            if rounds == 2 { break }
+        }
+        every 1s { }
+    }
+    assert sent(hw_power) == 0
+}
+--- tests
+=== steady: a round with a sensor, a motor, a method and a limit
+type Power = 0..=100
+sensor fn hw_lid() -> bool
+motor fn hw_power(p: Power) when p == 0 || hw_lid() off 0
+struct Mean { last: [float; 4], at: int }
+fn Mean.add(mut self, x: float) -> float {
+    self.last[self.at] = x
+    self.at = (self.at + 1) % 4
+    var sum = 0.0
+    for v in self.last { sum += v }
+    sum / 4.0
+}
+fn first<T>(xs: [T]) -> T { xs[0] }
+fn main() {
+    let gains = [2.0, 3.0]
+    var m = Mean { last: [0.0; 4], at: 0 }
+    var n = 0
+    var mean = 0.0
+    every 1ms steady {
+        n += 1
+        let three: [float; 3] = [1.0, 2.0, 3.0]
+        mean = m.add(first(gains) * three[1])
+        if n % 2 == 0 { continue }
+        let ok = within 200ms { hw_power(50) } else { false }
+        if n >= 5 || !ok { break }
+    }
+    print("{n} {mean}")
+}
+--- out
+power 50
+power 50
+power 50
+5 4.0
+power 0
+=== steady: break, continue and return leave the round
+fn odd() -> int {
+    var n = 0
+    var odd = 0
+    every 1ms steady {
+        n += 1
+        if n == 7 { return odd }
+        if n % 2 == 0 { continue }
+        odd += 1
+    }
+}
+fn main() { print(odd()) }
+--- out
+3
+=== steady: one loop of several
+fn main() {
+    var n = 0
+    var slow = 0
+    together {
+        every 1ms steady {
+            n += 1
+            if n == 20 { break }
+        }
+        every 5ms {
+            slow += 1
+            if slow == 2 { print("the other loop may print and wait") }
+            sleep(1ms)
+        }
+    }
+    print("{n} {slow > 1}")
+}
+--- out
+the other loop may print and wait
+20 true
+=== steady: only the loop that says so
+fn main() {
+    together {
+        every 5ms { break }
+        every 1ms steady { sleep(1ms) }
+    }
+}
+--- error D066 `sleep` waits, and a `steady` round can't wait
+=== steady: still a name
+fn main() {
+    let steady = 2ms
+    var n = 0
+    every steady { n += 1
+        if n == 2 { break } }
+    every steady steady { break }
+    print(n)
+}
+--- out
+2
+=== steady: needs its block
+fn main() { every 1ms steady }
+--- error D003 expected `{`
+=== steady: no print
+fn main() { every 1ms steady { print(1)
+    break } }
+--- error D066 `print` can wait for whoever reads it
+=== steady: no while
+fn main() {
+    var n = 0
+    every 1ms steady {
+        while n < 3 { n += 1 }
+        break
+    }
+}
+--- error D066 a `while` can go on forever, and a `steady` round has to end
+=== steady: a for ends
+fn main() {
+    var n = 0
+    let xs = [1, 2, 3]
+    every 1ms steady {
+        for i in 0..3 { n += i }
+        for x in xs { n += x }
+        break
+    }
+    print(n)
+}
+--- out
+9
+=== steady: no loop of its own inside
+fn main() { every 1ms steady { every 2ms { break }
+    break } }
+--- error D066 an `every` never ends by itself
+=== steady: no together inside
+fn main() { every 1ms steady { together { every 2ms { break } }
+    break } }
+--- error D066 a `together` never ends by itself
+=== steady: no threads
+fn main() {
+    var xs = [1, 2, 3]
+    every 1ms steady {
+        parallel for mut x in xs { x += 1 }
+        break
+    }
+}
+--- error D066 a `parallel for` waits for its threads
+=== steady: no new list
+fn main() { every 1ms steady { let xs = [1, 2, 3]
+    break } }
+--- error D066 a new list needs memory, and a `steady` round can't ask for memory
+=== steady: no list of a length known later
+fn main() {
+    var n = 3
+    every 1ms steady { let xs = [0; n]
+        break }
+}
+--- error D066 a new list needs memory
+=== steady: no text put together
+fn main() {
+    var n = 3
+    var s = ""
+    every 1ms steady { s = "round {n}"
+        break }
+}
+--- error D066 a text that is put together needs memory
+=== steady: a text that is there already
+fn main() {
+    var s = ""
+    every 1ms steady { s = "done"
+        break }
+    print(s)
+}
+--- out
+done
+=== steady: no push
+fn main() {
+    var xs = [1]
+    every 1ms steady { xs.push(2)
+        break }
+}
+--- error D066 `push` can need more memory for its list
+=== steady: pop, clear and swap need no memory
+fn main() {
+    var xs = [1, 2, 3]
+    every 1ms steady {
+        xs.swap(0, 2)
+        let last = xs.pop() else { 0 }
+        xs.clear()
+        print_later(last)
+        break
+    }
+}
+fn print_later(x: int) {}
+--- out
+=== steady: no copy
+fn main() {
+    let xs = [1]
+    every 1ms steady { let ys = xs.copy()
+        break }
+}
+--- error D066 a copy of a list needs memory
+=== steady: no arena
+fn main() { every 1ms steady { arena { let x = 1 }
+    break } }
+--- error D066 an `arena` asks for memory
+=== steady: what it calls counts too
+fn search(n: int) -> int {
+    var i = 0
+    while i * i < n { i += 1 }
+    i
+}
+fn plan(n: int) -> int { search(n) + 1 }
+fn main() { every 1ms steady { let p = plan(9)
+    break } }
+--- error D066 `plan` has a `while` in it, and a `steady` round has to end
+=== steady: and it says where
+fn search(n: int) -> int {
+    var i = 0
+    while i * i < n { i += 1 }
+    i
+}
+fn plan(n: int) -> int { search(n) + 1 }
+fn main() { every 1ms steady { let p = plan(9)
+    break } }
+--- error D066 .dy:3, in `search`
+=== steady: a function that calls itself
+fn deep(n: int) -> int { if n < 2 { 1 } else { deep(n - 1) + deep(n - 2) } }
+fn main() { every 1ms steady { let d = deep(5)
+    break } }
+--- error D066 `deep` calls itself, and a `steady` round has to end
+=== steady: two functions that call each other
+fn a(n: int) -> int { if n == 0 { 0 } else { b(n - 1) } }
+fn b(n: int) -> int { a(n) }
+fn outer(n: int) -> int { b(n) }
+fn main() { every 1ms steady { let d = outer(5)
+    break } }
+--- error D066 `outer` gets to `b`, which calls itself
+=== steady: the function with the loop calls itself
+fn tick(n: int) {
+    every 1ms steady {
+        if n > 3 { tick(n - 1) }
+        break
+    }
+}
+fn main() { tick(1) }
+--- error D066 `tick` calls itself here
+=== steady: the same function is fine in a loop that is not steady
+fn search(n: int) -> int {
+    var i = 0
+    while i * i < n { i += 1 }
+    i
+}
+fn main() {
+    every 1ms { print(search(9))
+        break }
+}
+--- out
+3
+=== steady: a function that was found once is found again
+fn search(n: int) -> int {
+    var i = 0
+    while i * i < n { i += 1 }
+    i
+}
+fn main() {
+    every 1ms steady { let p = search(9)
+        break }
+    every 2ms steady { let p = search(4)
+        break }
+}
+--- error D066 2 mistakes
+=== the clock of a test moves a millionth each time it is looked at
+fn looks() -> int {
+    let start = now()
+    var n = 0
+    while now() - start < 1ms { n += 1 }
+    n
+}
+test "looks" {
+    let n = looks()
+    assert n > 900
+    assert n < 1100
+}
+--- tests
