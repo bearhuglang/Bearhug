@@ -3,7 +3,6 @@
 </p>
 
 <p align="center">
-  <a href="https://bearhug.run"><b>Website</b></a> &nbsp;&nbsp;
   <a href="docs/guide.md"><b>Guide</b></a> &nbsp;&nbsp;
   <a href="examples"><b>Examples</b></a> &nbsp;&nbsp;
   <a href="https://x.com/bearhuglang"><b>X</b></a>

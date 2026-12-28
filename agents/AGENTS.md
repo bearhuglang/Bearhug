@@ -1,7 +1,7 @@
 # Bearhug
 
 The `.bear` files here are Bearhug, a programming language for robots
-(https://bearhug.run). It is new, and no model was trained on it. It looks a
+(https://github.com/bearhuglang/Bearhug). It is new, and no model was trained on it. It looks a
 little like Rust and is not: there is no `let mut`, no `&`, no `as`, no `null`
 and no `loop`. So don't write it from memory.
 
