@@ -1,5 +1,8 @@
 # A Bearhug program against MuJoCo
 
+> Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
+> started from it. See [NOTICE.md](../../NOTICE.md).
+
 `lift.bear` is a platform on a mast. It goes to the height that somebody asks
 for, and parks when nobody asks any more. Its drive may never run with the
 guard open, never up past 1 m and never down past 5 cm. `lift.xml` is a MuJoCo

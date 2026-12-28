@@ -1,5 +1,8 @@
 # Pincer1: Bearhug on a real robot
 
+> Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
+> started from it. See [NOTICE.md](../../NOTICE.md).
+
 Pincer1 is a legged robot with an arm. Its computer is a Raspberry Pi 5 with
 ROS 2 Humble, and the nodes that came with it drive its bus servos. This
 example moves the arm. `pincer1.bear` turns one joint of it, the pan joint, a

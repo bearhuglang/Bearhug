@@ -1,5 +1,8 @@
 # A Bearhug program as a ROS 2 node
 
+> Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
+> started from it. See [NOTICE.md](../../NOTICE.md).
+
 `base.bear` is a base that drives towards a wall. It may only drive forward while
 the wall is more than half a metre away, and a reading of the range sensor is
 good for 300 ms. `bearhug ros2` writes a ROS 2 package around it, and its sensor,

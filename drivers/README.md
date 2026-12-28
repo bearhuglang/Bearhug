@@ -1,5 +1,8 @@
 # Servo drivers
 
+> Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
+> started from it. See [NOTICE.md](../NOTICE.md).
+
 A motor and a sensor of a Bearhug program are C functions. For a bus servo that
 used to mean writing its serial protocol in C first. These files do that part,
 so that the C side of a joint is two lines.

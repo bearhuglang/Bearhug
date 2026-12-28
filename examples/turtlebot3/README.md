@@ -1,5 +1,8 @@
 # A TurtleBot3 that stops before a wall
 
+> Everything on this page was tried and measured with Dyno 0.5.0, before Bearhug
+> started from it. See [NOTICE.md](../../NOTICE.md).
+
 `wall.bear` drives a TurtleBot3 Burger forward and stops it half a metre before
 whatever is ahead. The program only asks for a speed. What stops the robot is
 the rule of its motor:
