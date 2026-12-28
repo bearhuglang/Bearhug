@@ -28,29 +28,36 @@ const RUNTIME: &str = include_str!("../runtime/bearhug.h");
 const GUIDE: &str = include_str!("../docs/guide.md");
 
 const HELP: &str = "\
-bearhug 0.5.0
+bearhug 0.1.0
 
-  bearhug run file.bear            build a program and run it. Its settings come
-                              after `--`: bearhug run file.bear -- speed=0.2m/s
-  bearhug build file.bear          build a program
-  bearhug test file.bear           run the tests in a file
-  bearhug check file.bear          look for mistakes without building
-  bearhug safety file.bear         every motor with its rules, and what is left of
-                              them while a sensor is quiet
-  bearhug replay file.bear run.rec play a recorded run again, without the robot
-  bearhug emit file.bear           print the C code
-  bearhug hw file.bear             write a C file to start from, file_hw.c, with a
-                              function for every motor and sensor
-  bearhug lib file.bear            build a library for C and C++ from its `export fn`
-  bearhug mcu file.bear            write C code for a microcontroller: file.c and file.h
-  bearhug ros2 file.bear           write a ROS 2 package with the program as a node
-  bearhug sim file.bear            build the program for a simulator: a Python module
-                              that takes its motors, sensors and clock from Python
-  bearhug fmt file.bear            put a file into the standard layout
-  bearhug lsp                    for an editor: mistakes as you type, types, declarations
-  bearhug mcp                    for an AI agent: check, test, faults, safety, fmt,
-                              replay and guide
-  bearhug guide                  print the whole language on one page
+start here
+  bearhug check file.bear           look for mistakes, and build nothing
+  bearhug test file.bear            run the tests, without a robot
+  bearhug safety file.bear          every motor with its rules, on one page
+  bearhug guide                     print the whole language on one page
+
+run it
+  bearhug run file.bear hw.c        build it with the C file of the robot, and
+                                    run it. Its settings come after `--`:
+                                    bearhug run file.bear -- speed=0.2m/s
+  bearhug build file.bear hw.c      build a program to keep
+  bearhug replay file.bear run.rec  play a recorded run again, without the robot
+  bearhug hw file.bear              write a C file to start from, file_hw.c, with
+                                    a function for every motor and sensor
+
+put it in something else
+  bearhug lib file.bear             a library for C and C++, from its `export fn`
+  bearhug ros2 file.bear            a ROS 2 package with the program as a node
+  bearhug sim file.bear             a Python module that takes its motors, sensors
+                                    and clock from a simulator
+  bearhug mcu file.bear             C code for a microcontroller: file.c and file.h
+  bearhug emit file.bear            print the C code
+
+tools
+  bearhug fmt file.bear             put a file into the standard layout
+  bearhug lsp                       for an editor: mistakes as you type
+  bearhug mcp                       for an AI agent: check, test, faults, safety,
+                                    fmt, replay and guide
 
 C files, objects and libraries after the program are linked into it, for
 `extern fn`.
