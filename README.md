@@ -247,8 +247,7 @@ Version 0.1.0. It's young, so here's exactly what has been tried.
 - [x] Code for a microcontroller, on a Cortex-M3 that a computer pretends to be
 - [x] Libraries for C, C++ and Python
 - [x] Servo drivers, against a stand-in that speaks their language
-- [x] Programs to download, installed with the lines above on clean Linux and Windows machines
-- [ ] The same on a clean Mac. The Mac program itself is built and tried on one
+- [x] Programs to download, installed on clean Linux, macOS and Windows machines
 - [ ] A real robot moved by Bearhug
 - [ ] ROS 2 and simulators, tried by us
 - [ ] A real microcontroller
