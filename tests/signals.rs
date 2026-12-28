@@ -17,20 +17,20 @@ fn here() -> PathBuf {
 }
 
 fn room(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-signals-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-signals-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn dyno(args: &[&std::ffi::OsStr]) {
-    let o = Command::new(env!("CARGO_BIN_EXE_dyno")).args(args).output().unwrap();
+fn bearhug(args: &[&std::ffi::OsStr]) {
+    let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(args).output().unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
 }
 
 fn rover(dir: &Path) -> PathBuf {
     let exe = dir.join("rover");
-    dyno(&["build".as_ref(), here().join("rover.dy").as_ref(), here().join("rover.c").as_ref(), "-o".as_ref(), exe.as_ref()]);
+    bearhug(&["build".as_ref(), here().join("rover.dy").as_ref(), here().join("rover.c").as_ref(), "-o".as_ref(), exe.as_ref()]);
     exe
 }
 
@@ -213,7 +213,7 @@ fn own_handler() {
     let exe = rover(&dir);
     for name in ["INT", "TERM"] {
         let mut p = Run::start(Command::new(&exe).env("HOW", "own"));
-        // the next look at the rules puts the handler of Dyno back
+        // the next look at the rules puts the handler of Bearhug back
         p.until("sdk: its handler is not the first any more");
         p.signal(name);
         let (status, out, _) = p.end();
@@ -227,7 +227,7 @@ fn own_handler() {
 #[test]
 fn library() {
     let dir = room("lib");
-    dyno(&["lib".as_ref(), here().join("elbow.dy").as_ref(), "-o".as_ref(), dir.join("elbow").as_ref()]);
+    bearhug(&["lib".as_ref(), here().join("elbow.dy").as_ref(), "-o".as_ref(), dir.join("elbow").as_ref()]);
     let exe = dir.join("host");
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let o = Command::new(cc).arg("-I").arg(&dir).arg(here().join("host.c")).arg("-L").arg(&dir).args(["-lelbow", "-lm", "-pthread", "-o"]).arg(&exe).output().unwrap();
@@ -262,7 +262,7 @@ fn two_libraries() {
     let dir = room("two");
     let lib = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lib");
     for name in ["pump", "fan"] {
-        dyno(&["lib".as_ref(), lib.join(name).with_extension("dy").as_ref(), "-o".as_ref(), dir.join(name).as_ref()]);
+        bearhug(&["lib".as_ref(), lib.join(name).with_extension("dy").as_ref(), "-o".as_ref(), dir.join(name).as_ref()]);
     }
     let exe = dir.join("two");
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
@@ -303,12 +303,12 @@ fn recorded() {
     let dir = room("rec");
     let tape = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/tape");
     let exe = dir.join("cart");
-    dyno(&["build".as_ref(), tape.join("cart.dy").as_ref(), tape.join("cart.c").as_ref(), "--record".as_ref(), "-o".as_ref(), exe.as_ref()]);
+    bearhug(&["build".as_ref(), tape.join("cart.dy").as_ref(), tape.join("cart.c").as_ref(), "--record".as_ref(), "-o".as_ref(), exe.as_ref()]);
     for name in ["QUIT", "TSTP"] {
         let mut attempt = 0;
         let (rec, text) = loop {
             let rec = dir.join(format!("{name}-{attempt}.rec"));
-            let mut p = Command::new(&exe).env("HOW", "0").env("DYNO_RECORD", &rec).process_group(0).stderr(Stdio::piped()).spawn().unwrap();
+            let mut p = Command::new(&exe).env("HOW", "0").env("BEARHUG_RECORD", &rec).process_group(0).stderr(Stdio::piped()).spawn().unwrap();
             // the cart runs for as long as it is left alone, unless the watcher stops it first
             let began = Instant::now();
             while std::fs::read_to_string(&rec).map_or(0, |t| t.lines().count()) < 300 && p.try_wait().unwrap().is_none() {
@@ -347,7 +347,7 @@ fn recorded() {
             break (rec, text);
         };
         assert!(text.contains("\nstop outside ") && text.ends_with("m drive 0\nend\n") && text.lines().count() > 200, "{name}\n{text}");
-        let o = Command::new(env!("CARGO_BIN_EXE_dyno")).arg("replay").arg(tape.join("cart.dy")).arg(&rec).output().unwrap();
+        let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("replay").arg(tape.join("cart.dy")).arg(&rec).output().unwrap();
         let said = String::from_utf8_lossy(&o.stderr);
         assert!(o.status.success() && said.trim_end().ends_with("It ended as it did then: it was stopped from outside"), "{name}\n{said}");
     }

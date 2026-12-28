@@ -60,7 +60,7 @@ fn built(f: &Family) -> PathBuf {
         return dir.clone();
     }
     let here = root().join("tests/drivers");
-    let dir = std::env::temp_dir().join(format!("dyno-drivers-{}-{}", f.name, std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-drivers-{}-{}", f.name, std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let hw = here.join(format!("joint_{}.c", f.name));
@@ -68,7 +68,7 @@ fn built(f: &Family) -> PathBuf {
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let o = Command::new(cc).args(["-std=gnu11", "-Wall", "-Wextra", "-Werror"]).arg(here.join("probe.c")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("probe")).args(["-lm", "-pthread"]).output().unwrap();
     assert!(o.status.success(), "the driver doesn't build:\n{}", String::from_utf8_lossy(&o.stderr));
-    let o = Command::new(env!("CARGO_BIN_EXE_dyno")).arg("build").arg(here.join("joint.dy")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("joint")).output().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("build").arg(here.join("joint.dy")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("joint")).output().unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     dirs.push((f.name, dir.clone()));
     dir
@@ -505,26 +505,26 @@ fn no_port(f: &Family) {
 fn arm2() {
     let Some(python) = python() else { return };
     let here = root().join("examples/arm2");
-    let dyno = |args: &[&std::ffi::OsStr]| {
-        let o = Command::new(env!("CARGO_BIN_EXE_dyno")).args(args).output().unwrap();
+    let bearhug = |args: &[&std::ffi::OsStr]| {
+        let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(args).output().unwrap();
         (o.status.code(), String::from_utf8_lossy(&o.stdout).to_string(), String::from_utf8_lossy(&o.stderr).to_string())
     };
     let program = here.join("arm2.dy");
     for command in ["test", "fmt"] {
-        let (code, out, err) = dyno(&[command.as_ref(), if command == "fmt" { "--check" } else { "--direct" }.as_ref(), program.as_ref()]);
-        assert_eq!(code, Some(0), "dyno {command}:\n{out}{err}");
+        let (code, out, err) = bearhug(&[command.as_ref(), if command == "fmt" { "--check" } else { "--direct" }.as_ref(), program.as_ref()]);
+        assert_eq!(code, Some(0), "bearhug {command}:\n{out}{err}");
     }
-    let dir = std::env::temp_dir().join(format!("dyno-drivers-arm2-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-drivers-arm2-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let (exe, recording) = (dir.join("arm2"), dir.join("arm2.rec"));
-    let (code, _, err) = dyno(&["build".as_ref(), program.as_ref(), here.join("hw.c").as_ref(), root().join("drivers/sts.c").as_ref(), "--record".as_ref(), "-o".as_ref(), exe.as_ref()]);
+    let (code, _, err) = bearhug(&["build".as_ref(), program.as_ref(), here.join("hw.c").as_ref(), root().join("drivers/sts.c").as_ref(), "--record".as_ref(), "-o".as_ref(), exe.as_ref()]);
     assert_eq!(code, Some(0), "{err}");
     // each move: how it has to end, and between which angles
     let moves = [("shoulder up: There", 0.86, 0.94), ("elbow bent: There", 0.76, 0.84), ("shoulder down: Refused", 0.52, 0.72), ("elbow straight: There", -0.04, 0.04), ("shoulder down: There", -0.04, 0.04)];
     twice("arm2", || {
         let s = StandIn::start(&STS, python, &["--ids", "1,2"]);
-        let o = Command::new(&exe).env("STS_PORT", &s.port).env("DYNO_RECORD", &recording).output().unwrap();
+        let o = Command::new(&exe).env("STS_PORT", &s.port).env("BEARHUG_RECORD", &recording).output().unwrap();
         let log = s.end();
         let (out, err) = (String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
         let lines: Vec<&str> = out.lines().collect();
@@ -542,7 +542,7 @@ fn arm2() {
         }
         check!(log.refused == 0, "the stand-in saw\n{}", log.text);
         // the recording gives the same run, without the driver and without the stand-in
-        let (code, again, err) = dyno(&["replay".as_ref(), program.as_ref(), recording.as_ref()]);
+        let (code, again, err) = bearhug(&["replay".as_ref(), program.as_ref(), recording.as_ref()]);
         check!(code == Some(0) && again.trim_end() == lines.join("\n") && err.starts_with("the same run again"), "the replay said\n{again}{err}");
         Ok(())
     });

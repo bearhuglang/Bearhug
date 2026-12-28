@@ -1,12 +1,12 @@
 target/
 *.o
 __pycache__/
-# what `dyno lib` writes next to the examples
+# what `bearhug lib` writes next to the examples
 /examples/gripper.h
 /examples/gripper.py
 /examples/libgripper.*
 /examples/gripper.dll
-# what `dyno sim` writes next to the example
+# what `bearhug sim` writes next to the example
 /examples/mujoco/lift.py
 /examples/mujoco/liblift.*
 /examples/mujoco/lift.dll

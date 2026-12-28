@@ -10,7 +10,7 @@ mod net;
 pub use net::{is_handle, structs, NET_FNS, TYPES};
 use net::{net_fn, on_port, shown};
 
-/// What a text can do. These are written in Dyno below, as the helpers of a
+/// What a text can do. These are written in Bearhug below, as the helpers of a
 /// list are. `to_float`, `bytes` and `text` are in the runtime.
 const TEXT_FNS: &[&str] = &["split", "lines", "trim", "starts_with", "ends_with", "contains", "find", "to_int"];
 
@@ -355,7 +355,7 @@ impl Checker {
         self.check_net_rows();
     }
 
-    /// `dyno mcu`: what the program has that needs an operating system.
+    /// `bearhug mcu`: what the program has that needs an operating system.
     pub fn needs_system(&self) -> Vec<Diag> {
         let mut out = vec![];
         for f in self.insts.iter().filter(|f| !f.test) {

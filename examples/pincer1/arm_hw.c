@@ -1,7 +1,7 @@
 // The C side of arm.dy: the four joints of Pincer1's arm, reached through the
 // rosbridge websocket that runs on the robot.
 //
-// A servo takes a position and a time to get there. Dyno sends a speed for each
+// A servo takes a position and a time to get there. Bearhug sends a speed for each
 // joint, and a thread here turns the speeds into the next positions ten times a
 // second, so stopping means that a servo stays where it is. Where the servos
 // really are gets asked of the board that drives them, all four in one
@@ -18,18 +18,18 @@
 #define JOINTS 4
 #define PER_RAD 238.732     // counts in a radian: a thousand over 240 degrees
 #define BEAT 0.1            // seconds from one small move to the next
-#define STEP 30.0           // counts a joint may be sent in one beat, whatever Dyno says
+#define STEP 30.0           // counts a joint may be sent in one beat, whatever Bearhug says
 #define HELD 30.0           // counts: stopped this far from where it was sent, something holds it, and it is told to stay
 
 // pan, shoulder, elbow, tilt
 static const int ID[JOINTS] = {19, 20, 21, 22};
 static const double REST[JOINTS] = {500, 500, 125, 600};    // counts where the arm stands with the camera up
-static const double LOW[JOINTS] = {370, 440, 110, 520};     // counts a joint is never sent past, whatever Dyno says
+static const double LOW[JOINTS] = {370, 440, 110, 520};     // counts a joint is never sent past, whatever Bearhug says
 static const double HIGH[JOINTS] = {630, 560, 215, 680};
 static const char *NAME[JOINTS] = {"pan", "shoulder", "elbow", "tilt"};
 
 static pthread_mutex_t stepping = PTHREAD_MUTEX_INITIALIZER;
-static _Atomic double speed[JOINTS];                    // rad/s, what Dyno sent last
+static _Atomic double speed[JOINTS];                    // rad/s, what Bearhug sent last
 static _Atomic double real_at[JOINTS], behind_by[JOINTS]; // counts
 static _Atomic double target[JOINTS], sent_to[JOINTS];  // counts: where it is going, and where it was told to go last
 static _Atomic bool seen[JOINTS];                       // the board's last answer had this servo in it
@@ -70,7 +70,7 @@ static void ask(int n) {
     char text[400];
     int k = snprintf(text, sizeof text, "{\"op\":\"call_service\",\"service\":\"/ros_robot_controller/bus_servo/get_state\",\"args\":{\"cmd\":[");
     for (int j = 0; j < JOINTS; j++) k += snprintf(text + k, sizeof text - (size_t)k, "%s{\"id\":%d,\"get_position\":1}", j ? "," : "", ID[j]);
-    snprintf(text + k, sizeof text - (size_t)k, "]},\"id\":\"dyno%d\"}", n);
+    snprintf(text + k, sizeof text - (size_t)k, "]},\"id\":\"bearhug%d\"}", n);
     asked_at = now();
     for (int j = 0; j < JOINTS; j++) asked_sent[j] = sent_to[j];
     if (!say(text)) lost = true;
@@ -85,7 +85,7 @@ static void *listen_to_it(void *arg) {
         }
         double at[JOINTS];
         bool has[JOINTS];
-        if (strstr(text, "service_response") && strstr(text, "\"dyno") && places_in(text, at, has)) {
+        if (strstr(text, "service_response") && strstr(text, "\"bearhug") && places_in(text, at, has)) {
             for (int j = 0; j < JOINTS; j++) {
                 if (has[j]) real_at[j] = at[j];
                 seen[j] = has[j];
@@ -95,7 +95,7 @@ static void *listen_to_it(void *arg) {
             // How far behind they are: against where they had been sent when
             // the question went out. Against where they are sent now, an
             // answer that took long makes a servo that moves look held.
-            if (!strstr(text, "\"dyno0\"")) {
+            if (!strstr(text, "\"bearhug0\"")) {
                 for (int j = 0; j < JOINTS; j++)
                     if (has[j]) behind_by[j] = fabs(asked_sent[j] - at[j]);
                 lag++;

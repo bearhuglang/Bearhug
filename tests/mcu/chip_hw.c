@@ -3,13 +3,13 @@
 #include <stdint.h>
 #include <stdio.h>
 
-double dyno_now(void);
+double bearhug_now(void);
 
 static int asked;
 static double at(void) {
     static double start = -1;
-    if (start < 0) start = dyno_now();
-    return dyno_now() - start;
+    if (start < 0) start = bearhug_now();
+    return bearhug_now() - start;
 }
 void hw_speed(double v) { printf("speed %g\n", v); }
 void hw_power(int64_t v) { printf("power %lld\n", (long long)v); }

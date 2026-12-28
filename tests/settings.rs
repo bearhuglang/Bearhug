@@ -1,5 +1,5 @@
 //! Starts programs with settings, as `name=value`. The built program and the
-//! one that runs inside `dyno` have to take and refuse the same values with
+//! one that runs inside `bearhug` have to take and refuse the same values with
 //! the same words. A recording keeps what a run was started with, and a
 //! library takes its settings from C.
 
@@ -20,8 +20,8 @@ fn run(c: &mut Command) -> (i32, String, String) {
     (o.status.code().unwrap_or(-1), s(&o.stdout), s(&o.stderr))
 }
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
 fn here() -> PathBuf {
@@ -29,7 +29,7 @@ fn here() -> PathBuf {
 }
 
 fn room(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-settings-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-settings-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -37,7 +37,7 @@ fn room(name: &str) -> PathBuf {
 
 fn built(dir: &Path, name: &str, more: &[&str]) -> PathBuf {
     let exe = dir.join(name).with_extension(if windows() { "exe" } else { "" });
-    let mut d = dyno();
+    let mut d = bearhug();
     d.arg("build").arg(here().join(format!("{name}.dy")));
     if !more.contains(&"--record") {
         d.arg("--release");
@@ -99,15 +99,15 @@ fn values() {
     for (given, code, out, err) in all {
         let got = run(&mut start(&exe, &given));
         assert_eq!(got, (code, out, err), "the built program with {given:?}");
-        let inside = run(dyno().arg("run").arg("--direct").arg(here().join("plain.dy")).arg("--").args(&given));
-        assert_eq!(inside, got, "run inside dyno with {given:?}");
+        let inside = run(bearhug().arg("run").arg("--direct").arg(here().join("plain.dy")).arg("--").args(&given));
+        assert_eq!(inside, got, "run inside bearhug with {given:?}");
     }
-    // `dyno run` passes on what comes after `--`
-    let (code, out, _) = run(dyno().arg("run").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
+    // `bearhug run` passes on what comes after `--`
+    let (code, out, _) = run(bearhug().arg("run").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
     assert_eq!((code, out), (0, nothing.replace("rounds 3", "rounds 8")));
-    let (code, _, err) = run(dyno().arg("check").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
+    let (code, _, err) = run(bearhug().arg("check").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
     assert_eq!(code, 1);
-    assert!(err.contains("is given to the program that `dyno run` starts"), "{err}");
+    assert!(err.contains("is given to the program that `bearhug run` starts"), "{err}");
 }
 
 /// A recording is played with the settings of its run, and says so when the
@@ -118,13 +118,13 @@ fn recorded() {
     let arm = here().join("arm.c");
     let exe = built(&dir, "arm", &[arm.to_str().unwrap(), "--record"]);
     let rec = dir.join("run.rec");
-    let (code, out, err) = run(start(&exe, &["speed=0.25rad/s", "name=left", "rounds=2"]).env("DYNO_RECORD", &rec));
+    let (code, out, err) = run(start(&exe, &["speed=0.25rad/s", "name=left", "rounds=2"]).env("BEARHUG_RECORD", &rec));
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "turn 0.25\nleft 0: true\nturn 0.25\nleft 1: true\nturn 0.00");
     let text = std::fs::read_to_string(&rec).unwrap();
     assert!(text.contains("setting speed 0.25rad/s\nsetting name left\nsetting rounds 2\n"), "{text}");
 
-    let (code, out, err) = run(dyno().arg("replay").arg(here().join("arm.dy")).arg(&rec));
+    let (code, out, err) = run(bearhug().arg("replay").arg(here().join("arm.dy")).arg(&rec));
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "left 0: true\nleft 1: true");
     assert!(err.contains("the same run again"), "{err}");
@@ -134,17 +134,17 @@ fn recorded() {
     let arm = std::fs::read_to_string(here().join("arm.dy")).unwrap();
     let played = dir.join("played.dy");
     std::fs::write(&played, format!("{arm}{test}")).unwrap();
-    let (code, out, err) = run(dyno().arg("test").arg(&played));
+    let (code, out, err) = run(bearhug().arg("test").arg(&played));
     assert_eq!(code, 0, "{out}{err}");
     std::fs::write(&played, format!("{}{test}", arm.replace("type Speed = -0.3rad/s..=0.3rad/s", "type Speed = -0.2rad/s..=0.2rad/s"))).unwrap();
-    let (code, _, err) = run(dyno().arg("test").arg(&played));
+    let (code, _, err) = run(bearhug().arg("test").arg(&played));
     assert_eq!(code, 1);
     assert!(err.contains("error[D064]") && err.contains("was made with `speed=0.25rad/s`, and the program doesn't take that: it is outside `Speed`"), "{err}");
 
     // the program has changed, and no longer goes that fast
     let changed = dir.join("arm.dy");
     std::fs::write(&changed, std::fs::read_to_string(here().join("arm.dy")).unwrap().replace("type Speed = -0.3rad/s..=0.3rad/s", "type Speed = -0.2rad/s..=0.2rad/s")).unwrap();
-    let (code, _, err) = run(dyno().arg("replay").arg(&changed).arg(&rec));
+    let (code, _, err) = run(bearhug().arg("replay").arg(&changed).arg(&rec));
     assert_eq!(code, 1);
     assert!(err.contains("the recording was made with `speed=0.25rad/s`, and the program doesn't take that: it is outside `Speed`"), "{err}");
 }
@@ -153,7 +153,7 @@ fn recorded() {
 #[test]
 fn library() {
     let dir = room("library");
-    let (code, _, err) = run(dyno().arg("lib").arg(here().join("arm.dy")).arg("-o").arg(dir.join("arm")));
+    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.dy")).arg("-o").arg(dir.join("arm")));
     assert_eq!(code, 0, "{err}");
     let exe = dir.join("host").with_extension(if windows() { "exe" } else { "" });
     let mut c = Command::new(cc());
@@ -174,7 +174,7 @@ rounds: 9
 turn 0.00";
     assert_eq!(out, want);
     let header = std::fs::read_to_string(dir.join("arm.h")).unwrap();
-    assert!(header.contains("const char *arm_dyno_set_speed(double speed /* rad/s */);"), "{header}");
+    assert!(header.contains("const char *arm_bearhug_set_speed(double speed /* rad/s */);"), "{header}");
 }
 
 fn python() -> Option<String> {
@@ -190,7 +190,7 @@ fn from_python() {
         return;
     };
     let dir = room("python");
-    let (code, _, err) = run(dyno().arg("lib").arg(here().join("arm.dy")).arg(here().join("arm.c")).arg("--python").arg("-o").arg(dir.join("arm")));
+    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.dy")).arg(here().join("arm.c")).arg("--python").arg("-o").arg(dir.join("arm")));
     assert_eq!(code, 0, "{err}");
     let (code, out, err) = run(Command::new(py).arg(here().join("host.py")).arg(&dir));
     assert_eq!(code, 0, "{err}");

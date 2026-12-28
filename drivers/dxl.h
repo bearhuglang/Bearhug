@@ -1,5 +1,5 @@
 // Dynamixel servos that speak Protocol 2.0, the X series: XL330, XL430, XC430,
-// XM430, XH430 and their kind. For the C side of a Dyno program.
+// XM430, XH430 and their kind. For the C side of a Bearhug program.
 //
 // Written from the ROBOTIS e-Manual and tried against a stand-in that speaks
 // the protocol (standin.py). Never run on a real servo. README.md has what to
@@ -8,8 +8,8 @@
 //   static dxl_bus bus;
 //   void shoulder(double v) { dxl_speed(&bus, 1, v); }                    // motor fn shoulder(v: Speed)
 //   bool shoulder_angle(double *out) { return dxl_angle(&bus, 1, out); }  // sensor fn shoulder_angle() -> rad? fresh 100ms
-#ifndef DYNO_DXL_H
-#define DYNO_DXL_H
+#ifndef BEARHUG_DXL_H
+#define BEARHUG_DXL_H
 #include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {

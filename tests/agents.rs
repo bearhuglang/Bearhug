@@ -1,5 +1,5 @@
 // The files for coding agents in `agents` carry one text, and every command
-// that text names is one `dyno` has.
+// that text names is one `bearhug` has.
 
 use std::process::Command;
 
@@ -15,18 +15,18 @@ fn body(path: &str) -> String {
 fn one_text() {
     let plain = body("agents/AGENTS.md");
     assert_eq!(plain, body("agents/claude/SKILL.md"));
-    assert_eq!(plain, body("agents/cursor/dyno.mdc"));
+    assert_eq!(plain, body("agents/cursor/bearhug.mdc"));
 }
 
 #[test]
 fn commands_are_there() {
-    let out = Command::new(env!("CARGO_BIN_EXE_dyno")).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).output().unwrap();
     let help = String::from_utf8_lossy(&out.stderr).to_string() + &String::from_utf8_lossy(&out.stdout);
     let text = body("agents/AGENTS.md");
     let mut seen = 0;
-    for part in text.split("`dyno ").skip(1) {
+    for part in text.split("`bearhug ").skip(1) {
         let word: String = part.chars().take_while(|c| c.is_ascii_lowercase() || c.is_ascii_digit()).collect();
-        assert!(help.contains(&format!("  dyno {word}")), "`dyno {word}` is not in the help");
+        assert!(help.contains(&format!("  bearhug {word}")), "`bearhug {word}` is not in the help");
         seen += 1;
     }
     assert!(seen > 5);

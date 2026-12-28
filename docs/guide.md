@@ -1,4 +1,4 @@
-# Writing Dyno
+# Writing Bearhug
 
 Everything you need to write a program, on one page. Files end in `.dy`.
 
@@ -19,7 +19,7 @@ page are enough: "Numbers and units", "Limits", "Motors and sensors", "Time",
 "Tests" and "A whole program".
 
 The examples that this page names come with a release, in `examples` next to
-`dyno`, and are at https://github.com/dyno-lang/dyno/tree/main/examples.
+`bearhug`, and are at https://github.com/bearhuglang/Bearhug/tree/main/examples.
 
 ## Numbers and units
 
@@ -112,7 +112,7 @@ nothing else is said, so it has to be a plain value: a number, a measurement, a
 
 ```sh
 ./arm speed=0.1rad/s rounds=5
-dyno run arm.dy hw.c -- speed=10deg/s dry=true
+bearhug run arm.dy hw.c -- speed=10deg/s dry=true
 ```
 
 A value is written the way it is in a program, with its unit, and any unit for
@@ -139,7 +139,7 @@ their own way, which their parts of this page say. In a test `given speed =
 
 A robot has several sets of axes: its base, each camera, the hand, the room. A
 number that is right in one of them is wrong in another, and nothing in the
-number says so. Give them names, and Dyno keeps them apart:
+number says so. Give them names, and Bearhug keeps them apart:
 
 ```
 frame Base
@@ -212,7 +212,7 @@ fn target() -> point in Base? {
 ## Motors and sensors
 
 A program reaches the robot through functions written in C. Declare them before
-anything else, with everything that has to be true for them. Dyno doesn't build
+anything else, with everything that has to be true for them. Bearhug doesn't build
 until that is filled in, and then takes care of it everywhere in the program.
 
 ```
@@ -383,15 +383,15 @@ A group is new. It runs in the tests and against C code on a desk, and no
 robot has been moved with one yet.
 
 If a program is stuck for a tenth of a second while a motor is on, for example in
-a C function that doesn't return, Dyno turns the motors off and ends it. So a
+a C function that doesn't return, Bearhug turns the motors off and ends it. So a
 function from C has to come back quickly: read a slow camera before you start the
 motors, or in a thread of its own. That holds too when the function keeps signals
 away from its thread while it works.
 
 C code may set a handler of its own for Ctrl+C or `kill` after the program has
-started. Dyno's goes first all the same: the motors get their `off` values, then
+started. Bearhug's goes first all the same: the motors get their `off` values, then
 that handler runs, and then the program ends. If C code keeps these signals away
-from the thread of the program and never lets them in again, Dyno lets them in
+from the thread of the program and never lets them in again, Bearhug lets them in
 at its next look at the rules while a motor is on. What C code does with any
 other signal after the start, such as a handler for a timer, stays as it is.
 Motors and sensors can't be used in a `parallel for`.
@@ -399,20 +399,20 @@ Motors and sensors can't be used in a `parallel for`.
 `extern fn` declares any other function from C, without these rules. It has to
 be C code that is given after the program: a name that only the system has, such
 as `_exit`, doesn't build. The math of the C library is the exception, `pow`,
-`fmod`, `hypot` and the like need no file. This is looked at where dyno links
+`fmod`, `hypot` and the like need no file. This is looked at where bearhug links
 the program, on Linux and macOS. A library, a ROS 2 package and the code for a
 chip are linked somewhere else, and there it is not.
 
 ## The C side
 
 Every `motor fn`, `sensor fn` and `extern fn` is one C function with the same
-name. Put the C file after the program: `dyno run tank.dy tank.c`.
-`dyno hw tank.dy` writes `tank_hw.c` to start from, with every function in it.
+name. Put the C file after the program: `bearhug run tank.dy tank.c`.
+`bearhug hw tank.dy` writes `tank_hw.c` to start from, with every function in it.
 As it is, a motor prints what it gets and a sensor with `T?` has no reading, so a
 rule that asks one keeps its motor off. A sensor that always answers ends the
 program until you have written it. A file that is there already is left alone.
 
-| in Dyno | in C |
+| in Bearhug | in C |
 |---|---|
 | `int`, and a range of whole numbers | `int64_t` |
 | `i8` to `i64`, `u8` to `u64` | `int8_t` to `uint64_t` |
@@ -445,7 +445,7 @@ bool water_level(double *out) { ... }       // sensor fn water_level() -> cm? fr
 ```
 
 A sensor with `fresh` says `true` only for a reading that is new since the last
-call, and `false` when nothing new came. Dyno keeps the last one for as long as
+call, and `false` when nothing new came. Bearhug keeps the last one for as long as
 `fresh` says. A C function that hands out its stored value again and again makes
 a dead sensor look alive, and the motors stay on.
 
@@ -458,18 +458,18 @@ Such a reading is not from the moment of the call. Say how old it is before you
 give it, in seconds, and `fresh` counts from then:
 
 ```c
-void dyno_taken(double seconds_ago);
+void bearhug_taken(double seconds_ago);
 
 bool water_level(double *out) {
     if (!link_has_new()) return false;
     *out = link_value();
-    dyno_taken(now_seconds() - link_stamp());    // when the device measured it
+    bearhug_taken(now_seconds() - link_stamp());    // when the device measured it
     return true;
 }
 ```
 
 Without the call a reading is as old as the call that fetched it. In a library
-the name has the library's in front, as its header says: `gripper_dyno_taken`.
+the name has the library's in front, as its header says: `gripper_bearhug_taken`.
 
 For some bus servos this side is already written. The `drivers` folder has
 `sts.c` for Feetech STS servos, `dxl.c` for Dynamixel servos with Protocol 2.0
@@ -480,7 +480,7 @@ protocols. They have not run on a real servo.
 
 ## A library for C and C++
 
-A program that has its `main` in C or C++ can use Dyno for the part that has to
+A program that has its `main` in C or C++ can use Bearhug for the part that has to
 be right. `export fn` marks what it may call:
 
 ```
@@ -503,7 +503,7 @@ export fn felt() -> N? {
 }
 ```
 
-`dyno lib gripper.dy` writes `gripper.h` and `libgripper.a`, and the program
+`bearhug lib gripper.dy` writes `gripper.h` and `libgripper.a`, and the program
 links it like any library: `c++ main.cpp -L. -lgripper`. The header has what it
 can call, with the name of the library in front and the unit of every
 measurement, and the motors and sensors that it has to bring:
@@ -512,8 +512,8 @@ measurement, and the motors and sensors that it has to bring:
 bool gripper_hold(double force /* N */);
 bool gripper_felt(double *out /* N */);
 
-void dyno_look(void);
-void dyno_stop(void);
+void bearhug_look(void);
+void bearhug_stop(void);
 
 bool guard_closed(void);
 bool finger_force(double *out /* N */);
@@ -533,12 +533,12 @@ void squeeze(double force /* N */);
 - Call the library from one thread.
 - Every call looks at the rules of the motors. While a motor is on, which is
   when it has another value than its `off` value, call at least every 50 ms,
-  with `dyno_look()` if there is nothing to ask. When no call comes for a tenth
+  with `bearhug_look()` if there is nothing to ask. When no call comes for a tenth
   of a second, the motors get their `off` values and the process is ended, as a
   program that is stuck.
 - The motors also get their `off` values when the process crashes or exits, and
-  after a panic in the library. `dyno_stop()` is the normal end. After it a motor
-  answers `false`. `dyno_failed()` is for a program that failed and has things
+  after a panic in the library. `bearhug_stop()` is the normal end. After it a motor
+  answers `false`. `bearhug_failed()` is for a program that failed and has things
   to do before it leaves: the motors are off as after a crash.
 - At Ctrl+C the motors get their `off` values first. If your program has a
   handler of its own for the signal, that handler runs right after, also one
@@ -546,17 +546,17 @@ void squeeze(double force /* N */);
   library may keep signals away from itself: then another thread turns the
   motors off, about 20 ms later. Of the other signals that end a program, the
   library takes those that your program has done nothing with.
-- A program can have two Dyno libraries. Each has its own motors and wants
-  its own calls, so say which one: `gripper_dyno_look()`, `gripper_dyno_stop()`.
+- A program can have two Bearhug libraries. Each has its own motors and wants
+  its own calls, so say which one: `gripper_bearhug_look()`, `gripper_bearhug_stop()`.
   When one of them is stopped as stuck, the motors of the other go off too.
   On Windows they don't yet.
-- A `setting` is a function in the header, `const char *gripper_dyno_set_reach(double
+- A `setting` is a function in the header, `const char *gripper_bearhug_set_reach(double
   reach /* m */)`. It gives back NULL, or says why the value can't be taken.
   Call it before anything else of the library. A text has to stay where it is.
-- The tests stay in the same file and need no C: `dyno test gripper.dy`.
+- The tests stay in the same file and need no C: `bearhug test gripper.dy`.
 
 For Python, or anything else that loads a library when it runs,
-`dyno lib gripper.dy hw.c --python` builds a shared library (`libgripper.so`,
+`bearhug lib gripper.dy hw.c --python` builds a shared library (`libgripper.so`,
 `libgripper.dylib` or `gripper.dll`) and `gripper.py`. Such a library has to be
 complete, so the C file with the motors and sensors comes after the program.
 `--shared` builds it without the Python file.
@@ -566,24 +566,24 @@ import gripper
 
 if gripper.hold(2.5):              # newtons
     ...
-gripper.dyno_look()                # at least every 50 ms while a motor is on
+gripper.bearhug_look()                # at least every 50 ms while a motor is on
 force = gripper.felt()             # None when there is no reading
-gripper.dyno_stop()
+gripper.bearhug_stop()
 ```
 
 A measurement is a plain number there too, in the units of the table above.
-The settings go in by name, `gripper.dyno_set(reach=0.3)`, and a value that the
+The settings go in by name, `gripper.bearhug_set(reach=0.3)`, and a value that the
 program doesn't take raises `ValueError`. Something slow, such as a model that takes longer than 50 ms to answer, runs on
 a thread of its own, and the calls to the library stay on one thread.
 
 ## A ROS 2 node
 
 ```sh
-dyno ros2 base.dy -o ws/src/base    # a package: colcon build, then ros2 run base base_node
+bearhug ros2 base.dy -o ws/src/base    # a package: colcon build, then ros2 run base base_node
 ```
 
-`dyno ros2` writes a ROS 2 package with the program as a node. The package is C
-and C++ and builds with colcon alone, also on a robot that has no `dyno`. Every
+`bearhug ros2` writes a ROS 2 package with the program as a node. The package is C
+and C++ and builds with colcon alone, also on a robot that has no `bearhug`. Every
 sensor, every motor and every exported function is a topic with its own name,
 and `ros2 run ... --ros-args -r range_ahead:=/scan/front` gives one another
 name.
@@ -623,7 +623,7 @@ own: `speed_pan`, `speed_shoulder`, `angle_pan`.
 - If the process is killed outright (`kill -9`), paused with Ctrl+Z, or the
   computer dies, no message says so.
   Whatever listens to a motor's topic needs a time limit of its own.
-- C code for an `extern fn` goes after the program, `dyno ros2 arm.dy arm.c`,
+- C code for an `extern fn` goes after the program, `bearhug ros2 arm.dy arm.c`,
   and is built with the package. A file that it includes by a path from its
   own folder, as in `#include "parts/arm.h"`, comes along. `package.xml` is
   written once and is yours after that. Everything else is written again each
@@ -705,7 +705,7 @@ the node says which one, and the program starts without it. The arm in
 `examples/pincer1` ran before the node did this, and waits by itself in
 `readings_came`.
 
-If you write a node by hand around a `dyno lib` library instead, give the
+If you write a node by hand around a `bearhug lib` library instead, give the
 library a thread of its own and leave the thread that spins to ROS. On a real
 robot a single call into ROS took 300 ms now and then, and on one thread that
 is a library that nobody called for longer than a tenth of a second. Let a
@@ -717,17 +717,17 @@ real robot, with what was measured there.
 ## Against a simulator
 
 ```sh
-dyno sim lift.dy        # writes lift.py and liblift.so, liblift.dylib or lift.dll
+bearhug sim lift.dy        # writes lift.py and liblift.so, liblift.dylib or lift.dll
 ```
 
-`dyno sim` builds a program so that it runs against a simulator before it runs
+`bearhug sim` builds a program so that it runs against a simulator before it runs
 a robot. Its motors, its sensors and its clock are Python functions, so it
-needs no C file, and it is the file that `dyno run lift.dy lift.c` builds for
+needs no C file, and it is the file that `bearhug run lift.dy lift.c` builds for
 the robot: nothing in it knows about the simulator. With MuJoCo:
 
 ```python
 import mujoco
-import lift                              # made by `dyno sim lift.dy`
+import lift                              # made by `bearhug sim lift.dy`
 
 model = mujoco.MjModel.from_xml_path("lift.xml")
 data = mujoco.MjData(model)
@@ -762,10 +762,10 @@ lift.main()                              # runs `main`, and comes back when it d
   the `off` value, at the next look, and with a motor on the rules are looked
   at every 5 ms, also in the middle of a wait.
 - `lift.main()` runs `main`, once. An `export fn` is called as in a library
-  for Python, with `lift.dyno_look()` and `lift.dyno_stop()`. Call all of it
+  for Python, with `lift.bearhug_look()` and `lift.bearhug_stop()`. Call all of it
   from one thread. A function that you gave can't call back into the program.
-- C code for an `extern fn` goes after the program: `dyno sim arm.dy arm.c`.
-- The tests are as before and need no simulator: `dyno test lift.dy`.
+- C code for an `extern fn` goes after the program: `bearhug sim arm.dy arm.c`.
+- The tests are as before and need no simulator: `bearhug test lift.dy`.
 
 Time is the simulator's. `now()`, `sleep`, `every`, `within` and `fresh` go by
 the `now` that you gave, and while the program is at work the simulator only
@@ -819,15 +819,15 @@ What stops the program doesn't end Python:
   next run.
 - When Python ends with a motor on, the motors get their `off` values on its
   way out. `kill`, or a crash inside C code, ends Python as it would without
-  Dyno, and nothing is called.
+  Bearhug, and nothing is called.
 
 The settings of a program are given by name, before `main` or an exported
-function is called: `lift.dyno_set(pace=0.1)` for a `setting pace`. A value
+function is called: `lift.bearhug_set(pace=0.1)` for a `setting pace`. A value
 that the program doesn't take raises `ValueError`.
 
 A `parallel for` takes its turns one after the other here, as on a
 microcontroller. A recording is of a run on the computer's clock, so
-`dyno sim` takes no `--record`.
+`bearhug sim` takes no `--record`.
 
 The module is Python and `ctypes`, and nothing in it knows MuJoCo: any
 simulator with a clock and a step that Python can call should fit, and only
@@ -843,47 +843,47 @@ here first.
 
 ## On a microcontroller
 
-`dyno mcu arm.dy` writes `arm.c` and `arm.h`: C code that needs no operating
-system. A file with one of these names that `dyno` did not make is left alone,
+`bearhug mcu arm.dy` writes `arm.c` and `arm.h`: C code that needs no operating
+system. A file with one of these names that `bearhug` did not make is left alone,
 and the command says so. Build `arm.c` with your firmware, next to the C functions of the motors
 and sensors. `arm_main()` runs `main`, and every `export fn` can be called as
 in a library. A `setting` has its function as in a library too:
-`arm_dyno_set_speed(0.1)`, before `arm_main()`. Give the C compiler `-fwrapv -fno-strict-aliasing` for `arm.c`,
+`arm_bearhug_set_speed(0.1)`, before `arm_main()`. Give the C compiler `-fwrapv -fno-strict-aliasing` for `arm.c`,
 which the code counts on, and `-ffp-contract=off` to get the same floats on
 the chip as in the tests.
 
 The firmware has four functions for the program, and calls two:
 
 ```
-double dyno_now(void);                      // seconds since the chip started
-void dyno_sleep(double seconds);            // wait that long
-void dyno_write(const char *text, int n);   // `print` and messages, to a serial port
-void dyno_halt(void);                       // the program failed, the motors are off
+double bearhug_now(void);                      // seconds since the chip started
+void bearhug_sleep(double seconds);            // wait that long
+void bearhug_write(const char *text, int n);   // `print` and messages, to a serial port
+void bearhug_halt(void);                       // the program failed, the motors are off
 
-void dyno_tick(void);                       // from a timer interrupt, every millisecond or so
-void dyno_stack(void *lowest);              // once, before the program: where the stack ends
+void bearhug_tick(void);                       // from a timer interrupt, every millisecond or so
+void bearhug_stack(void *lowest);              // once, before the program: where the stack ends
 ```
 
 ```
 #include "arm.h"
 
 int main(void) {
-    start_timer();                 // its interrupt calls dyno_tick()
-    dyno_stack(&__StackLimit);     // a name from the linker script
+    start_timer();                 // its interrupt calls bearhug_tick()
+    bearhug_stack(&__StackLimit);     // a name from the linker script
     arm_main();
     for (;;) {}
 }
 ```
 
-- `dyno_tick` does the work of the thread that watches the motors on a
+- `bearhug_tick` does the work of the thread that watches the motors on a
   computer. With it, a program that is stuck for a tenth of a second while a
   motor is on gets its motors turned off from inside the interrupt, and then
-  `dyno_halt` is called. So a motor function has to be safe to call there, and
+  `bearhug_halt` is called. So a motor function has to be safe to call there, and
   one that gets stuck there too keeps the chip, with the other motors off. The
   watchdog timer of the chip is the way out of that.
-- Without `dyno_tick` the rules are still looked at in every loop, but nothing
+- Without `bearhug_tick` the rules are still looked at in every loop, but nothing
   notices a program that is stuck.
-- `dyno_now` has to count on for as long as the program runs. A counter of
+- `bearhug_now` has to count on for as long as the program runs. A counter of
   microseconds in 32 bits starts again from zero after 71.6 minutes: count how
   often it did, and add that, so the time never goes back. If it does go back
   by more than a millisecond or gives a non-finite time, the program stops
@@ -891,9 +891,9 @@ int main(void) {
   very short moment, and nothing notices that. No wait ends, and a reading
   stays fresh.
 - After a panic the motors get their `off` values, then the message goes to
-  `dyno_write`, then `dyno_halt` is called. It must not come back: blink a
+  `bearhug_write`, then `bearhug_halt` is called. It must not come back: blink a
   light, or restart the chip.
-- With `dyno_stack`, a function that never stops calling itself ends with a
+- With `bearhug_stack`, a function that never stops calling itself ends with a
   panic. Without it the stack runs full, as in C. The program keeps a kilobyte
   above that address free for turning the motors off. If your motor functions
   need more stack than that, name a higher address.
@@ -907,7 +907,7 @@ int main(void) {
   is a `double`. A small chip works those out in software, which is slow.
 - A list or a text that grows uses `malloc`. Apart from that the code takes
   only `memcpy` and its kind and `math.h` from the C library, and no `printf`.
-- The tests need no chip: `dyno test arm.dy` runs on your computer as before.
+- The tests need no chip: `bearhug test arm.dy` runs on your computer as before.
 
 This part is new. The test programs give the same results as microcontroller
 code on a Cortex-M3 that QEMU plays, after every push. It has not run on a real
@@ -1347,7 +1347,7 @@ test "the limit comes from the file" {
 - Every test starts with no files and nothing written.
 
 The tests of the compiler read and write real files on Linux, macOS and
-Windows, in a built program and inside `dyno`, and both give the same. Not
+Windows, in a built program and inside `bearhug`, and both give the same. Not
 tried: `not allowed` on Windows, a full disk on any system, and a path of more
 than 260 characters on Windows. A file whose name is not UTF-8 can't be named.
 
@@ -1405,7 +1405,7 @@ fn main() ! str {
   there. While one waits the rules of the motors are looked at, as in `sleep`,
   the program doesn't count as stuck, and the wait ends at the limit of a
   `within` around it. What was printed before a wait shows before it. With
-  `--host-clock` a wait asks `dyno_sleep` for a millisecond at a time and
+  `--host-clock` a wait asks `bearhug_sleep` for a millisecond at a time and
   looks at the network in between.
 - `send` doesn't wait. When the other side of a connection has stopped reading
   and the system holds all it can, the error is `the other side is not
@@ -1468,8 +1468,8 @@ test "the speed comes from the pump" {
   there takes its whole wait, and the rules of the motors are looked at in it.
 
 The tests of the compiler send and receive over UDP and TCP on the computer
-itself, at `127.0.0.1`, in a built program and inside `dyno`, and both give the
-same. Inside `dyno` a wait looks every millisecond, so what came in is noticed
+itself, at `127.0.0.1`, in a built program and inside `bearhug`, and both give the
+same. Inside `bearhug` a wait looks every millisecond, so what came in is noticed
 up to a millisecond later than in a built program.
 
 Between two computers it was tried on one day: `echo.dy` of the examples on a
@@ -1534,16 +1534,16 @@ fn main() ! str {
 - A `Serial` is like the handles of the network: it closes where its variable
   ends or at `port.close()`, and it can't be copied, compared or kept in a
   list.
-- A port that a Dyno program has open can't be opened a second time: the error
+- A port that a Bearhug program has open can't be opened a second time: the error
   is `in use`. A program of another kind can still open it.
 - An error is a short text: `can't open /dev/ttyUSB0: no such port`, and in
   the place of the last words `not allowed`, `in use`, `not a serial port` or
   `no such speed`. `can't send: the port is full`. `can't send: the port is
   gone` and `can't receive: the port is gone` when the device was pulled out.
 - A `steady` round, a motor's rule and a `parallel for` refuse all of it.
-- Only a built program opens a port, and `dyno run` and `dyno build` build
+- Only a built program opens a port, and `bearhug run` and `bearhug build` build
   one. On Windows a program that opens a serial port doesn't build yet, and
-  `dyno build` says so.
+  `bearhug build` says so.
 
 In a test a function stands in for the device, as for an address:
 
@@ -1559,7 +1559,7 @@ test "the position comes from the servo" {
 - The function is called with each thing the program sends, and what it gives
   is what the program receives next. `clear` drops what was not received.
 - A port that the test gave no stand-in for fails the test where it is opened.
-- These tests run inside `dyno` and built, on Windows too.
+- These tests run inside `bearhug` and built, on Windows too.
 
 This was tried with pseudo-terminals on Linux and macOS, and never with a real
 device: no byte of it was ever on a wire. A pseudo-terminal takes every speed
@@ -1618,7 +1618,7 @@ mistake shows the shortest way there. To keep that exact:
 
 ## The rules on one page
 
-`dyno safety pump.dy` reads the declarations of a program and prints what they
+`bearhug safety pump.dy` reads the declarations of a program and prints what they
 say about each motor: its range, its `off` value, every rule, the sensors a
 rule asks, and what is left of the rule while one of them has no reading.
 
@@ -1675,7 +1675,7 @@ test "steps" {
 }
 ```
 
-`dyno test file.dy` runs them. The clock in a test isn't the real one: `sleep(1h)`
+`bearhug test file.dy` runs them. The clock in a test isn't the real one: `sleep(1h)`
 is over at once, and `now()` is an hour later.
 
 A test has no robot either, so it needs no C file. `given` says what a sensor
@@ -1781,7 +1781,7 @@ the bad situation with `given`, and assert what the motors got. Try each rule in
 every direction the motor can go. A rule that is wrong passes a test that only
 looks at one of them.
 
-After the tests, `dyno test` lists the rules that never stopped their motor in
+After the tests, `bearhug test` lists the rules that never stopped their motor in
 any of them:
 
 ```
@@ -1792,7 +1792,7 @@ no test made these rules stop their motor:
 That happens when the program looks at the same thing first and never asks the
 motor. Ask the motor itself in the test: `assert !drive(10deg/s)`.
 
-`dyno test lift.dy --faults` runs the tests, and then every test again with
+`bearhug test lift.dy --faults` runs the tests, and then every test again with
 one sensor gone wrong. Each sensor that the test gives a reading goes wrong in
 three ways, one in each run, from the moment a motor is first on:
 
@@ -1832,7 +1832,7 @@ never came to its end, or when the program panicked.
   clock after that, is stopped. So is one that takes two seconds of real time.
 - A test that fails is not tried, and neither is one without a motor that is
   on. The exit code is the one of the tests.
-- It runs inside `dyno`. A file that has to be built first, as the list below
+- It runs inside `bearhug`. A file that has to be built first, as the list below
   says, is told so.
 
 A marked line is no mistake by itself. A rule can't tell a frozen reading from
@@ -1841,9 +1841,9 @@ for you: should the program have noticed, with a time limit, a second sensor,
 or `age`? The faults are three simple ones, and a real sensor fails in more
 ways than these.
 
-`dyno test` runs the tests inside `dyno`, from the program it has just checked.
+`bearhug test` runs the tests inside `bearhug`, from the program it has just checked.
 Nothing is built and no C compiler is asked, so a run takes about as long as
-`dyno check`. The tests give what the built program gives: the same text, the
+`bearhug check`. The tests give what the built program gives: the same text, the
 same panics at the same lines, the same numbers to the last digit.
 
 A file that needs what only a built program has is built first, and then its
@@ -1853,12 +1853,12 @@ tests run as that program:
 - a test that plays a recording with `given recorded(...)`
 - `--release`, `--sanitize` or `--native`
 - `sin`, `cos`, `tan`, `asin`, `acos`, `atan`, `atan2`, `exp` or `ln`, with the
-  `dyno` for Windows and the one that is downloaded for Linux. These come from
+  `bearhug` for Windows and the one that is downloaded for Linux. These come from
   the C library, a built program has another one there, and the last digit of
   an answer can differ. A frame that is turned by an angle from a reading
   uses `sin` and `cos` too
 
-`dyno test arm.dy --built` builds in any case. `--direct` never builds: for a
+`bearhug test arm.dy --built` builds in any case. `--direct` never builds: for a
 file from this list it says what stands in the way, and ends with 4.
 
 One thing differs: how deep a function can call itself, or a value can be
@@ -1869,8 +1869,8 @@ fill the stack wants `--built`.
 ## A recording of a run
 
 ```
-dyno run cart.dy cart.c --record        # writes run-20261225-140312.rec
-dyno replay cart.dy run-20261225-140312.rec
+bearhug run cart.dy cart.c --record        # writes run-20261225-140312.rec
+bearhug replay cart.dy run-20261225-140312.rec
 ```
 
 `--record` builds a program that writes down everything that reaches it from
@@ -1878,11 +1878,11 @@ outside, in the order it came: every look at the clock, every reading of a
 sensor, every answer of an `extern fn`, everything it read from a file or
 received from the network or a serial port, and each time it was told to look
 at the rules of its motors. What the motors got is in it too, and what the
-program wrote to a file or sent. `DYNO_RECORD=path` names
+program wrote to a file or sent. `BEARHUG_RECORD=path` names
 the file, and without it the name has the date and the time.
-`dyno build cart.dy cart.c --record` builds the program for the robot.
+`bearhug build cart.dy cart.c --record` builds the program for the robot.
 
-`dyno replay` runs the program again with the recording in the place of the
+`bearhug replay` runs the program again with the recording in the place of the
 robot. It takes no C file and waits for nothing. The program takes every branch
 it took then and prints what it printed then, so a `print` that you add shows
 what the program saw on the way to the mistake:
@@ -1896,7 +1896,7 @@ stopped from outside, stuck with a motor on, or the recording was cut off. For a
 run that was stuck or crashed in C it names the function that had not come back.
 
 Played with a program that does something else, it stops at the first place
-where that shows, and `dyno replay` ends with 1:
+where that shows, and `bearhug replay` ends with 1:
 
 ```
 not the same run: 0.181 s in, the recorded run gave `drive` 1, and this program gives it 0.97
@@ -2057,28 +2057,28 @@ It is in [examples](../examples) as `tank.dy`, with more tests and the C file.
 ## Commands
 
 ```
-dyno check file.dy            look for mistakes, and build nothing
-dyno test file.dy             run the tests, without a robot
-dyno test file.dy --faults    and each test again with one sensor gone wrong
-dyno safety file.dy           every motor with its rules, on one page
-dyno run file.dy hw.c         build and run, with the C file of the robot
-dyno run file.dy hw.c -- speed=0.1rad/s  the same, with a setting
-dyno build file.dy hw.c       build a program to keep
-dyno hw file.dy               write a C file to start from, file_hw.c
-dyno run file.dy hw.c --record  the same, and it writes its run to a file
-dyno replay file.dy run.rec   play that run again, without the robot
-dyno lib file.dy              build a library for C and C++
-dyno lib file.dy hw.c --python  a shared library and a Python module for it
-dyno mcu file.dy              write C code for a microcontroller
-dyno ros2 file.dy             write a ROS 2 package with the program as a node
-dyno sim file.dy              build it for a simulator: motors, sensors and clock from Python
-dyno fmt file.dy              put a file into the layout of this page
-dyno lsp                      a language server, for an editor
-dyno mcp                      tools for an AI agent: check, test, faults, safety, fmt, replay, guide
-dyno guide                    print this page
+bearhug check file.dy            look for mistakes, and build nothing
+bearhug test file.dy             run the tests, without a robot
+bearhug test file.dy --faults    and each test again with one sensor gone wrong
+bearhug safety file.dy           every motor with its rules, on one page
+bearhug run file.dy hw.c         build and run, with the C file of the robot
+bearhug run file.dy hw.c -- speed=0.1rad/s  the same, with a setting
+bearhug build file.dy hw.c       build a program to keep
+bearhug hw file.dy               write a C file to start from, file_hw.c
+bearhug run file.dy hw.c --record  the same, and it writes its run to a file
+bearhug replay file.dy run.rec   play that run again, without the robot
+bearhug lib file.dy              build a library for C and C++
+bearhug lib file.dy hw.c --python  a shared library and a Python module for it
+bearhug mcu file.dy              write C code for a microcontroller
+bearhug ros2 file.dy             write a ROS 2 package with the program as a node
+bearhug sim file.dy              build it for a simulator: motors, sensors and clock from Python
+bearhug fmt file.dy              put a file into the layout of this page
+bearhug lsp                      a language server, for an editor
+bearhug mcp                      tools for an AI agent: check, test, faults, safety, fmt, replay, guide
+bearhug guide                    print this page
 ```
 
-`dyno test file.dy --built` builds the tests into a program before it runs
+`bearhug test file.dy --built` builds the tests into a program before it runs
 them, and `--direct` runs them without building or says why it can't. "Tests"
 has the rest.
 
@@ -2093,10 +2093,10 @@ same panic, as it does without `--release`. `--native` uses every instruction
 this computer has and lets the C compiler round `a * b + c` once where the
 processor can. Some loops with floats get faster, one of ours by three
 quarters, and the last digit can then differ from another machine and from
-the tests. `--host-clock` takes the time from two C functions, `dyno_now` and
-`dyno_sleep`.
+the tests. `--host-clock` takes the time from two C functions, `bearhug_now` and
+`bearhug_sleep`.
 
-`dyno fmt arm.dy hand.dy` rewrites each file in one layout, the one on this
+`bearhug fmt arm.dy hand.dy` rewrites each file in one layout, the one on this
 page: four spaces for every bracket that is open, the `when`, `off`, `fresh`
 and `topic` lines one step under their `motor fn` or `sensor fn`, one space around `=`,
 `->`, `==` and the other operators, one after a comma and a colon, nothing at
@@ -2106,43 +2106,43 @@ means: `5m/s` stays a speed and `5m / s` stays a division, and before a file is
 written its tokens are compared with the ones it had. A file with a text that
 is never closed is left alone, with the mistake.
 
-`dyno fmt --check arm.dy` changes nothing. It prints the files that are not in
+`bearhug fmt --check arm.dy` changes nothing. It prints the files that are not in
 the layout and exits with 1 if there are any, for a check before a commit.
-`dyno fmt -` reads a program on stdin and prints it, for an editor.
+`bearhug fmt -` reads a program on stdin and prints it, for an editor.
 
-`dyno lsp` speaks the Language Server Protocol over its input and output. An
+`bearhug lsp` speaks the Language Server Protocol over its input and output. An
 editor that starts it gets the mistakes in a file while it is typed, the type
 of what the cursor is on, with its unit and its frame, and the place where a
 name is declared. It reads the text from the editor and not from the disk, so
 nothing has to be saved first.
 
-`dyno mcp` gives the compiler to an AI agent as tools. It speaks the Model
+`bearhug mcp` gives the compiler to an AI agent as tools. It speaks the Model
 Context Protocol over its input and output, one JSON message on a line. A
 client starts it with a config like this:
 
 ```
-{"mcpServers":{"dyno":{"command":"dyno","args":["mcp"]}}}
+{"mcpServers":{"bearhug":{"command":"bearhug","args":["mcp"]}}}
 ```
 
 There are seven tools. `check` looks for mistakes in a file or in a program
 given as text, and answers with one line of JSON for each, as `--json` prints
 them. `test` runs the tests and gives back what they printed. `faults` runs
-them with `--faults`. `safety` gives the page of `dyno safety` as JSON. `fmt` gives a program back in the layout of
+them with `--faults`. `safety` gives the page of `bearhug safety` as JSON. `fmt` gives a program back in the layout of
 this page. `guide` gives this page, or one
 section of it by the name of its heading. `replay` plays a recording.
 
 No tool runs a program: a program can read files and open sockets, and tests
-and replays can't. Each tool starts `dyno` again, so a test that never ends
+and replays can't. Each tool starts `bearhug` again, so a test that never ends
 costs one answer. `test` and `replay` are stopped after 60 seconds, the others
 after 20. A program given as text stands alone, so a `use` line finds no file:
 give the path of a program that has more than one file. A path is a `.dy` file.
 The server takes one message at a time, and it was tried by hand against the
 pages of the protocol and in the tests here, not with an agent's own client.
 
-`dyno` can also be built as WebAssembly, with
+`bearhug` can also be built as WebAssembly, with
 `cargo build --release --target wasm32-wasip1`, and then runs in a browser. No
-C compiler can be called from in there, so `dyno run` and `dyno test` always
+C compiler can be called from in there, so `bearhug run` and `bearhug test` always
 take the direct way, and a file that needs C code is told why. There is no
-`dyno mcp` in there either, because nothing can be started from in there.
+`bearhug mcp` in there either, because nothing can be started from in there.
 [play](../play) has the JavaScript it needs around it, and says what else
 differs.

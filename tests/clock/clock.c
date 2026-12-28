@@ -8,7 +8,7 @@
 static double now;
 static long looks;
 
-double dyno_now(void) {
+double bearhug_now(void) {
     const char *how = getenv("CLOCK");
     now += 1e-6;
     looks++;
@@ -24,7 +24,7 @@ double dyno_now(void) {
     return now;
 }
 
-void dyno_sleep(double seconds) { now += seconds; }
+void bearhug_sleep(double seconds) { now += seconds; }
 
 bool wall(double *out) {
     *out = 2.0;

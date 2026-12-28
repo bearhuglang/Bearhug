@@ -1,4 +1,4 @@
-//! Talks to `dyno lsp` the way an editor does: opens files, changes them
+//! Talks to `bearhug lsp` the way an editor does: opens files, changes them
 //! without saving, and asks what is under the cursor.
 
 use std::collections::HashMap;
@@ -193,10 +193,10 @@ fn range(text: &str, word: &str, skip: usize, name: &str) -> String {
 
 impl Editor {
     fn start(name: &str) -> Editor {
-        let dir = std::env::temp_dir().join(format!("dyno-lsp-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bearhug-lsp-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let mut child = Command::new(env!("CARGO_BIN_EXE_dyno")).arg("lsp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
+        let mut child = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("lsp").stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let mut out = BufReader::new(child.stdout.take().unwrap());
         let (give, from) = channel();
         std::thread::spawn(move || loop {
@@ -243,7 +243,7 @@ impl Editor {
 
     /// The next message. What it says about mistakes is kept.
     fn next(&mut self) -> String {
-        let m = self.from.recv_timeout(Duration::from_secs(20)).expect("no answer from dyno lsp");
+        let m = self.from.recv_timeout(Duration::from_secs(20)).expect("no answer from bearhug lsp");
         if m.contains("\"method\":\"textDocument/publishDiagnostics\"") {
             let file = m.split("\"uri\":\"").nth(1).unwrap().split('"').next().unwrap();
             let list = m.split("\"diagnostics\":").nth(1).unwrap().strip_suffix("}}").unwrap();
@@ -277,7 +277,7 @@ impl Editor {
     }
 
     fn open(&mut self, name: &str, text: &str) {
-        self.tell("textDocument/didOpen", &format!("{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"dyno\",\"version\":1,\"text\":{}}}}}", self.uri(name), quote(text)));
+        self.tell("textDocument/didOpen", &format!("{{\"textDocument\":{{\"uri\":\"{}\",\"languageId\":\"bearhug\",\"version\":1,\"text\":{}}}}}", self.uri(name), quote(text)));
     }
 
     fn change(&mut self, name: &str, text: &str) {
@@ -292,7 +292,7 @@ impl Editor {
     /// never said anything about the file.
     fn mistakes(&mut self, name: &str) -> Option<String> {
         // the server answers in order, so after this everything before it is in
-        self.ask("dyno/nothing", "{}");
+        self.ask("bearhug/nothing", "{}");
         let end = format!("/{name}");
         let mut all = self.lists.iter().filter(|l| l.0.ends_with(&end));
         let one = all.next().map(|l| l.1.clone());
@@ -337,7 +337,7 @@ fn mistakes() {
     e.save("a.dy", good);
     e.open("a.dy", &bad);
     let list = e.mistakes("a.dy").unwrap();
-    assert!(list.starts_with(&format!("[{{{},\"severity\":1,\"source\":\"dyno\",", range(&bad, "gap + 1s", 0, "gap + 1s"))), "{list}");
+    assert!(list.starts_with(&format!("[{{{},\"severity\":1,\"source\":\"bearhug\",", range(&bad, "gap + 1s", 0, "gap + 1s"))), "{list}");
     assert!(list.contains("\"code\":\"D011\"") && list.contains("needs the same unit on both sides"), "{list}");
     e.change("a.dy", good);
     assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
@@ -412,7 +412,7 @@ fn hover() {
         got
     };
     // a variable with a unit, where it is declared and where it is used
-    says("let v", 4, "```dyno\\nv: m/s\\n```");
+    says("let v", 4, "```bearhug\\nv: m/s\\n```");
     says("safe(gap)", 5, "gap: m\\n");
     says("{v to m/s}", 1, "v: m/s\\n");
     // the answer says which piece of text it is about
@@ -425,9 +425,9 @@ fn hover() {
     says("let w", 4, "w: Wheel\\n");
     // a field, and a number with its unit
     says("{p.x to m}", 3, "x: m\\n");
-    says("10cm", 1, "```dyno\\nm\\n```");
+    says("10cm", 1, "```bearhug\\nm\\n```");
     // a function: its first line and the comment above it
-    says("safe(gap)", 0, "```dyno\\nfn safe(gap: m) -> m/s\\n```\\n\\nThe speed that is safe at this distance from a wall.\\nHalf of it is gone in a second.");
+    says("safe(gap)", 0, "```bearhug\\nfn safe(gap: m) -> m/s\\n```\\n\\nThe speed that is safe at this distance from a wall.\\nHalf of it is gone in a second.");
     says("w.over_ground()", 3, "fn Wheel.over_ground(self) -> m/s\\n```\\n\\nHow fast a wheel");
     // a type, a constant and a frame
     says("Wheel {", 0, "struct Wheel {\\n    turn: rad/s\\n    size: m\\n}");
@@ -454,17 +454,17 @@ fn hover() {
     says("for name, wide in sizes", 18, "sizes: [str: m]\\n");
     says("{name} {wide}", 9, "wide: m\\n");
     // in a generic function a variable has a type for each way the function is used
-    says("let found", 4, "```dyno\\nfound: m\\nfound: int\\n```");
+    says("let found", 4, "```bearhug\\nfound: m\\nfound: int\\n```");
     says("first(gaps)", 0, "fn first<T>(xs: [T]) -> T?\\n");
     // a variant, a machine, its fields and its actions
-    says("Shape.Round(r) =>", 6, "```dyno\\nRound(m)\\n```");
+    says("Shape.Round(r) =>", 6, "```bearhug\\nRound(m)\\n```");
     says("Shape.Box(float", 6, "Box: Shape\\n");
     says("var door = Door()", 11, "machine Door {\\n    open: bool = false\\n");
     says("var door = Door()", 11, "```\\n\\nA door that is pushed open, three times at most.");
-    says("door.push()", 5, "```dyno\\non push when !open && pushes < 3\\n```");
+    says("door.push()", 5, "```bearhug\\non push when !open && pushes < 3\\n```");
     says("pushes += 1", 0, "pushes: Count\\n");
     says("{door.open}", 6, "open: bool\\n");
-    says("on pull", 3, "```dyno\\non pull\\n```");
+    says("on pull", 3, "```bearhug\\non pull\\n```");
     assert_eq!(e.hover("shapes.dy", SHAPES, "use limits", 4), "\"result\":null");
     // nothing in a comment, in the words of a text, or on a keyword
     for (word, skip) in [("let gap", 0), ("print(\"{v", 6)] {
@@ -485,7 +485,7 @@ fn hover() {
     assert!(e.hover("limits.dy", LIMITS, "self.turn * self.size", 5).contains("turn: rad/s\\n"));
     // on a sign, what the two sides make together
     let got = e.hover("limits.dy", LIMITS, "gap / 2s", 4);
-    assert!(got.contains("```dyno\\nm/s\\n```") && got.contains(&range(LIMITS, "gap / 2s", 4, "/")), "{got}");
+    assert!(got.contains("```bearhug\\nm/s\\n```") && got.contains(&range(LIMITS, "gap / 2s", 4, "/")), "{got}");
     // a mistake in one function leaves the others alone, and the one it is in up to there
     let half = DRIVE.replace("let p = Camera.point(1m, 0m, 0m)", "let p = Camera.point(1m, 0m, 0s)") + "\nfn other(n: m) -> m {\n    n * 2.0\n}\n";
     e.change("drive.dy", &half);
@@ -558,19 +558,19 @@ fn function_values() {
         assert!(got.contains(want), "`{word}` + {skip} says {got}\nand not {want}");
     };
     // a variable that holds a function, and the function it was made from
-    says("let grow", 4, "```dyno\\ngrow: fn(m) -> m\\n```");
-    says("= double", 2, "```dyno\\nfn double(gap: m) -> m\\n```\\n\\nTwice the gap.");
+    says("let grow", 4, "```bearhug\\ngrow: fn(m) -> m\\n```");
+    says("= double", 2, "```bearhug\\nfn double(gap: m) -> m\\n```\\n\\nTwice the gap.");
     says("grow(1m)", 0, "grow: fn(m) -> m\\n");
     // an anonymous function: itself, what it takes, and what it holds from outside
     says("let near", 4, "near: fn(m) -> bool\\n");
-    says("fn(d: m)", 0, "```dyno\\nfn(m) -> bool\\n```");
+    says("fn(d: m)", 0, "```bearhug\\nfn(m) -> bool\\n```");
     says("fn(d: m)", 3, "d: m\\n");
     says("d < reach", 0, "d: m\\n");
     says("d < reach", 4, "reach: m\\n");
     // one whose types come from where it is used
     says("fn(g) {", 3, "g: m\\n");
     says("!near(g)", 1, "near: fn(m) -> bool\\n");
-    says("fn(w) {", 0, "```dyno\\nfn(m) -> m/s\\n```");
+    says("fn(w) {", 0, "```bearhug\\nfn(m) -> m/s\\n```");
     says("safe(w)", 0, "fn safe(gap: m) -> m/s\\n");
     says("let far", 4, "far: [m]\\n");
     says("let slow", 4, "slow: [m/s]\\n");
@@ -624,8 +624,8 @@ fn not_ascii() {
     // a file whose name isn't ASCII, and has a space in it
     e.save("mètre 1.dy", LIMITS);
     let name = format!("{}/m%C3%A8tre%201.dy", uri(&e.dir));
-    e.tell("textDocument/didOpen", &format!("{{\"textDocument\":{{\"uri\":\"{name}\",\"languageId\":\"dyno\",\"version\":1,\"text\":{}}}}}", quote(&LIMITS.replace("gap / 2s", "gap / 2m"))));
-    e.ask("dyno/nothing", "{}");
+    e.tell("textDocument/didOpen", &format!("{{\"textDocument\":{{\"uri\":\"{name}\",\"languageId\":\"bearhug\",\"version\":1,\"text\":{}}}}}", quote(&LIMITS.replace("gap / 2s", "gap / 2m"))));
+    e.ask("bearhug/nothing", "{}");
     assert!(e.lists[&name].contains("D011"), "{:?}", e.lists);
     assert_eq!(e.end(), 0);
 }
@@ -642,8 +642,8 @@ fn garbage() {
     e.send("[1, 2, {\"a\": null}]");
     e.send("{}");
     e.send("{\"jsonrpc\":\"2.0\",\"method\":7}");
-    e.tell("dyno/nothing", "[true, 1e3, -0.5, \"\\u00e9\\n\"]");
-    assert!(e.ask("dyno/nothing", "{}").contains("\"error\":{\"code\":-32601"));
+    e.tell("bearhug/nothing", "[true, 1e3, -0.5, \"\\u00e9\\n\"]");
+    assert!(e.ask("bearhug/nothing", "{}").contains("\"error\":{\"code\":-32601"));
     // questions with no file, a file that isn't open, a place outside the text
     assert_eq!(e.ask("textDocument/hover", "{}"), "\"result\":null");
     assert_eq!(e.ask("textDocument/hover", "null"), "\"result\":null");
@@ -655,7 +655,7 @@ fn garbage() {
     }
     // behind the end of a line is the end of the line
     let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":1,\"character\":99999}}}}", e.uri("a.dy")));
-    assert!(got.contains("```dyno\\nm\\n```"), "{got}");
+    assert!(got.contains("```bearhug\\nm\\n```"), "{got}");
     // changes to a file that was never opened, with no text, and a text that is not a program at all
     e.change("b.dy", "fn main() {}\n");
     e.tell("textDocument/didChange", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"contentChanges\":[]}}", e.uri("a.dy")));
@@ -686,7 +686,7 @@ fn ends() {
     let Editor { mut child, to, dir, .. } = e;
     drop(to);
     assert!(child.wait().unwrap().code().is_some());
-    for d in [dir, std::env::temp_dir().join(format!("dyno-lsp-{}-exit", std::process::id()))] {
+    for d in [dir, std::env::temp_dir().join(format!("bearhug-lsp-{}-exit", std::process::id()))] {
         let _ = std::fs::remove_dir_all(d);
     }
 }

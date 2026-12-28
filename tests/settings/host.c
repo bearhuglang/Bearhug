@@ -8,13 +8,13 @@ static void say(const char *what, const char *no) {
 }
 
 int main(void) {
-    say("speed 0.5", arm_dyno_set_speed(0.5));
-    say("speed nan", arm_dyno_set_speed(0.0 / 0.0));
-    say("speed -0.1", arm_dyno_set_speed(-0.1));
-    say("rounds 9", arm_dyno_set_rounds(9));
-    say("name", arm_dyno_set_name("left"));
+    say("speed 0.5", arm_bearhug_set_speed(0.5));
+    say("speed nan", arm_bearhug_set_speed(0.0 / 0.0));
+    say("speed -0.1", arm_bearhug_set_speed(-0.1));
+    say("rounds 9", arm_bearhug_set_rounds(9));
+    say("name", arm_bearhug_set_name("left"));
     printf("step: %d\n", arm_step());
     printf("rounds: %lld\n", (long long)arm_rounds_left());
-    arm_dyno_stop();
+    arm_bearhug_stop();
     return 0;
 }

@@ -1,7 +1,7 @@
 // The first thing to run on the real robot: it only asks where the pan servo is,
 // for five seconds. Nothing is sent to the servo.
 //
-//   PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 dyno run look.dy pincer1_hw.c
+//   PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 bearhug run look.dy pincer1_hw.c
 //
 // Turn the joint a little by hand meanwhile: the angle should follow, and it
 // shows which way is positive.

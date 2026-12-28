@@ -1,32 +1,32 @@
 {
-  "name": "dyno",
-  "displayName": "Dyno",
-  "description": "Colours for the Dyno language, the compiler's mistakes while you type, types and declarations",
+  "name": "bearhug",
+  "displayName": "Bearhug",
+  "description": "Colours for the Bearhug language, the compiler's mistakes while you type, types and declarations",
   "version": "0.1.0",
-  "publisher": "dyno-lang",
+  "publisher": "bearhug-lang",
   "license": "MIT",
-  "repository": { "type": "git", "url": "https://github.com/dyno-lang/dyno" },
+  "repository": { "type": "git", "url": "https://github.com/bearhuglang/Bearhug" },
   "engines": { "vscode": "^1.75.0" },
   "categories": ["Programming Languages"],
   "main": "./extension.js",
   "contributes": {
     "languages": [
-      { "id": "dyno", "aliases": ["Dyno"], "extensions": [".dy"], "configuration": "./language-configuration.json" }
+      { "id": "bearhug", "aliases": ["Bearhug"], "extensions": [".dy"], "configuration": "./language-configuration.json" }
     ],
     "grammars": [
-      { "language": "dyno", "scopeName": "source.dyno", "path": "./syntaxes/dyno.tmLanguage.json" }
+      { "language": "bearhug", "scopeName": "source.bearhug", "path": "./syntaxes/bearhug.tmLanguage.json" }
     ],
     "commands": [
-      { "command": "dyno.test", "title": "Dyno: Run the tests of this file" },
-      { "command": "dyno.guide", "title": "Dyno: Show the guide" }
+      { "command": "bearhug.test", "title": "Bearhug: Run the tests of this file" },
+      { "command": "bearhug.guide", "title": "Bearhug: Show the guide" }
     ],
     "configuration": {
-      "title": "Dyno",
+      "title": "Bearhug",
       "properties": {
-        "dyno.path": {
+        "bearhug.path": {
           "type": "string",
-          "default": "dyno",
-          "description": "Where the dyno program is, if it isn't on your path."
+          "default": "bearhug",
+          "description": "Where the bearhug program is, if it isn't on your path."
         }
       }
     }

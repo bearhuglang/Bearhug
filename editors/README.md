@@ -1,14 +1,14 @@
-# Dyno in an editor
+# Bearhug in an editor
 
-`dyno lsp` is a language server. An editor starts it, talks to it in the
+`bearhug lsp` is a language server. An editor starts it, talks to it in the
 Language Server Protocol over its input and output, and shows what it says.
 
 What it gives:
 
-- The mistakes in a file while you type: the ones `dyno check` prints, each
+- The mistakes in a file while you type: the ones `bearhug check` prints, each
   with the way to fix it. A mistake in a file that you `use` is shown in that
   file.
-- The type of what the cursor is on, written the way Dyno writes types:
+- The type of what the cursor is on, written the way Bearhug writes types:
   `m/s`, `point in Camera`, `m/s in Base`, `Speed`. For a function it is its
   first line and the comment above it.
 - Where a name is declared: a variable, a function, a type, a constant, a
@@ -26,7 +26,7 @@ declared at the top of the files, until that is mended.
 
 ## VS Code
 
-[vscode](vscode) is an extension with colours that starts `dyno lsp` for you.
+[vscode](vscode) is an extension with colours that starts `bearhug lsp` for you.
 Its README says how to put it in.
 
 ## Neovim
@@ -34,9 +34,9 @@ Its README says how to put it in.
 Not tried. For Neovim 0.11 or newer, in `init.lua`:
 
 ```lua
-vim.filetype.add({ extension = { dy = 'dyno' } })
-vim.lsp.config('dyno', { cmd = { 'dyno', 'lsp' }, filetypes = { 'dyno' } })
-vim.lsp.enable('dyno')
+vim.filetype.add({ extension = { dy = 'bearhug' } })
+vim.lsp.config('bearhug', { cmd = { 'bearhug', 'lsp' }, filetypes = { 'bearhug' } })
+vim.lsp.enable('bearhug')
 ```
 
 `K` shows the type and `CTRL-]` goes to the declaration.
@@ -46,31 +46,31 @@ vim.lsp.enable('dyno')
 Not tried. In `~/.config/helix/languages.toml`:
 
 ```toml
-[language-server.dyno]
-command = "dyno"
+[language-server.bearhug]
+command = "bearhug"
 args = ["lsp"]
 
 [[language]]
-name = "dyno"
-scope = "source.dyno"
+name = "bearhug"
+scope = "source.bearhug"
 file-types = ["dy"]
 roots = []
 comment-token = "//"
 indent = { tab-width = 4, unit = "    " }
-language-servers = ["dyno"]
+language-servers = ["bearhug"]
 ```
 
 `space` `k` shows the type and `g` `d` goes to the declaration. There are no
-colours: Helix takes those from a tree-sitter grammar, and Dyno has none yet.
+colours: Helix takes those from a tree-sitter grammar, and Bearhug has none yet.
 
 ## Zed
 
 Nothing yet. Zed takes a new language and its server from an extension, not
-from a few lines of settings, and nobody has written one for Dyno.
+from a few lines of settings, and nobody has written one for Bearhug.
 
 ## Any other editor
 
-The command is `dyno lsp`, with nothing after it, for files that end in `.dy`.
+The command is `bearhug lsp`, with nothing after it, for files that end in `.dy`.
 It wants the whole text with each change, and says so when the editor asks
 what it can do. Places are counted in UTF-16, which is what editors expect
 unless they say otherwise.

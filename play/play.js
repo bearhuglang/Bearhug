@@ -1,5 +1,5 @@
-// The page itself: an editor, three buttons and what `dyno` prints. The
-// compiler is dyno.wasm, which start.js runs in a worker. Nothing that is
+// The page itself: an editor, three buttons and what `bearhug` prints. The
+// compiler is bearhug.wasm, which start.js runs in a worker. Nothing that is
 // written here is sent anywhere.
 (() => {
     'use strict';
@@ -16,13 +16,13 @@
 
     const texts = new Map(); // each example as it came
     const drafts = new Map(); // and as it was left here
-    let dyno = null; // dyno.wasm, compiled
+    let bearhug = null; // bearhug.wasm, compiled
     let example = null;
     let marked = 'run'; // the button that Ctrl+Enter presses
     let stop = null; // ends the run that is going on
 
 
-    // ---- what dyno prints ----
+    // ---- what bearhug prints ----
 
     // The colours of the first page: the code of a mistake and the carets in
     // yellow, the lines of the program around them dimmer than the rest.
@@ -84,14 +84,14 @@
     // ---- a run ----
 
     function press(command) {
-        if (!dyno || !example) return;
+        if (!bearhug || !example) return;
         if (stop) stop();
         mark(command);
         clear();
-        out.append(row(`<span class="p">$</span> dyno ${command} ${esc(example.file)}`), cursor);
+        out.append(row(`<span class="p">$</span> bearhug ${command} ${esc(example.file)}`), cursor);
         const job = {
             worker: () => new Worker('worker.js'),
-            module: dyno,
+            module: bearhug,
             args: [command, example.file],
             files: { [example.file]: code.value },
             seconds: SECONDS,
@@ -104,13 +104,13 @@
             cancelAnimationFrame(frame);
             show();
             cursor.remove();
-            const note = dynoNote(result, job, printed);
+            const note = bearhugNote(result, job, printed);
             if (!note) return;
             const near = out.scrollHeight - out.scrollTop - out.clientHeight < 40;
             out.append(row(esc(note).replace(/`([^`]+)`/g, '<code>$1</code>'), 'note'));
             if (near) out.scrollTop = out.scrollHeight;
         };
-        stop = dynoStart(job);
+        stop = bearhugStart(job);
         stopButton.disabled = false;
     }
 
@@ -209,7 +209,7 @@
         if (editor.getBoundingClientRect().top > innerHeight / 2) editor.scrollIntoView();
     }
 
-    for (const e of dynoExamples) {
+    for (const e of bearhugExamples) {
         const li = document.createElement('li');
         const b = document.createElement('button');
         b.type = 'button';
@@ -248,28 +248,28 @@
         }
         say('getting the compiler');
         try {
-            const programs = Promise.all(dynoExamples.map(async (e) => texts.set(e.file, await get(`examples/${e.file}`, 'text'))));
-            const wasm = get('dyno.wasm', 'arrayBuffer').then((bytes) => WebAssembly.compile(bytes));
+            const programs = Promise.all(bearhugExamples.map(async (e) => texts.set(e.file, await get(`examples/${e.file}`, 'text'))));
+            const wasm = get('bearhug.wasm', 'arrayBuffer').then((bytes) => WebAssembly.compile(bytes));
             await programs;
-            pick(dynoExamples[0], false);
-            dyno = await wasm;
+            pick(bearhugExamples[0], false);
+            bearhug = await wasm;
         } catch (e) {
             say(`The compiler didn't arrive (${e.message}). Load the page again to try once more.`);
             return;
         }
         for (const b of Object.values(buttons)) b.disabled = false;
 
-        // `dyno` by itself prints its version first
+        // `bearhug` by itself prints its version first
         let first = '';
-        dynoStart({
+        bearhugStart({
             worker: () => new Worker('worker.js'),
-            module: dyno,
+            module: bearhug,
             args: [],
             files: {},
             seconds: SECONDS,
             most: MOST,
             write: (fd, text) => { first += text; },
-            done: () => { version.textContent = /^dyno \S+/.test(first) ? first.split('\n')[0] : ''; },
+            done: () => { version.textContent = /^bearhug \S+/.test(first) ? first.split('\n')[0] : ''; },
         });
         press(example.press);
     })();

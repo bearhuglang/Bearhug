@@ -1,4 +1,4 @@
-//! `dyno fmt`: one layout for every program.
+//! `bearhug fmt`: one layout for every program.
 //!
 //! It works on the tokens and on how deep the brackets are, not on the syntax
 //! tree, so a program with a syntax this file has never heard of still comes
@@ -504,12 +504,12 @@ pub fn same(a: &str, b: &str) -> bool {
 }
 
 const USAGE: &str = "\
-dyno fmt file.dy [more.dy]    put each file into the standard layout, and name the ones that changed
-dyno fmt --check file.dy      change nothing: name the files that would change, and exit 1 if there are any
-dyno fmt -                    read a program on stdin and print it laid out
+bearhug fmt file.dy [more.dy]    put each file into the standard layout, and name the ones that changed
+bearhug fmt --check file.dy      change nothing: name the files that would change, and exit 1 if there are any
+bearhug fmt -                    read a program on stdin and print it laid out
 ";
 
-/// `dyno fmt [--check] file.dy ...`, and `-` for a program on stdin.
+/// `bearhug fmt [--check] file.dy ...`, and `-` for a program on stdin.
 pub fn main(args: &[String]) -> ! {
     use std::process::exit;
     if args.iter().any(|a| a == "-h" || a == "--help") {
@@ -548,7 +548,7 @@ pub fn main(args: &[String]) -> ! {
             }
         };
         if !same(&text, &laid) {
-            eprintln!("{name}: the laid out program would not say what this one says, so nothing was written. This is a bug in dyno");
+            eprintln!("{name}: the laid out program would not say what this one says, so nothing was written. This is a bug in bearhug");
             code = 2;
         } else if stdin && !check {
             print!("{laid}");

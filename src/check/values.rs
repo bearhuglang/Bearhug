@@ -7,7 +7,7 @@
 
 use super::*;
 
-/// What a list can do with a function. They are written in Dyno below, and
+/// What a list can do with a function. They are written in Bearhug below, and
 /// checked like any generic function, once for every type they are used with.
 pub(super) const LIST_FNS: &[&str] = &["map", "filter", "any", "all", "find", "sort_by"];
 

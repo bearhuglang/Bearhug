@@ -9,7 +9,7 @@ enum Mode {
     Stopped
 }
 
-// `dyno check` visits every state this can reach.
+// `bearhug check` visits every state this can reach.
 machine Arm {
     mode: Mode = Mode.Idle
     stop_pressed: bool = false

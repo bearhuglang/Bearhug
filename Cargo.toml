@@ -1,13 +1,13 @@
 [package]
-name = "dyno"
+name = "bearhug"
 version = "0.5.0"
 edition = "2021"
 description = "A programming language for robots"
 license = "MIT"
-repository = "https://github.com/dyno-lang/dyno"
+repository = "https://github.com/bearhuglang/Bearhug"
 
 [[bin]]
-name = "dyno"
+name = "bearhug"
 path = "src/main.rs"
 
 [profile.release]

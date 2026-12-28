@@ -1,4 +1,4 @@
-// The messages of std_msgs that a node made by `dyno ros2` uses, as text.
+// The messages of std_msgs that a node made by `bearhug ros2` uses, as text.
 #pragma once
 #include <cstdint>
 #include <cstdio>

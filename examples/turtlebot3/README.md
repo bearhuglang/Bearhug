@@ -15,15 +15,15 @@ motor fn drive(v: Speed)
 
 `ahead`, `left` and `right` are three rays of the robot's laser scanner, read
 from the `LaserScan` on `/scan`, and the speed goes out in the `Twist` on
-`/cmd_vel`. `dyno ros2` writes the node around the program. Nothing of the
+`/cmd_vel`. `bearhug ros2` writes the node around the program. Nothing of the
 robot's own software changes.
 
-The rules run without a robot and without ROS: `dyno test wall.dy`.
+The rules run without a robot and without ROS: `bearhug test wall.dy`.
 
 ## In Gazebo
 
 You need ROS 2 Humble with the TurtleBot3 simulation
-(`ros-humble-turtlebot3-gazebo`) and `dyno`. In one terminal, a world with the
+(`ros-humble-turtlebot3-gazebo`) and `bearhug`. In one terminal, a world with the
 robot two metres before a wall:
 
 ```sh
@@ -38,7 +38,7 @@ In a second terminal:
 ```sh
 source /opt/ros/humble/setup.bash
 mkdir -p ws/src
-dyno ros2 wall.dy -o ws/src/wall
+bearhug ros2 wall.dy -o ws/src/wall
 cd ws
 colcon build
 source install/setup.bash
@@ -73,6 +73,6 @@ with Gazebo 11:
   clock agrees with the computer's, `stamped` counts from when the scan was
   taken.
 - A scanner that keeps sending the same reading is not noticed.
-  `dyno test wall.dy --faults` marks those runs.
+  `bearhug test wall.dy --faults` marks those runs.
 - Tried with ROS 2 Humble and Gazebo 11, the one that is called Classic now.
   Not with Jazzy and the newer Gazebo.

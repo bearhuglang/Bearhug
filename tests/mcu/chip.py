@@ -2,7 +2,7 @@
 """Runs the cases of tests/cases on a Cortex-M3 that QEMU plays.
 
 Needs arm-none-eabi-gcc with newlib, and qemu-system-arm. Every case that
-prints or fails is built with `dyno mcu` and chip.c, and has to do on the chip
+prints or fails is built with `bearhug mcu` and chip.c, and has to do on the chip
 what it does on a computer.
 
     python3 tests/mcu/chip.py [part of a name]
@@ -15,7 +15,7 @@ import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[2]
 here = root / "tests" / "mcu"
-dyno = root / "target" / "release" / "dyno"
+bearhug = root / "target" / "release" / "bearhug"
 # The first five are NOT_BARE in tests/cases.rs: a chip has no files, no
 # network and no serial port of a system. Then:
 # `labs` takes a `long`, which has 32 bits there, and three cases want more
@@ -41,9 +41,9 @@ def run(i, name, code, kind, want, tmp):
     word, _, arg = kind.partition(" ")
     src = tmp / f"case{i}.dy"
     src.write_text(code)
-    made = subprocess.run([dyno, "mcu", src, "-o", tmp / f"case{i}"], capture_output=True, text=True)
+    made = subprocess.run([bearhug, "mcu", src, "-o", tmp / f"case{i}"], capture_output=True, text=True)
     if made.returncode:
-        return f"dyno mcu: {made.stderr}"
+        return f"bearhug mcu: {made.stderr}"
     elf = tmp / f"case{i}.elf"
     built = subprocess.run(CC + [f"-DPROGRAM=case{i}_main", tmp / f"case{i}.c", here / "chip.c", here / "chip_hw.c", "-lm", "-o", elf],
                            capture_output=True, text=True)

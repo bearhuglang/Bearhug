@@ -1,8 +1,8 @@
-# A Dyno program as a ROS 2 node
+# A Bearhug program as a ROS 2 node
 
 `base.dy` is a base that drives towards a wall. It may only drive forward while
 the wall is more than half a metre away, and a reading of the range sensor is
-good for 300 ms. `dyno ros2` writes a ROS 2 package around it, and its sensor,
+good for 300 ms. `bearhug ros2` writes a ROS 2 package around it, and its sensor,
 its motor and the function it exports are the topics of the node:
 
 - `range_ahead` (std_msgs/Float64, metres), in: how far away the wall is
@@ -16,19 +16,19 @@ written node does about threads comes from there.
 
 ## Build and run
 
-You need ROS 2 (this is tried with Humble and Jazzy) and `dyno`.
+You need ROS 2 (this is tried with Humble and Jazzy) and `bearhug`.
 
 ```sh
 source /opt/ros/jazzy/setup.bash    # or humble
 mkdir -p ws/src
-dyno ros2 base.dy -o ws/src/base
+bearhug ros2 base.dy -o ws/src/base
 cd ws
 colcon build
 source install/setup.bash
 ros2 run base base_node
 ```
 
-The package is C and C++ and builds without `dyno`, so it can be written on
+The package is C and C++ and builds without `bearhug`, so it can be written on
 one computer and built on the robot. Then, in three more terminals:
 
 ```sh
@@ -40,7 +40,7 @@ ros2 topic pub -1 /go std_msgs/msg/Float64 "{data: 0.3}"
 ## What is in the package
 
 - `src/base.dy.c` and `src/base.h` are the program as C, the same that
-  `dyno lib` builds.
+  `bearhug lib` builds.
 - `src/base_node.cpp` is the node. Read its first lines for the topics. One
   thread makes every call into the program: `go` when a message has come, and
   a look at the rule otherwise, every 10 ms. The thread that spins takes the
@@ -66,7 +66,7 @@ ros2 topic pub -1 /go std_msgs/msg/Float64 "{data: 0.3}"
 ## Tests
 
 ```sh
-dyno test base.dy
+bearhug test base.dy
 python3 test/topics.py ws/install/base/lib/base/base_node
 ```
 

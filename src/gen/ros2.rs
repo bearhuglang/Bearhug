@@ -141,7 +141,7 @@ impl Gen<'_> {
                     let message = format!("{}/{}", x.package, x.message);
                     writeln!(state, "Heard<{kept}> in_{name};").unwrap();
                     if fresh {
-                        writeln!(theirs, "bool {symbol}({kept} *out) {{\n    if (!in_{name}.next(*out)) return false;\n    {w}_dyno_taken(in_{name}.waited);\n    return true;\n}}").unwrap();
+                        writeln!(theirs, "bool {symbol}({kept} *out) {{\n    if (!in_{name}.next(*out)) return false;\n    {w}_bearhug_taken(in_{name}.waited);\n    return true;\n}}").unwrap();
                     } else {
                         writeln!(theirs, "bool {symbol}({kept} *out) {{ return in_{name}.newest(*out); }}").unwrap();
                     }
@@ -175,7 +175,7 @@ impl Gen<'_> {
                 // without `fresh` the program asks every time, and the newest message is the reading
                 let take = if fresh { "next" } else { "newest" };
                 // one with `fresh` is as old as its message has waited for the program
-                let aged = if fresh { format!("\n    {w}_dyno_taken(in_{name}.waited);") } else { String::new() };
+                let aged = if fresh { format!("\n    {w}_bearhug_taken(in_{name}.waited);") } else { String::new() };
                 writeln!(state, "Heard<{kept}> in_{name};").unwrap();
                 if seven(t) {
                     // where the frame is, and its turn as x, y, z, w
@@ -350,11 +350,11 @@ impl Gen<'_> {
                 Ty::Int(i) => {
                     let (lo, hi) = (i.min().max(i64::MIN as i128), i.max().min(i64::MAX as i128));
                     let fits = if i.bits == 64 && i.signed { String::new() } else { format!("v < {lo}LL || v > {hi}LL ? \"`{name}` is a whole number from {lo} to {hi}\" : ") };
-                    ("int64_t", v_int(&v), format!("{fits}{w}_dyno_set_{name}(({})v)", self.cty(&t)))
+                    ("int64_t", v_int(&v), format!("{fits}{w}_bearhug_set_{name}(({})v)", self.cty(&t)))
                 }
-                Ty::Bool => ("bool", start, format!("{w}_dyno_set_{name}(v)")),
-                Ty::Str => ("std::string", if let E::Str(t) = &v.kind { c_text(t) } else { start }, format!("{w}_dyno_set_{name}(v.c_str())")),
-                _ => ("double", start, format!("{w}_dyno_set_{name}(v)")),
+                Ty::Bool => ("bool", start, format!("{w}_bearhug_set_{name}(v)")),
+                Ty::Str => ("std::string", if let E::Str(t) = &v.kind { c_text(t) } else { start }, format!("{w}_bearhug_set_{name}(v.c_str())")),
+                _ => ("double", start, format!("{w}_bearhug_set_{name}(v)")),
             };
             // a parameter of another kind, as `1` for `1.0`, is refused by ROS itself
             writeln!(takes, "    try {{\n        static {kind} v;\n        v = node->declare_parameter<{kind}>(\"{name}\", {start});\n        if (const char *no = {give}) {{\n            RCLCPP_FATAL(node->get_logger(), \"%s\", no);\n            rclcpp::shutdown();\n            return 2;\n        }}\n    }} catch (const std::exception &e) {{\n        RCLCPP_FATAL(node->get_logger(), \"`{name}`: %s\", e.what());\n        rclcpp::shutdown();\n        return 2;\n    }}").unwrap();
@@ -411,10 +411,10 @@ impl Gen<'_> {
     std::thread program([&] {{
         while (rclcpp::ok()) {{
             bool asked = false;
-{calls}            if (!asked) {w}_dyno_look();
+{calls}            if (!asked) {w}_bearhug_look();
             std::this_thread::sleep_for(10ms);
         }}
-        {w}_dyno_stop();
+        {w}_bearhug_stop();
         done = true;
     }});
     rclcpp::spin(node);
@@ -427,7 +427,7 @@ impl Gen<'_> {
             )
         };
         let cpp = format!(
-            "// Written by `dyno ros2 {from}`. Change {from} and run it again.
+            "// Written by `bearhug ros2 {from}`. Change {from} and run it again.
 //
 // A ROS 2 node around the program. These are its topics:
 //
@@ -619,7 +619,7 @@ void at_exit() {{
 
 // The program calls these for its sensors and its motors.
 extern \"C\" {{
-void {w}_dyno_flush(void) {{ say_last_words(); }}
+void {w}_bearhug_flush(void) {{ say_last_words(); }}
 
 {theirs}}}
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # The same as tests/ros2.rs, with ROS 2 itself: starts the nodes that
-# `dyno ros2` wrote for the programs in this folder, and plays what is around
+# `bearhug ros2` wrote for the programs in this folder, and plays what is around
 # them.
 #
 #   python3 tests/ros2/nodes.py ws/install

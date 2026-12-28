@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds every benchmark in C, Rust and Dyno and times them.
+"""Builds every benchmark in C, Rust and Bearhug and times them.
 
 usage: bench/run.py [rounds] [name ...]
 
@@ -11,7 +11,7 @@ import pathlib, subprocess, sys, tempfile, time
 from concurrent.futures import ThreadPoolExecutor
 
 here = pathlib.Path(__file__).resolve().parent
-dyno = here.parent / "target/release/dyno"
+bearhug = here.parent / "target/release/bearhug"
 args = sys.argv[1:]
 rounds = int(args.pop(0)) if args and args[0].isdigit() else 7
 names = args or sorted(p.parent.name for p in here.glob("*/a.dy"))
@@ -24,7 +24,7 @@ def build(job):
     cmd = {
         ".c": ["cc", "-O3", src, "-lm", "-o", exe],
         ".rs": ["rustc", "--edition=2021", "-Copt-level=3", "-Cpanic=abort", "-Awarnings", src, "-o", exe],
-        ".dy": [dyno, "build", "--release", src, "-o", exe],
+        ".dy": [bearhug, "build", "--release", src, "-o", exe],
     }[src.suffix]
     subprocess.run(cmd, check=True)
     return exe
@@ -43,7 +43,7 @@ for r in range(rounds + 1):
         if r:  # the first round only warms things up
             best[job] = min(best.get(job, t), t)
 
-print(f"{'':10} {'C':>8} {'C tuned':>8} {'Rust':>8} {'Dyno':>8}   Dyno/C  Dyno/Rust")
+print(f"{'':10} {'C':>8} {'C tuned':>8} {'Rust':>8} {'Bearhug':>8}   Bearhug/C  Bearhug/Rust")
 for n in names:
     ms = {s.name: best[(m, s)] * 1000 for m, s in jobs if m == n}
     cell = lambda k: f"{ms[k]:6.0f}ms" if k in ms else " " * 8

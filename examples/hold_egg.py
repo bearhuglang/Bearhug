@@ -1,7 +1,7 @@
 # A Python program that holds an egg with gripper.dy:
 #
 #   cd examples
-#   dyno lib gripper.dy gripper_hw.c --python
+#   bearhug lib gripper.dy gripper_hw.c --python
 #   python3 hold_egg.py
 #
 # Whatever asks here, a person, a planner or a trained policy, the rules in
@@ -18,7 +18,7 @@ for step in range(20):
         print("the guard opens")
         # the made-up hardware in gripper_hw.c
         gripper._lib.open_guard()
-    gripper.dyno_look()  # looks at the rules
+    gripper.bearhug_look()  # looks at the rules
 print("still holding:", gripper.holding())
 print("asked again:", gripper.hold(2))
-gripper.dyno_stop()
+gripper.bearhug_stop()

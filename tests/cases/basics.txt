@@ -180,10 +180,10 @@ fn main() {
 1
 === constants
 const SIZE = 4 * 1024
-const NAME = "dyno"
+const NAME = "bearhug"
 fn main() { print("{NAME} {SIZE}") }
 --- out
-dyno 4096
+bearhug 4096
 === small number types
 fn main() {
     let a: u8 = 200

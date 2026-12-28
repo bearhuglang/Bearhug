@@ -30,17 +30,17 @@ static void wait_ms(int ms) {
 static void *calls(void *a) {
     if (inside) {
         printf("asked for 77: %d\n", (int)pump_run(77));
-        dyno_stop();
+        bearhug_stop();
         return a;
     }
     printf("asked for 250: %d\n", (int)pump_run(250));
     called = 1;
     while (!asked && !after) {
         wait_ms(10);
-        dyno_look();
+        bearhug_look();
     }
     printf("asked at the end: %d\n", (int)pump_run(40));
-    dyno_stop();
+    bearhug_stop();
     return a;
 }
 

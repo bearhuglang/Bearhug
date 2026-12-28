@@ -1,4 +1,4 @@
-// Two Dyno libraries in one program: the pump and a fan. Each has its own motor
+// Two Bearhug libraries in one program: the pump and a fan. Each has its own motor
 // and wants its own calls. The first argument says what goes wrong. With
 // `threads` as the second one the fan is called from a thread of its own.
 #include "fan.h"
@@ -35,10 +35,10 @@ static void *fan_thread(void *a) {
     fan_runs = 1;
     while (!done) {
         wait_ms(10);
-        if (strcmp(what, "fan-stuck")) fan_dyno_look();
+        if (strcmp(what, "fan-stuck")) fan_bearhug_look();
     }
     printf("fan at the end: %d\n", (int)fan_spin(3));
-    fan_dyno_stop();
+    fan_bearhug_stop();
     return a;
 }
 #endif
@@ -68,18 +68,18 @@ int main(int argc, char **argv) {
     // three seconds for the stuck ones, a tenth of one otherwise
     for (int i = 0; i < 300; i++) {
         wait_ms(10);
-        if (strcmp(what, "pump-stuck")) pump_dyno_look();
-        if (!threads && strcmp(what, "fan-stuck")) fan_dyno_look();
+        if (strcmp(what, "pump-stuck")) pump_bearhug_look();
+        if (!threads && strcmp(what, "fan-stuck")) fan_bearhug_look();
         if (i == 10 && !strstr(what, "stuck")) break;
     }
-    pump_dyno_stop();
+    pump_bearhug_stop();
     done = 1;
 #ifndef _WIN32
     if (threads) pthread_join(t, NULL);
 #endif
     if (!threads) {
         printf("fan at the end: %d\n", (int)fan_spin(3));
-        fan_dyno_stop();
+        fan_bearhug_stop();
     }
     return 0;
 }

@@ -5,8 +5,8 @@
 // It never ran on a real servo. README.md has how to run it against a
 // stand-in for two of them.
 //
-//   dyno test arm2.dy
-//   dyno run arm2.dy hw.c ../../drivers/sts.c
+//   bearhug test arm2.dy
+//   bearhug run arm2.dy hw.c ../../drivers/sts.c
 
 type Speed = -0.5rad/s..=0.5rad/s
 

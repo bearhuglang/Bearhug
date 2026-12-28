@@ -1,4 +1,4 @@
-//! `dyno lsp` answers an editor over stdin and stdout, in the Language Server
+//! `bearhug lsp` answers an editor over stdin and stdout, in the Language Server
 //! Protocol: what is wrong in a file as it is typed, what type the thing under
 //! the cursor has, and where a name is declared.
 use crate::ast::Program;
@@ -359,7 +359,7 @@ enum Kind {
 struct Found {
     src: Sources,
     errors: Vec<Diag>,
-    /// the file could not be read, or dyno itself broke on it
+    /// the file could not be read, or bearhug itself broke on it
     failed: Option<String>,
     seen: Seen,
     /// what is declared at the top of the files: its name, where the name is, what it is
@@ -630,7 +630,7 @@ impl Found {
             }
             Kind::Line => first.trim().to_string(),
         };
-        let mut s = format!("```dyno\n{code}\n```");
+        let mut s = format!("```bearhug\n{code}\n```");
         if let (Kind::Line, Some(t)) = (kind, self.consts.get(name)) {
             s += &format!("\n\n`{t}`");
         }
@@ -645,7 +645,7 @@ impl Found {
         self.tops.iter().filter(|t| t.1.file == at.file && t.1.lo <= at.lo).max_by_key(|t| t.1.lo).map(|t| t.0.as_str())
     }
 
-    /// What the name at this place is, if dyno knows it.
+    /// What the name at this place is, if bearhug knows it.
     fn is(&self, span: Span, word: &str) -> Option<Is<'_>> {
         let text = self.text(span.file);
         let (lo, hi) = (span.lo as usize, span.hi as usize);
@@ -715,7 +715,7 @@ impl Found {
     /// What to say about the place, and the piece of text it is about.
     fn hover(&self, file: u32, at: usize) -> Option<(String, Span)> {
         let text = self.text(file);
-        let code = |lines: Vec<String>| format!("```dyno\n{}\n```", lines.join("\n"));
+        let code = |lines: Vec<String>| format!("```bearhug\n{}\n```", lines.join("\n"));
         let Some((span, word)) = self.name_at(file, at) else {
             // on a sign, the expression it makes
             let sign = !quiet(text, at) && text.as_bytes().get(at).is_some_and(|b| b"+-*/%<>=!&|^".contains(b));
@@ -803,7 +803,7 @@ fn mistake(src: &Sources, d: &Diag) -> (usize, usize, String) {
     for n in &d.notes {
         message += &format!("\n{n}");
     }
-    let mut m = vec![("range".to_string(), range(text, lo, hi)), ("severity".to_string(), J::Num(1.0)), ("source".to_string(), self::text("dyno")), ("message".to_string(), self::text(&message))];
+    let mut m = vec![("range".to_string(), range(text, lo, hi)), ("severity".to_string(), J::Num(1.0)), ("source".to_string(), self::text("bearhug")), ("message".to_string(), self::text(&message))];
     if !d.code.is_empty() {
         m.push(("code".to_string(), self::text(d.code)));
     }
@@ -821,7 +821,7 @@ impl Server {
     /// Looks at an open file again. Gives the files that it said something
     /// about before or says something about now.
     fn check(&mut self, root: &Path) -> Vec<(PathBuf, PathBuf)> {
-        // on a thread of its own: if dyno breaks on a file the editor should
+        // on a thread of its own: if bearhug breaks on a file the editor should
         // still get answers. The compiler goes one call deeper for each level
         // of nesting, and text that is nothing but nesting should not end the
         // server, so the thread gets all the room it can have. Only what is
@@ -831,7 +831,7 @@ impl Server {
             let work = [1024, 64, 8].iter().find_map(|mb| std::thread::Builder::new().stack_size(mb << 20).spawn_scoped(s, || look(root, open)).ok());
             work.and_then(|w| w.join().ok())
         });
-        let found = found.unwrap_or_else(|| Found { failed: Some("dyno broke on this file. That is a bug in dyno".into()), ..Found::default() });
+        let found = found.unwrap_or_else(|| Found { failed: Some("bearhug broke on this file. That is a bug in bearhug".into()), ..Found::default() });
         let mut now: HashMap<PathBuf, Mistakes> = HashMap::new();
         now.insert(key(root), (root.to_path_buf(), vec![]));
         for d in &found.errors {
@@ -840,7 +840,7 @@ impl Server {
         }
         if let Some(m) = &found.failed {
             let mut s = String::new();
-            map([("range", range("", 0, 0)), ("severity", J::Num(1.0)), ("source", text("dyno")), ("message", text(m))]).write(&mut s);
+            map([("range", range("", 0, 0)), ("severity", J::Num(1.0)), ("source", text("bearhug")), ("message", text(m))]).write(&mut s);
             now.get_mut(&key(root)).unwrap().1.push((0, 0, s));
         }
         let k = key(root);
@@ -922,7 +922,7 @@ impl Server {
                         ("definitionProvider", J::Bool(true)),
                     ]),
                 ),
-                ("serverInfo", map([("name", text("dyno")), ("version", text(env!("CARGO_PKG_VERSION")))])),
+                ("serverInfo", map([("name", text("bearhug")), ("version", text(env!("CARGO_PKG_VERSION")))])),
             ])),
             "shutdown" => {
                 self.shut = true;
@@ -947,7 +947,7 @@ impl Server {
                     None => J::Null,
                 })
             }
-            _ => Err((-32601, format!("dyno lsp doesn't answer `{method}`"))),
+            _ => Err((-32601, format!("bearhug lsp doesn't answer `{method}`"))),
         }
     }
 

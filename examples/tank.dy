@@ -1,7 +1,7 @@
 // Fills a tank. The pump only runs with the lid closed and water at the inlet.
 //
-//   dyno test examples/tank.dy
-//   dyno run examples/tank.dy examples/tank.c
+//   bearhug test examples/tank.dy
+//   bearhug run examples/tank.dy examples/tank.c
 
 type Power = 0..=100
 

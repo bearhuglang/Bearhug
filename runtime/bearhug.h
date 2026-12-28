@@ -1,4 +1,4 @@
-// Runtime for programs written in Dyno. It is included in every program.
+// Runtime for programs written in Bearhug. It is included in every program.
 #ifdef DY_BARE
 // A microcontroller. There is no operating system, so the firmware around the
 // program has the clock and the serial port, and there is one thread.
@@ -114,10 +114,10 @@ DY_LOCAL jmp_buf *dy_catch; // set while this thread works on a parallel loop
 DY_LOCAL int64_t dy_live;   // blocks that are allocated right now
 
 #ifdef DY_BARE
-extern void dyno_write(const char *text, int n);
-extern void dyno_halt(void);
+extern void bearhug_write(const char *text, int n);
+extern void bearhug_halt(void);
 static void dy_put(const char *p, int64_t n) {
-    for (; n > 0; p += 4096, n -= 4096) dyno_write(p, n > 4096 ? 4096 : (int)n);
+    for (; n > 0; p += 4096, n -= 4096) bearhug_write(p, n > 4096 ? 4096 : (int)n);
 }
 static void dy_say(const char *s) { dy_put(s, (int64_t)strlen(s)); }
 #endif
@@ -143,10 +143,10 @@ static _Atomic bool dy_failed;
 // `--record` writes down everything that reaches the program from outside, in
 // the order it came: every look at the clock, every reading, every answer of a C
 // function, and when the rules of the motors were looked at. What the motors got
-// is there too. `dyno replay` gives the program all of it again, without the
+// is there too. `bearhug replay` gives the program all of it again, without the
 // robot, and the run is the same one.
 // The C function of a sensor can say that its reading is older than the call
-// that fetched it: `dyno_taken(0.2)` inside it is a reading from 200 ms ago.
+// that fetched it: `bearhug_taken(0.2)` inside it is a reading from 200 ms ago.
 // `fresh` counts from then. In a library the name has the library's in front.
 static double dy_taken_ago;
 #ifdef DY_TAKEN
@@ -154,8 +154,8 @@ static double dy_taken_ago;
 void DY_API(taken)(double ago);
 void DY_API(taken)(double ago) { dy_taken_ago = ago > 0 ? ago : 0; }
 #else
-void dyno_taken(double ago);
-void dyno_taken(double ago) { dy_taken_ago = ago > 0 ? ago : 0; }
+void bearhug_taken(double ago);
+void bearhug_taken(double ago) { dy_taken_ago = ago > 0 ? ago : 0; }
 #endif
 #endif
 
@@ -274,7 +274,7 @@ static void dy_rec_exit(void) {
     dy_rec_save();
 }
 static void dy_tape_begin(void) {
-    const char *to = getenv("DYNO_RECORD");
+    const char *to = getenv("BEARHUG_RECORD");
     char name[64];
     if (!to || !*to) {
         time_t now = time(NULL);
@@ -570,10 +570,10 @@ static void dy_tape_exit(void) {
     dy_tape_apart('E', "");
 }
 static void dy_tape_begin(void) {
-    const char *from = getenv("DYNO_REPLAY");
+    const char *from = getenv("BEARHUG_REPLAY");
     dy_tape = from ? fopen(from, "rb") : NULL;
     if (!dy_tape) {
-        fprintf(stderr, "can't read the recording. `dyno replay program.dy run.rec` plays one\n");
+        fprintf(stderr, "can't read the recording. `bearhug replay program.dy run.rec` plays one\n");
         exit(2);
     }
     dy_tape_mine = true;
@@ -658,7 +658,7 @@ static void dy_check(void) {
 static void dy_at_exit(void) { dy_shut_down(true); } // C code called `exit`
 
 #ifdef DY_HOST_CLOCK
-extern double dyno_now(void);
+extern double bearhug_now(void);
 static double dy_host_now(void);
 static double dy_next_look;
 static void dy_look(void) {
@@ -668,7 +668,7 @@ static void dy_look(void) {
     if (dy_motors_on()) dy_check();
 }
 #ifdef DY_BARE
-// The firmware calls `dyno_tick` from a timer interrupt. That does the work of
+// The firmware calls `bearhug_tick` from a timer interrupt. That does the work of
 // the watcher thread: it says when it is time to look at the rules, and turns
 // the motors off when the program doesn't come round to it. Without the calls
 // the program asks the clock at every look, and nothing notices that it is stuck.
@@ -744,7 +744,7 @@ static void *dy_stand_in(void *arg) {
     sigemptyset(&none);
     // One that waits for the whole program arrives here. Every signal is let
     // in, and not that one alone: a handler of the program's own runs on this
-    // thread after Dyno's, and what it raises has to arrive too.
+    // thread after Bearhug's, and what it raises has to arrive too.
     pthread_sigmask(SIG_SETMASK, &none, NULL);
     if (dy_acted == n) pthread_kill(pthread_self(), s);
     return NULL;
@@ -877,7 +877,7 @@ static void dy_begin(void) {
 static void dy_begin(void) { atexit(dy_at_exit); }
 #elif defined(DY_BARE)
 static void dy_begin(void) {}
-void dyno_tick(void) {
+void bearhug_tick(void) {
     static double since = -1;
     dy_ticks = true;
     if (dy_finished || !(dy_ended || dy_motors_on()) || !dy_due) {
@@ -886,22 +886,22 @@ void dyno_tick(void) {
         return;
     }
     // the look that the last tick asked for is still open
-    double t = dyno_now();
+    double t = bearhug_now();
     if (since < 0 || t < since) since = t;
     if (t - since <= 0.08) return;
     dy_shut_down(true);
     dy_say(dy_stuck_text);
-    dyno_halt();
+    bearhug_halt();
     for (;;) {}
 }
 #else
 #include <errno.h>
-static struct sigaction dy_before[65]; // what was done with each signal before Dyno took it
-static bool dy_mine[65];               // the signals that Dyno has taken
+static struct sigaction dy_before[65]; // what was done with each signal before Bearhug took it
+static bool dy_mine[65];               // the signals that Bearhug has taken
 static bool dy_begun;
 static volatile sig_atomic_t dy_reached;
 
-// A second Dyno library in the program takes the same signals. Each knows the
+// A second Bearhug library in the program takes the same signals. Each knows the
 // handlers of the others by what they keep away while they run: two signals
 // that nothing waits for.
 static void dy_handler(struct sigaction *a, void (*f)(int), int flags) {
@@ -912,7 +912,7 @@ static void dy_handler(struct sigaction *a, void (*f)(int), int flags) {
     sigaddset(&a->sa_mask, SIGURG);
     sigaddset(&a->sa_mask, SIGWINCH);
 }
-static bool dy_of_dyno(const struct sigaction *a) {
+static bool dy_of_bearhug(const struct sigaction *a) {
     if (a->sa_handler == SIG_DFL || a->sa_handler == SIG_IGN) return false;
     if ((a->sa_flags & (SA_ONSTACK | SA_NODEFER | SA_SIGINFO)) != (SA_ONSTACK | SA_NODEFER)) return false;
     return sigismember(&a->sa_mask, SIGURG) == 1 && sigismember(&a->sa_mask, SIGWINCH) == 1 && sigismember(&a->sa_mask, SIGINT) == 0
@@ -930,7 +930,7 @@ static bool dy_fault(int s) {
     return s == SIGSEGV || s == SIGBUS || s == SIGILL || s == SIGFPE || s == SIGABRT || s == SIGTRAP || s == SIGSYS;
 }
 
-// The motors are off, and the signal goes on to what was there before Dyno.
+// The motors are off, and the signal goes on to what was there before Bearhug.
 // A second time it ends the program.
 static void dy_pass_on(int s) {
     struct sigaction next = dy_before[s];
@@ -946,10 +946,10 @@ static void dy_pass_on(int s) {
 
 static void dy_killed(int s) {
     if (s < 0) {
-        // another Dyno library asks whether a signal that it gets comes on to this one
+        // another Bearhug library asks whether a signal that it gets comes on to this one
         int of = -s % 256;
         dy_reached = 1;
-        if (-s / 256 < 16 && of < 65 && dy_of_dyno(&dy_before[of])) dy_before[of].sa_handler(s - 256);
+        if (-s / 256 < 16 && of < 65 && dy_of_bearhug(&dy_before[of])) dy_before[of].sa_handler(s - 256);
         return;
     }
 #ifndef DY_HOST_CLOCK
@@ -998,7 +998,7 @@ static void dy_killed(int s) {
 #endif
     if (s == SIGXCPU) {
 #ifdef DY_LIB
-        // A second Dyno library in this process took the signal over from the
+        // A second Bearhug library in this process took the signal over from the
         // first. The motors of that one are still on, so it goes on to it.
         if (dy_before[s].sa_handler != SIG_DFL && dy_before[s].sa_handler != SIG_IGN) dy_pass_on(s);
 #endif
@@ -1043,13 +1043,13 @@ static void dy_paused(int s) {
     errno = err;
 }
 
-// Dyno takes a signal that would end or stop the program with the motors on.
+// Bearhug takes a signal that would end or stop the program with the motors on.
 // The first ones it takes always. The others only as long as nothing else was
 // done with them, as they have more uses than ending a program.
 static void dy_take(int s, void (*f)(int), bool always) {
     struct sigaction was, a;
     if (s <= 0 || s >= 65 || sigaction(s, NULL, &was) != 0) return;
-    if (!always && was.sa_handler != SIG_DFL && !dy_of_dyno(&was)) return;
+    if (!always && was.sa_handler != SIG_DFL && !dy_of_bearhug(&was)) return;
 #ifdef DY_LIB
     if (was.sa_handler == SIG_IGN) return;
 #else
@@ -1065,8 +1065,8 @@ static void dy_take(int s, void (*f)(int), bool always) {
 }
 
 #if !defined(DY_HOST_CLOCK) && !defined(DY_REPLAY)
-// C code may put a handler of its own where Dyno's was, and then Ctrl+C would
-// leave the motors on. Dyno's goes back, and the other one runs after it.
+// C code may put a handler of its own where Bearhug's was, and then Ctrl+C would
+// leave the motors on. Bearhug's goes back, and the other one runs after it.
 static void dy_keep(void) {
     static const int asked[] = {SIGINT, SIGTERM, SIGHUP, SIGQUIT, SIGTSTP};
     if (!dy_begun) return;
@@ -1090,8 +1090,8 @@ static void dy_keep(void) {
         int s = asked[i];
         struct sigaction now, a;
         if (sigaction(s, NULL, &now) != 0 || now.sa_handler == dy_killed || now.sa_handler == SIG_IGN) continue;
-        if (dy_of_dyno(&now)) {
-            // a second Dyno library took it later, and the signal comes here through it
+        if (dy_of_bearhug(&now)) {
+            // a second Bearhug library took it later, and the signal comes here through it
             dy_reached = 0;
             now.sa_handler(-s);
             if (dy_reached) continue;
@@ -1140,14 +1140,14 @@ static void dy_begin(void) {
 static void dy_begin(void) {}
 static void dy_shut_down(bool crash) { (void)crash; }
 #ifdef DY_BARE
-void dyno_tick(void) {}
+void bearhug_tick(void) {}
 #endif
 #endif
 
 #ifdef DY_BARE
 static DY_COLD void dy_stop(void) {
     dy_shut_down(true);
-    dyno_halt();
+    bearhug_halt();
     for (;;) {}
 }
 
@@ -1229,7 +1229,7 @@ static DY_COLD void dy_panic_str(const char *loc, dy_str s) {
 // at how deep the program is.
 static char *dy_stack_end;
 static char *dy_deep_at;
-void dyno_stack(void *lowest) {
+void bearhug_stack(void *lowest) {
     dy_stack_end = lowest;
     dy_deep_at = (char *)UINTPTR_MAX; // ask again
 }
@@ -2014,8 +2014,8 @@ static void dy_show_quoted(dy_str *b, dy_str s) {
 // Tests run on a clock that only moves when the program looks at it or sleeps,
 // so a test that waits an hour is over at once.
 #ifdef DY_HOST_CLOCK
-extern double dyno_now(void);
-extern void dyno_sleep(double seconds);
+extern double bearhug_now(void);
+extern void bearhug_sleep(double seconds);
 
 // The clock of the firmware has to count on. After a jump back every wait
 // would be as long as the jump, so the program stops there. A step of less
@@ -2023,18 +2023,18 @@ extern void dyno_sleep(double seconds);
 static double dy_host_now(void) {
     static double last;
     static bool any;
-    double t = dyno_now();
+    double t = bearhug_now();
     DY_IF_NOT(isfinite(t)) {
 #ifdef DY_MOTORS
         // Turning motors off can ask for the time again for their history.
         if (dy_ended) return last;
 #endif
-        dy_panic("dyno_now", "the clock gave no finite time");
+        dy_panic("bearhug_now", "the clock gave no finite time");
     }
     if (any && t < last) {
         DY_IF_NOT(last - t <= 0.001) {
             last = t;
-            dy_panic("dyno_now", "the clock went back, and it has to count on");
+            dy_panic("bearhug_now", "the clock went back, and it has to count on");
         }
         t = last;
     }
@@ -2085,7 +2085,7 @@ static void dy_wait(double d) {
     fflush(stdout);
 #endif
 #ifdef DY_HOST_CLOCK
-    dyno_sleep(d);
+    bearhug_sleep(d);
 #else
     dy_nap(d);
 #endif
@@ -3757,7 +3757,7 @@ static void *dy_worker(void *arg) {
 }
 
 static void dy_start_workers(void) {
-    const char *e = getenv("DYNO_THREADS");
+    const char *e = getenv("BEARHUG_THREADS");
 #ifdef _WIN32
     long n = pthread_num_processors_np();
 #elif defined(__linux__)
@@ -3950,7 +3950,7 @@ static int dy_run_tests(const dy_test *t, int n) {
 static int dy_finish(void) {
     dy_shut_down(false);
     fflush(stdout);
-    if (getenv("DYNO_LEAKS") && dy_live != 0) {
+    if (getenv("BEARHUG_LEAKS") && dy_live != 0) {
         fprintf(stderr, "%lld blocks of memory were not freed\n", (long long)dy_live);
         return 99;
     }
@@ -3960,7 +3960,7 @@ static int dy_finish(void) {
 
 // ---- a library ----
 
-// `dyno lib` builds the program without a `main`. The first call from C starts
+// `bearhug lib` builds the program without a `main`. The first call from C starts
 // what `main` starts, and the thread it comes from is the only one that may call.
 #ifdef DY_LIB
 #if defined(_WIN32)
@@ -3994,16 +3994,16 @@ static void dy_enter(const char *name) {
 }
 
 // In a library these three have its name in front, so that two libraries can
-// be in one program: `gripper_dyno_look`. Its header gives the short names.
+// be in one program: `gripper_bearhug_look`. Its header gives the short names.
 #ifndef DY_API
-#define DY_API(name) dyno_##name
+#define DY_API(name) bearhug_##name
 #endif
 
-void DY_API(look)(void) { dy_enter("dyno_look"); }
+void DY_API(look)(void) { dy_enter("bearhug_look"); }
 
 void DY_API(stop)(void) {
     if (!dy_started) return;
-    dy_enter("dyno_stop");
+    dy_enter("bearhug_stop");
     dy_shut_down(false);
 #ifndef DY_BARE
     fflush(stdout);

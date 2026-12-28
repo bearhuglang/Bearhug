@@ -1,4 +1,4 @@
-// Calls a driver as a Dyno program does, every millisecond, and prints what it
+// Calls a driver as a Bearhug program does, every millisecond, and prints what it
 // gets with the time on the clock.
 //
 //   probe look 0.5        asks where the joint is for half a second

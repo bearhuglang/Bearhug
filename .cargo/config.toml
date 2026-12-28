@@ -1,4 +1,4 @@
-# For dyno.wasm, the `dyno` that runs in a browser:
+# For bearhug.wasm, the `bearhug` that runs in a browser:
 # `cargo build --release --target wasm32-wasip1`. Nothing here is for any
 # other build.
 [target.wasm32-wasip1]

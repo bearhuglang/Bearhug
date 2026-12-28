@@ -1,4 +1,4 @@
-//! Tries the node that `dyno ros2` writes where there is no ROS. In tests/ros2
+//! Tries the node that `bearhug ros2` writes where there is no ROS. In tests/ros2
 //! is a stand-in for rclcpp in which a topic is a line of text: what the test
 //! writes to the node comes in on a topic, and what the node publishes is
 //! printed. The real thing runs in the `ros2` job on GitHub.
@@ -18,9 +18,9 @@ fn run(what: &str, c: &mut Command) {
 
 /// Writes the package and builds its node against the stand-in.
 fn build(name: &str, files: &[&str]) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-ros2-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-ros2-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    run("write the package", Command::new(env!("CARGO_BIN_EXE_dyno")).arg("ros2").args(files).arg("-o").arg(dir.join(name)));
+    run("write the package", Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("ros2").args(files).arg("-o").arg(dir.join(name)));
     let src = dir.join(name).join("src");
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let mut objects = vec![];
@@ -518,7 +518,7 @@ fn failures() {
 /// What can't be a topic is said before anything is written.
 #[test]
 fn refused() {
-    let dir = std::env::temp_dir().join(format!("dyno-ros2-{}-refused", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-ros2-{}-refused", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let cases = [
         ("sensor fn range() -> m\nexport fn far() -> bool { range() > 1m }", "a topic can be quiet. Write `-> m?`"),
@@ -534,12 +534,12 @@ fn refused() {
     for (program, want) in cases {
         let file = dir.join("it.dy");
         std::fs::write(&file, program).unwrap();
-        let out = Command::new(env!("CARGO_BIN_EXE_dyno")).arg("ros2").arg(&file).arg("-o").arg(dir.join("it")).output().unwrap();
+        let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("ros2").arg(&file).arg("-o").arg(dir.join("it")).output().unwrap();
         let said = String::from_utf8_lossy(&out.stderr);
         assert!(!out.status.success() && said.contains(want), "{program}\nsaid: {said}");
         assert!(!dir.join("it").exists(), "{program}\nwrote a package all the same");
     }
-    let out = Command::new(env!("CARGO_BIN_EXE_dyno")).args(["ros2", "examples/ros2/base.dy", "-o"]).arg(dir.join("Base")).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(["ros2", "examples/ros2/base.dy", "-o"]).arg(dir.join("Base")).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stderr).contains("can't be the name of a ROS 2 package"));
     let _ = std::fs::remove_dir_all(&dir);
 }

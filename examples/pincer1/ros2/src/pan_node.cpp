@@ -1,10 +1,10 @@
 // A ROS 2 node that turns the pan joint of Pincer1's arm with the library that
-// `dyno lib pan.dy` makes. It talks to the robot's own controller: small moves
+// `bearhug lib pan.dy` makes. It talks to the robot's own controller: small moves
 // go out on /servo_controller, and where the servo really is comes from the
 // service of the board that drives it.
 //
-//   ros2 run dyno_pincer1 pan_node              a quarter radian to each side and back
-//   ros2 run dyno_pincer1 pan_node 0.6 0        goals in radians, 0 is straight ahead
+//   ros2 run bearhug_pincer1 pan_node              a quarter radian to each side and back
+//   ros2 run bearhug_pincer1 pan_node 0.6 0        goals in radians, 0 is straight ahead
 //
 // The library runs on a thread of its own, and everything that goes through
 // ROS on the thread that spins. On this robot a call into ROS was seen to take
@@ -42,8 +42,8 @@ static const int SERVO = 19;           // the pan joint
 static const double ZERO = 500.0;      // counts where the arm looks straight ahead
 static const double PER_RAD = 238.732; // counts in a radian: a thousand over 240 degrees
 static const double BEAT = 0.1;        // seconds from one small move to the next
-static const double FAR = 130.0;       // counts the joint may ever get from where it started, whatever Dyno says
-static const double STEP = 30.0;       // counts it may be sent in one beat, whatever Dyno says
+static const double FAR = 130.0;       // counts the joint may ever get from where it started, whatever Bearhug says
+static const double STEP = 30.0;       // counts it may be sent in one beat, whatever Bearhug says
 static const double HELD = 30.0;       // counts: stopped this far from where it was sent, something holds it
 
 // What the two threads share.
@@ -82,7 +82,7 @@ void pan_speed(double v) { speed = v; }
 
 int main(int argc, char **argv) {
     auto mine = rclcpp::init_and_remove_ros_arguments(argc, argv);
-    auto node = std::make_shared<rclcpp::Node>("dyno_pan");
+    auto node = std::make_shared<rclcpp::Node>("bearhug_pan");
     auto say = node->get_logger();
     bool look_only = std::getenv("PAN_LOOK_ONLY") != nullptr;
     const char *hang = std::getenv("PAN_HANG") ? std::getenv("PAN_HANG") : "";
@@ -245,7 +245,7 @@ int main(int argc, char **argv) {
                 next++;
                 // a rest between two goals. The library still wants its calls.
                 for (double until = now() + 0.5; now() < until && !leave;) {
-                    dyno_look();
+                    bearhug_look();
                     std::this_thread::sleep_for(20ms);
                 }
                 since = looked = now();
@@ -255,7 +255,7 @@ int main(int argc, char **argv) {
             std::this_thread::sleep_until(next_turn);
         }
         interrupted = next < goals.size() && code == 0;
-        dyno_stop();
+        bearhug_stop();
         rclcpp::shutdown();
         // if the other thread hangs, the process still has to end
         for (double until = now() + 2; now() < until && !spun_out;) std::this_thread::sleep_for(20ms);

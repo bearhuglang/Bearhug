@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18)
-project(dyno_pincer1)
+project(bearhug_pincer1)
 
 if(NOT CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 17)
@@ -11,15 +11,15 @@ find_package(servo_controller_msgs REQUIRED)
 find_package(ros_robot_controller_msgs REQUIRED)
 find_package(Threads REQUIRED)
 
-# If dyno is not on the PATH: colcon build --cmake-args -DDYNO=/path/to/dyno
-find_program(DYNO dyno REQUIRED)
+# If bearhug is not on the PATH: colcon build --cmake-args -DBEARHUG=/path/to/bearhug
+find_program(BEARHUG bearhug REQUIRED)
 
 # pan.dy becomes pan.h and libpan.a in the build folder
 set(PAN_H ${CMAKE_CURRENT_BINARY_DIR}/pan.h)
 set(PAN_A ${CMAKE_CURRENT_BINARY_DIR}/libpan.a)
 add_custom_command(
   OUTPUT ${PAN_H} ${PAN_A}
-  COMMAND ${DYNO} lib ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy -o ${CMAKE_CURRENT_BINARY_DIR}/pan
+  COMMAND ${BEARHUG} lib ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy -o ${CMAKE_CURRENT_BINARY_DIR}/pan
   DEPENDS pan.dy
   VERBATIM)
 
@@ -32,7 +32,7 @@ install(TARGETS pan_node DESTINATION lib/${PROJECT_NAME})
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME rules COMMAND ${DYNO} test ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy)
+  add_test(NAME rules COMMAND ${BEARHUG} test ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy)
 endif()
 
 ament_package()

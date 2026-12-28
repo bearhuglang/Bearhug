@@ -1,7 +1,7 @@
 // The C side of pincer1.dy: the pan joint of Pincer1's arm, reached through the
 // rosbridge websocket that runs on the robot.
 //
-// The servo takes a position and a time to get there. Dyno sends a speed, and a
+// The servo takes a position and a time to get there. Bearhug sends a speed, and a
 // thread here turns the speed into the next position ten times a second, so
 // stopping means that the servo stays where it is. Where the servo really is
 // gets asked of the board that drives it, on the same thread, and the sensor
@@ -19,12 +19,12 @@
 #define ZERO 500.0          // counts where the arm looks straight ahead
 #define PER_RAD 238.732     // counts in a radian: a thousand over 240 degrees
 #define BEAT 0.1            // seconds from one small move to the next
-#define FAR 130.0           // counts the joint may ever get from where it started, whatever Dyno says
-#define STEP 30.0           // counts it may be sent in one beat, whatever Dyno says
+#define FAR 130.0           // counts the joint may ever get from where it started, whatever Bearhug says
+#define STEP 30.0           // counts it may be sent in one beat, whatever Bearhug says
 #define HELD 30.0           // counts: stopped this far from where it was sent, something holds it, and it is told to stay
 
 static pthread_mutex_t stepping = PTHREAD_MUTEX_INITIALIZER;
-static _Atomic double speed;                 // rad/s, what Dyno sent last
+static _Atomic double speed;                 // rad/s, what Bearhug sent last
 static _Atomic double real_at, behind_by;    // counts
 static _Atomic double read_at;               // when the board last said where the servo is
 static _Atomic int reading, lag;             // counts up with every answer of the board
@@ -64,14 +64,14 @@ static void *listen_to_it(void *arg) {
             return arg;
         }
         double at;
-        if (strstr(text, "service_response") && strstr(text, "\"dyno") && place_in(text, &at)) {
+        if (strstr(text, "service_response") && strstr(text, "\"bearhug") && place_in(text, &at)) {
             real_at = at;
             read_at = now();
             reading++;
             // How far behind it is: against where it had been sent when the
             // question went out. Against where it is sent now, an answer that
             // took long makes a servo that moves look held.
-            if (!strstr(text, "\"dyno0\"")) {
+            if (!strstr(text, "\"bearhug0\"")) {
                 behind_by = fabs(asked_sent - at);
                 lag++;
             }
@@ -134,7 +134,7 @@ static void *beat(void *arg) {
             asked = t;
             asked_at = now();
             asked_sent = sent_to;
-            snprintf(text, sizeof text, "{\"op\":\"call_service\",\"service\":\"/ros_robot_controller/bus_servo/get_state\",\"args\":{\"cmd\":[{\"id\":%d,\"get_position\":1}]},\"id\":\"dyno%d\"}", SERVO, ++calls);
+            snprintf(text, sizeof text, "{\"op\":\"call_service\",\"service\":\"/ros_robot_controller/bus_servo/get_state\",\"args\":{\"cmd\":[{\"id\":%d,\"get_position\":1}]},\"id\":\"bearhug%d\"}", SERVO, ++calls);
             if (!say(text)) lost = true;
         }
     }
@@ -157,7 +157,7 @@ static void start(void) {
     // nothing moves before it is known where the servo is
     for (int tries = 0; tries < 3 && !reading; tries++) {
         char text[300];
-        snprintf(text, sizeof text, "{\"op\":\"call_service\",\"service\":\"/ros_robot_controller/bus_servo/get_state\",\"args\":{\"cmd\":[{\"id\":%d,\"get_position\":1}]},\"id\":\"dyno0\"}", SERVO);
+        snprintf(text, sizeof text, "{\"op\":\"call_service\",\"service\":\"/ros_robot_controller/bus_servo/get_state\",\"args\":{\"cmd\":[{\"id\":%d,\"get_position\":1}]},\"id\":\"bearhug0\"}", SERVO);
         asked_at = now();
         say(text);
         for (double end = now() + 2; !reading && !lost && now() < end;) usleep(10000);

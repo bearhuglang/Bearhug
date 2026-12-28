@@ -1,4 +1,4 @@
-// The pump and the fan of tests/lib, two Dyno libraries in one program, called
+// The pump and the fan of tests/lib, two Bearhug libraries in one program, called
 // from a thread that keeps signals away. The first argument says what happens:
 //   pump-stuck, fan-stuck   that library gets no more calls
 //   own                     the program has its own handler for Ctrl+C
@@ -51,8 +51,8 @@ static void *work(void *arg) {
     called = 1;
     for (int i = 0;; i += ready) {
         wait_ms(10);
-        if (strcmp(what, "pump-stuck") || i < 10) pump_dyno_look();
-        if (strcmp(what, "fan-stuck") || i < 10) fan_dyno_look();
+        if (strcmp(what, "pump-stuck") || i < 10) pump_bearhug_look();
+        if (strcmp(what, "fan-stuck") || i < 10) fan_bearhug_look();
     }
     return arg;
 }

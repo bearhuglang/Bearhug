@@ -5,8 +5,8 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
 fn here() -> PathBuf {
@@ -57,7 +57,7 @@ fn py(python: &str, script: &Path) -> Command {
 
 /// Builds a program of tests/sim for a simulator, under this name.
 fn build(dir: &Path, file: &str, name: &str, more: &[&str]) {
-    let (s, _, e) = run(dyno().current_dir(here()).arg("sim").arg(file).args(more).arg("-o").arg(dir.join(name)));
+    let (s, _, e) = run(bearhug().current_dir(here()).arg("sim").arg(file).args(more).arg("-o").arg(dir.join(name)));
     assert!(s == 0, "{file} doesn't build for a simulator\n{e}");
 }
 
@@ -70,7 +70,7 @@ fn same(got: &str, want: &str) -> bool {
 #[test]
 fn from_python() {
     let Some(python) = python() else { return };
-    let dir = std::env::temp_dir().join(format!("dyno-sim-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     build(&dir, "crane.dy", "crane", &[]);
     build(&dir, "crane.dy", "other", &["--release"]);
@@ -97,7 +97,7 @@ fn from_python() {
         ("raise", "raised: the simulator lost the rope\nthe winch at 0.5 s: 0.0\nafter it: the program is over: a function that it called raised ValueError('the simulator lost the rope')".to_string()),
         ("interrupt", "interrupted\nthe winch at 0.5 s: 0.0".to_string()),
         ("none", "none: the sensor `door_closed` always has a reading, and its function gave None\nthe winch: 0.0".to_string()),
-        ("back", "length: 0.2\npanic: dyno_now: the clock went back, and it has to count on".to_string()),
+        ("back", "length: 0.2\npanic: bearhug_now: the clock went back, and it has to count on".to_string()),
         ("inside", "inside: the program is at work, and a function that it called can't call it".to_string()),
         ("two", "two numbers: a reading of `seen` is 3 numbers, and its function gave 2".to_string()),
         ("text", "no number: TypeError".to_string()),
@@ -132,14 +132,14 @@ fn from_python() {
 #[test]
 fn with_c_code() {
     let Some(python) = python() else { return };
-    let dir = std::env::temp_dir().join(format!("dyno-sim-odd-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-odd-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     build(&dir, "odd.dy", "odd", &["twice.c"]);
     let (s, o, e) = run(py(&python, &here().join("odd.py")).arg(&dir));
     assert!(s == 0 && o == "twice: 96\nfailed: error: nothing more to do\ntones: [5, 0] after 0.05 s" && e.is_empty(), "{s}\n{o}\n{e}");
     // the motors and the sensors come from Python, and an `extern fn` still needs its C file
-    let (s, _, e) = run(dyno().current_dir(here()).arg("sim").arg("odd.dy").arg("-o").arg(dir.join("alone")));
-    assert!(s == 3 && e.contains("`twice` is declared here, but no C code has it") && e.contains("`dyno sim odd.dy hw.c`"), "{s}\n{e}");
+    let (s, _, e) = run(bearhug().current_dir(here()).arg("sim").arg("odd.dy").arg("-o").arg(dir.join("alone")));
+    assert!(s == 3 && e.contains("`twice` is declared here, but no C code has it") && e.contains("`bearhug sim odd.dy hw.c`"), "{s}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -151,7 +151,7 @@ fn interrupted() {
         return;
     }
     let Some(python) = python() else { return };
-    let dir = std::env::temp_dir().join(format!("dyno-sim-poke-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-poke-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     build(&dir, "poke.dy", "poke", &["poke.c"]);
     let (s, o, e) = run(py(&python, &here().join("poke.py")).arg(&dir));
@@ -163,14 +163,14 @@ fn interrupted() {
 #[test]
 fn names() {
     let Some(python) = python() else { return };
-    let dir = std::env::temp_dir().join(format!("dyno-sim-names-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-names-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     build(&dir, "names.dy", "names", &[]);
     let (s, o, e) = run(py(&python, &here().join("names.py")).arg(&dir));
     assert!(s == 0 && o == "7 True 1 0.0 3 4 True [2, 0]\nmain ran\na second main: False" && e.is_empty(), "{s}\n{o}\n{e}");
     // and in a library for Python, the names of what its module has loaded
     std::fs::write(dir.join("short.dy"), "export fn c() -> int {\n    1\n}\n\nexport fn lib() -> int {\n    2\n}\n").unwrap();
-    let (s, _, e) = run(dyno().current_dir(&dir).args(["lib", "short.dy", "--python"]));
+    let (s, _, e) = run(bearhug().current_dir(&dir).args(["lib", "short.dy", "--python"]));
     assert!(s == 0, "{e}");
     let (s, o, e) = run(Command::new(&python).current_dir(&dir).args(["-c", "import short; print(short.c(), short.lib())"]).env("PYTHONDONTWRITEBYTECODE", "1"));
     assert!(s == 0 && o == "1 2", "{s}\n{o}\n{e}");
@@ -179,23 +179,23 @@ fn names() {
 
 #[test]
 fn refused() {
-    let dir = std::env::temp_dir().join(format!("dyno-sim-no-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-no-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("crane");
     // a recording is of a run on the computer's clock
-    let (s, _, e) = run(dyno().current_dir(here()).args(["sim", "crane.dy", "--record", "-o"]).arg(&out));
+    let (s, _, e) = run(bearhug().current_dir(here()).args(["sim", "crane.dy", "--record", "-o"]).arg(&out));
     assert!(s == 1 && e.contains("a program that is built for a simulator has the simulator's"), "{s}\n{e}");
     let empty = dir.join("empty.dy");
     std::fs::write(&empty, "fn helper() {}\n").unwrap();
-    let (s, _, e) = run(dyno().arg("sim").arg(&empty).arg("-o").arg(dir.join("empty")));
+    let (s, _, e) = run(bearhug().arg("sim").arg(&empty).arg("-o").arg(dir.join("empty")));
     assert!(s == 1 && e.contains("has no `fn main()` and exports nothing. Python needs one of them to call"), "{s}\n{e}");
     let taken = dir.join("taken.dy");
-    std::fs::write(&taken, "export fn dyno_how() {}\n").unwrap();
-    let (s, _, e) = run(dyno().arg("sim").arg(&taken).arg("-o").arg(dir.join("taken")));
-    assert!(s == 1 && e.contains("`dyno_how` is a name that every library for a simulator has"), "{s}\n{e}");
+    std::fs::write(&taken, "export fn bearhug_how() {}\n").unwrap();
+    let (s, _, e) = run(bearhug().arg("sim").arg(&taken).arg("-o").arg(dir.join("taken")));
+    assert!(s == 1 && e.contains("`bearhug_how` is a name that every library for a simulator has"), "{s}\n{e}");
     assert!(std::fs::read_dir(&dir).unwrap().count() == 2, "something was written");
     // the program as `sim` builds it
-    let (s, o, e) = run(dyno().current_dir(here()).args(["emit", "crane.dy", "--sim"]));
+    let (s, o, e) = run(bearhug().current_dir(here()).args(["emit", "crane.dy", "--sim"]));
     assert!(s == 0 && o.starts_with("#define DY_MOTORS\n") && o.contains("#define DY_SIM\n") && o.contains("#define DY_HOST_CLOCK\n"), "{s}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -210,9 +210,9 @@ fn mujoco_example() {
         return;
     }
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/mujoco");
-    let dir = std::env::temp_dir().join(format!("dyno-sim-mujoco-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-sim-mujoco-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(dyno().arg("sim").arg(root.join("lift.dy")).arg("-o").arg(dir.join("lift")));
+    let (s, _, e) = run(bearhug().arg("sim").arg(root.join("lift.dy")).arg("-o").arg(dir.join("lift")));
     assert!(s == 0, "the example doesn't build for a simulator\n{e}");
     let (s, o, e) = run(py(&python, &root.join("run.py")).env("PYTHONPATH", &dir));
     assert!(s == 0 && o.starts_with("nobody asks any more\nparked\n") && o.contains("\nparked at 0.1"), "{s}\n{o}\n{e}");

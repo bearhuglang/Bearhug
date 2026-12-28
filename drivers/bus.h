@@ -351,7 +351,7 @@ static void bus_speed(struct bus **bus, const struct kind *k, const char *port, 
         atomic_fetch_add(&s->asked, 1);
         return;
     }
-    // A stop. Dyno sends it from a signal handler too, in the middle of
+    // A stop. Bearhug sends it from a signal handler too, in the middle of
     // anything. So from here on there is no lock, no memory that is asked for
     // and no stdio, only numbers that the thread reads and a short wait.
     struct bus *b = __atomic_load_n(bus, __ATOMIC_SEQ_CST);

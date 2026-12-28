@@ -45,7 +45,7 @@ static void *work(void *arg) {
     for (int i = 0;; i += ready) {
         if (!strcmp(what, "stuck") && i == 10) for (;;) sleep(1);
         wait_ms(10);
-        dyno_look();
+        bearhug_look();
     }
     return arg;
 }

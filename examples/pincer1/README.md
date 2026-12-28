@@ -1,4 +1,4 @@
-# Pincer1: Dyno on a real robot
+# Pincer1: Bearhug on a real robot
 
 Pincer1 is a legged robot with an arm. Its computer is a Raspberry Pi 5 with
 ROS 2 Humble, and the nodes that came with it drive its bus servos. This
@@ -9,7 +9,7 @@ the same time, through four poses.
 It ran on the robot on two days. On 25 December 2026 the one joint: from a
 laptop over Wi-Fi, on the robot's own computer, and as a ROS 2 node written by
 hand. On 26 December the four joints: the same two ways, and as the node that
-`dyno ros2` writes. The four joints of one arm, slow and small moves, one
+`bearhug ros2` writes. The four joints of one arm, slow and small moves, one
 robot, two days. That is all this shows.
 
 ## The rules
@@ -27,7 +27,7 @@ motor fn pan_speed(v: Speed)
     off 0rad/s
 ```
 
-The servo takes positions and not speeds. So the motor in Dyno is a speed, and
+The servo takes positions and not speeds. So the motor in Bearhug is a speed, and
 the C side turns it into a small move ten times a second. Stopped, the servo
 stays where it is. Where the servo really is comes from the board that drives
 it, because the topic of the robot's controller only says back where the servo
@@ -48,21 +48,21 @@ near its end.
 - `arm.dy` has the four joints: the rules, `move_to`, the four poses and the
   tests. `arm_hw.c` is its C side, and `rosbridge.h` the websocket that both
   C sides use.
-- `servos.py` is for `arm.dy` as a ROS 2 node. `dyno ros2 arm.dy` writes a
+- `servos.py` is for `arm.dy` as a ROS 2 node. `bearhug ros2 arm.dy` writes a
   node with plain topics, and this stands between them and the robot's own
   nodes.
 - `standin.py` plays the robot: made-up servos behind the same websocket.
 - `ros2` has the pan joint as a ROS 2 node that is written by hand. Its rules
-  are in `pan.dy`, a library that `dyno lib` makes.
+  are in `pan.dy`, a library that `bearhug lib` makes.
 
 ## Without the robot
 
 ```sh
-dyno test pincer1.dy
-dyno test arm.dy
+bearhug test pincer1.dy
+bearhug test arm.dy
 python3 standin.py --port 9191
-PINCER_URL=ws://127.0.0.1:9191 dyno run pincer1.dy pincer1_hw.c
-PINCER_URL=ws://127.0.0.1:9191 dyno run arm.dy arm_hw.c
+PINCER_URL=ws://127.0.0.1:9191 bearhug run pincer1.dy pincer1_hw.c
+PINCER_URL=ws://127.0.0.1:9191 bearhug run arm.dy arm_hw.c
 ```
 
 The stand-in goes into a terminal of its own, and is started again for each
@@ -78,13 +78,13 @@ Keep a hand on the power switch, and nothing else may be driving the servos.
 `ROBOT` is the robot's address.
 
 ```sh
-PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 dyno run look.dy pincer1_hw.c
-PINCER_URL=ws://ROBOT:9090 dyno run pincer1.dy pincer1_hw.c
-PINCER_URL=ws://ROBOT:9090 dyno run arm.dy arm_hw.c
+PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 bearhug run look.dy pincer1_hw.c
+PINCER_URL=ws://ROBOT:9090 bearhug run pincer1.dy pincer1_hw.c
+PINCER_URL=ws://ROBOT:9090 bearhug run arm.dy arm_hw.c
 ```
 
 With `PINCER_LOOK_ONLY` set, nothing is ever sent to a servo. The C sides have
-limits of their own, whatever the Dyno program says. For the one joint: 130
+limits of their own, whatever the Bearhug program says. For the one joint: 130
 counts (0.54 rad) from where the servo started, and 30 counts in one move. For
 the four joints: counts for each joint that it is never sent past, between
 0.035 and 0.2 rad outside the window of its rules, and 30 counts in one move.
@@ -109,12 +109,12 @@ much room that needs, at the top.
 
 The program was also ended in the middle of a move, three ways each time:
 Ctrl+C, `kill -9`, and a call into C that never comes back. For the last one
-Dyno printed `stopped: a motor was on, and the program was stuck for a tenth
+Bearhug printed `stopped: a motor was on, and the program was stuck for a tenth
 of a second` and ended the program. In all of them the servo stopped. It
 finishes the small move it was sent last, so it ended up to 3 degrees further
 than where it was at that moment.
 
-On the Raspberry Pi, next to the robot's 47 nodes, a Dyno loop with
+On the Raspberry Pi, next to the robot's 47 nodes, a Bearhug loop with
 `every 5ms` and a motor on ran for two minutes while a build was running on
 the same computer. Of its 24,001 turns two came more than 5 ms late, the worst
 7.5 ms.
@@ -123,7 +123,7 @@ the same computer. Of its 24,001 turns two came more than 5 ms late, the worst
 
 `arm.dy` got to all four poses, on the robot's computer and over Wi-Fi, ten
 runs in a row each: 40 of 40 poses both times. On the robot the program was
-built by the `dyno` of the v0.4.0 download for Linux on ARM.
+built by the `bearhug` of the v0.4.0 download for Linux on ARM.
 
 | | laptop, over Wi-Fi | on the robot |
 |---|---|---|
@@ -158,10 +158,10 @@ What the second day showed:
 - Once the board's first answer had no position for one of the four servos,
   and the program gave up before it moved. Now it asks again.
 
-## The node that `dyno ros2` writes
+## The node that `bearhug ros2` writes
 
 ```sh
-dyno ros2 arm.dy -o ws/src/pincer_arm     # on any computer
+bearhug ros2 arm.dy -o ws/src/pincer_arm     # on any computer
 cd ws && colcon build                     # on the robot
 python3 servos.py --ros-args -r __ns:=/arm
 ros2 run pincer_arm pincer_arm_node --ros-args -r __ns:=/arm
@@ -169,7 +169,7 @@ ros2 run pincer_arm pincer_arm_node --ros-args -r __ns:=/arm
 
 `servos.py` runs first, in a terminal of its own and with the robot's own
 workspace sourced, because it needs the two message packages of the robot's
-nodes. The package that `dyno ros2` writes needs neither them nor `dyno`: it
+nodes. The package that `bearhug ros2` writes needs neither them nor `bearhug`: it
 was written on a laptop and built on the robot with colcon alone.
 
 The node got to all four poses in ten runs with one `servos.py` and in ten
@@ -201,14 +201,14 @@ What the robot showed that the tests had not:
 ## The node written by hand
 
 It needs the two message packages of the robot's own nodes, so it builds on
-the robot, and it needs `dyno` v0.1.1 or later: see Ctrl+C below.
+the robot, and it needs `bearhug` v0.1.1 or later: see Ctrl+C below.
 
 ```sh
 cd examples/pincer1/ros2
-colcon build --cmake-args -DDYNO=/path/to/dyno
+colcon build --cmake-args -DBEARHUG=/path/to/bearhug
 source install/setup.bash
-ros2 run dyno_pincer1 pan_node            # a quarter radian to each side and back
-ros2 run dyno_pincer1 pan_node 0.6 0      # goals in radians
+ros2 run bearhug_pincer1 pan_node            # a quarter radian to each side and back
+ros2 run bearhug_pincer1 pan_node 0.6 0      # goals in radians
 ```
 
 It got to its goals too, with readings that took 4 ms in the middle and 20 ms

@@ -1,4 +1,4 @@
-//! `dyno test --faults`: every test again with one sensor going wrong, to see
+//! `bearhug test --faults`: every test again with one sensor going wrong, to see
 //! what the motors do then. The sensor goes quiet, keeps its last reading, or
 //! jumps between far too high and far too low, from the moment a motor is
 //! first on. The asserts of the test don't end such a run: it is the script
@@ -240,7 +240,7 @@ impl Run<'_> {
         all.join(", ")
     }
 
-    /// `dyno test --faults`, after the tests themselves.
+    /// `bearhug test --faults`, after the tests themselves.
     pub fn fault_tests(&mut self) {
         let tests: Vec<usize> = (0..self.fns.len()).filter(|i| self.fns[*i].test).collect();
         // long enough for every reading to run out, and for one more look at the rules

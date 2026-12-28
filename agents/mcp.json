@@ -1,5 +1,5 @@
 {
   "mcpServers": {
-    "dyno": { "command": "dyno", "args": ["mcp"] }
+    "bearhug": { "command": "bearhug", "args": ["mcp"] }
   }
 }

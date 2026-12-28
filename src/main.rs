@@ -24,33 +24,33 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{exit, Command};
 
-const RUNTIME: &str = include_str!("../runtime/dyno.h");
+const RUNTIME: &str = include_str!("../runtime/bearhug.h");
 const GUIDE: &str = include_str!("../docs/guide.md");
 
 const HELP: &str = "\
-dyno 0.5.0
+bearhug 0.5.0
 
-  dyno run file.dy            build a program and run it. Its settings come
-                              after `--`: dyno run file.dy -- speed=0.2m/s
-  dyno build file.dy          build a program
-  dyno test file.dy           run the tests in a file
-  dyno check file.dy          look for mistakes without building
-  dyno safety file.dy         every motor with its rules, and what is left of
+  bearhug run file.dy            build a program and run it. Its settings come
+                              after `--`: bearhug run file.dy -- speed=0.2m/s
+  bearhug build file.dy          build a program
+  bearhug test file.dy           run the tests in a file
+  bearhug check file.dy          look for mistakes without building
+  bearhug safety file.dy         every motor with its rules, and what is left of
                               them while a sensor is quiet
-  dyno replay file.dy run.rec play a recorded run again, without the robot
-  dyno emit file.dy           print the C code
-  dyno hw file.dy             write a C file to start from, file_hw.c, with a
+  bearhug replay file.dy run.rec play a recorded run again, without the robot
+  bearhug emit file.dy           print the C code
+  bearhug hw file.dy             write a C file to start from, file_hw.c, with a
                               function for every motor and sensor
-  dyno lib file.dy            build a library for C and C++ from its `export fn`
-  dyno mcu file.dy            write C code for a microcontroller: file.c and file.h
-  dyno ros2 file.dy           write a ROS 2 package with the program as a node
-  dyno sim file.dy            build the program for a simulator: a Python module
+  bearhug lib file.dy            build a library for C and C++ from its `export fn`
+  bearhug mcu file.dy            write C code for a microcontroller: file.c and file.h
+  bearhug ros2 file.dy           write a ROS 2 package with the program as a node
+  bearhug sim file.dy            build the program for a simulator: a Python module
                               that takes its motors, sensors and clock from Python
-  dyno fmt file.dy            put a file into the standard layout
-  dyno lsp                    for an editor: mistakes as you type, types, declarations
-  dyno mcp                    for an AI agent: check, test, faults, safety, fmt,
+  bearhug fmt file.dy            put a file into the standard layout
+  bearhug lsp                    for an editor: mistakes as you type, types, declarations
+  bearhug mcp                    for an AI agent: check, test, faults, safety, fmt,
                               replay and guide
-  dyno guide                  print the whole language on one page
+  bearhug guide                  print the whole language on one page
 
 C files, objects and libraries after the program are linked into it, for
 `extern fn`.
@@ -63,9 +63,9 @@ options
                of a float can then differ from other computers
   --sanitize   build with the address and undefined behaviour sanitizers
   --record     let `run` and `build` make a program that writes its run to a
-               file: the one that DYNO_RECORD names, or run-DATE-TIME.rec
-  --host-clock take the time from `double dyno_now(void)` and
-               `void dyno_sleep(double seconds)` in the linked C code
+               file: the one that BEARHUG_RECORD names, or run-DATE-TIME.rec
+  --host-clock take the time from `double bearhug_now(void)` and
+               `void bearhug_sleep(double seconds)` in the linked C code
   --faults     let `test` run every test again with one sensor gone wrong:
                quiet, frozen or jumping, from the moment a motor is first on
   --built      let `test` build the tests into a program first, as it does
@@ -150,14 +150,14 @@ fn bring(from: &Path, src: &Path, own: &[String], there: &mut HashMap<String, Pa
 }
 
 /// Stops before anything is written over a file that is not from here. `arm.c`
-/// is what `dyno mcu arm.dy` writes, and often also the C code of the robot.
+/// is what `bearhug mcu arm.dy` writes, and often also the C code of the robot.
 fn only_own(files: &[PathBuf]) {
     for f in files {
         let Ok(had) = std::fs::read(f) else { continue };
         let had = String::from_utf8_lossy(&had);
-        let signs = ["Made by `dyno ", "Written by `dyno ", RUNTIME.lines().next().unwrap_or_default()];
+        let signs = ["Made by `bearhug ", "Written by `bearhug ", RUNTIME.lines().next().unwrap_or_default()];
         if !had.trim().is_empty() && !signs.iter().any(|s| had.contains(s)) {
-            fail(&format!("{} is there already, and it was not made by dyno, so nothing was written\n  = fix: give the new files another name with `-o`, or move that one", f.display()));
+            fail(&format!("{} is there already, and it was not made by bearhug, so nothing was written\n  = fix: give the new files another name with `-o`, or move that one", f.display()));
         }
     }
 }
@@ -192,7 +192,7 @@ fn ros2(at: &Path, name: &str, file: &str, linked: &[String], release: bool, cod
     write(
         at.join("CMakeLists.txt"),
         &format!(
-            "# Written by `dyno ros2 {from}`. Change {from} and run it again.
+            "# Written by `bearhug ros2 {from}`. Change {from} and run it again.
 cmake_minimum_required(VERSION 3.8)
 project({name} C CXX)
 
@@ -206,7 +206,7 @@ find_package(rclcpp REQUIRED)
 {find}find_package(Threads REQUIRED)
 
 add_executable({name}_node {sources})
-# {name}.dy.c is the program as C. Dyno has checked it, and it counts on these flags.
+# {name}.dy.c is the program as C. Bearhug has checked it, and it counts on these flags.
 set_source_files_properties(src/{name}.dy.c PROPERTIES COMPILE_OPTIONS \"-w;-fwrapv;-fno-strict-aliasing;-ffp-contract=off{}\")
 target_link_libraries({name}_node m Threads::Threads rclcpp::rclcpp{targets})
 
@@ -263,7 +263,7 @@ ament_package()
     }
 }
 
-/// Whether `dyno test` runs the tests itself when nothing in them needs C.
+/// Whether `bearhug test` runs the tests itself when nothing in them needs C.
 /// With `false` it builds them every time, and `--direct` asks for this way.
 const TESTS_RUN_DIRECTLY: bool = true;
 
@@ -356,28 +356,28 @@ fn start() {
     let commands = ["run", "build", "test", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
     if let Some(cmd) = rest.first().filter(|c| !commands.contains(&c.as_str())) {
         let near = commands.iter().chain(&["fmt", "guide"]).find(|c| check::close(c, cmd));
-        let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `dyno {c}`?"));
-        fail(&format!("there is no command `{cmd}`{near}\n`dyno help` lists them"));
+        let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `bearhug {c}`?"));
+        fail(&format!("there is no command `{cmd}`{near}\n`bearhug help` lists them"));
     }
     let [cmd, file, linked @ ..] = rest.as_slice() else {
         if let Some(cmd) = rest.first() {
-            fail(&format!("`dyno {cmd}` needs a file: `dyno {cmd} file.dy`"));
+            fail(&format!("`bearhug {cmd}` needs a file: `bearhug {cmd} file.dy`"));
         }
         fail(HELP);
     };
     if given.is_some() && cmd != "run" {
-        fail("what comes after `--` is given to the program that `dyno run` starts. A built program takes it itself: `./program name=value`");
+        fail("what comes after `--` is given to the program that `bearhug run` starts. A built program takes it itself: `./program name=value`");
     }
     let given = given.unwrap_or_default();
     let faults = flags.contains("--faults");
     if faults && (cmd != "test" || flags.contains("--built")) {
-        fail("`--faults` goes with `dyno test`, and runs the tests inside `dyno`: it can't go with `--built`");
+        fail("`--faults` goes with `bearhug test`, and runs the tests inside `bearhug`: it can't go with `--built`");
     }
     // a replay has the recording where the C code would be, and needs none
     let replay = cmd == "replay";
     let (recording, linked) = match (replay, linked) {
         (true, [r]) => (Some(r.clone()), &[][..]),
-        (true, _) => fail("`dyno replay` takes the program and one recording: `dyno replay file.dy run.rec`"),
+        (true, _) => fail("`bearhug replay` takes the program and one recording: `bearhug replay file.dy run.rec`"),
         _ => (None, linked),
     };
     let tape = match (replay, flags.contains("--record")) {
@@ -482,7 +482,7 @@ fn start() {
         // somebody may have filled one in already
         let new = std::fs::OpenOptions::new().write(true).create_new(true).open(&at);
         match new.and_then(|mut f| std::io::Write::write_all(&mut f, text.as_bytes())) {
-            Ok(()) => println!("{} has a function for every motor and sensor. Fill it in, and run it with\n  dyno run {file} {}", at.display(), at.display()),
+            Ok(()) => println!("{} has a function for every motor and sensor. Fill it in, and run it with\n  bearhug run {file} {}", at.display(), at.display()),
             Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => fail(&format!("{} is there already, and stays as it is\n  = fix: name another file with `-o`", at.display())),
             Err(e) => fail(&format!("can't write {}: {e}", at.display())),
         }
@@ -502,20 +502,20 @@ fn start() {
             fail(&format!("{file} exports nothing. Write `export fn` before the functions that C may call"));
         }
         if mcu && !linked.is_empty() {
-            fail("`dyno mcu` takes the program alone. Its C code is built with your firmware");
+            fail("`bearhug mcu` takes the program alone. Its C code is built with your firmware");
         }
         // every library has these
-        let taken = ["dyno_look", "dyno_stop", "dyno_failed", "dyno_now", "dyno_sleep", "dyno_tick", "dyno_stack", "dyno_write", "dyno_halt"];
+        let taken = ["bearhug_look", "bearhug_stop", "bearhug_failed", "bearhug_now", "bearhug_sleep", "bearhug_tick", "bearhug_stack", "bearhug_write", "bearhug_halt"];
         let exported: Vec<_> = exported.collect();
         if let Some(f) = exported.iter().find(|f| taken.contains(&format!("{}_{}", gen::c_word(&lib_name), f.name).as_str())) {
             fail(&format!("`{}` would get a name that every library has. Give this one another name with `-o`", f.name));
         }
-        // in C a library has `name_dyno_look` and two more like it
+        // in C a library has `name_bearhug_look` and two more like it
         if let Some(f) = exported.iter().find(|f| taken[..3].contains(&f.name.as_str())) {
             fail(&format!("`{}` is a name that every library has. Give the function another one", f.name));
         }
         // and one for a simulator has four more, for Python
-        if let Some(f) = exported.iter().find(|f| sim && ["dyno_give", "dyno_how", "dyno_said", "dyno_lost"].contains(&f.name.as_str())) {
+        if let Some(f) = exported.iter().find(|f| sim && ["bearhug_give", "bearhug_how", "bearhug_said", "bearhug_lost"].contains(&f.name.as_str())) {
             fail(&format!("`{}` is a name that every library for a simulator has. Give the function another one", f.name));
         }
     }
@@ -531,7 +531,7 @@ fn start() {
     // a shared library is complete, so the C code of the motors and sensors is in it
     let shared = cmd == "sim" || (cmd == "lib" && (flags.contains("--shared") || flags.contains("--python")));
     if cmd == "lib" && !shared && !linked.is_empty() {
-        fail("`dyno lib` takes the program alone. Its C code is linked where the library is used, or goes into the library with `--shared`");
+        fail("`bearhug lib` takes the program alone. Its C code is linked where the library is used, or goes into the library with `--shared`");
     }
     if ros {
         // the name of a ROS 2 package
@@ -543,7 +543,7 @@ fn start() {
         }
         // an `extern fn` that is no motor and no sensor isn't a topic
         if let (true, Some(f)) = (linked.is_empty(), program.funcs.iter().find(|f| f.ext && f.role == ast::Role::Plain)) {
-            fail(&format!("`{}` is an `extern fn`, and the node has no C code for it. Put the C file after the program: `dyno ros2 {file} hw.c`", f.name));
+            fail(&format!("`{}` is an `extern fn`, and the node has no C code for it. Put the C file after the program: `bearhug ros2 {file} hw.c`", f.name));
         }
     }
     if matches!(cmd.as_str(), "lib" | "mcu" | "sim") {
@@ -557,7 +557,7 @@ fn start() {
     }
     // Tests run right here when nothing in them needs C. `--built` builds them
     // as a program, and `--direct` says why when a file has to be built.
-    // As WebAssembly `dyno` has no C compiler to call, so `run` and `test` are
+    // As WebAssembly `bearhug` has no C compiler to call, so `run` and `test` are
     // always the direct way there.
     let direct = flags.contains("--direct") || (cfg!(target_family = "wasm") && matches!(cmd.as_str(), "run" | "test") && !flags.contains("--built"));
     if (direct && cmd != "test" && cmd != "run") || (flags.contains("--built") && cmd != "test") {
@@ -612,7 +612,7 @@ fn start() {
         return;
     }
     if cfg!(target_family = "wasm") {
-        fail(&format!("`dyno {cmd}` gives the program to a C compiler, and as WebAssembly `dyno` can't start one. `dyno run` and `dyno test` run a program without it here, and `dyno emit` prints the C code"));
+        fail(&format!("`bearhug {cmd}` gives the program to a C compiler, and as WebAssembly `bearhug` can't start one. `bearhug run` and `bearhug test` run a program without it here, and `bearhug emit` prints the C code"));
     }
     let dir = scratch();
     let c = dir.join("main.c");
@@ -655,7 +655,7 @@ fn start() {
                 clean(2)
             }
             Ok(r) if !r.status.success() => {
-                eprintln!("the C compiler rejected the generated code. This is a bug in dyno:\n{}", String::from_utf8_lossy(&r.stderr));
+                eprintln!("the C compiler rejected the generated code. This is a bug in bearhug:\n{}", String::from_utf8_lossy(&r.stderr));
                 clean(3)
             }
             _ => {}
@@ -740,16 +740,16 @@ fn start() {
                     let names: Vec<String> = missing.iter().map(|n| format!("`{n}`")).collect();
                     eprintln!("{} {} declared here, but no C code has {}", names.join(", "), if names.len() == 1 { "is" } else { "are" }, if names.len() == 1 { "it" } else { "them" });
                     let how = if shared && !sim { " --shared" } else { "" };
-                    eprintln!("  = fix: put the C file after the program: `dyno {cmd} {file} hw.c{how}`. `dyno test` needs none, there `given` says what a sensor reads");
+                    eprintln!("  = fix: put the C file after the program: `bearhug {cmd} {file} hw.c{how}`. `bearhug test` needs none, there `given` says what a sensor reads");
                     if linked.is_empty() {
-                        eprintln!("  = fix: `dyno hw {file}` writes such a file to start from");
+                        eprintln!("  = fix: `bearhug hw {file}` writes such a file to start from");
                     }
                     clean(3)
                 }
                 eprintln!("linking with the C code failed:\n{said}");
                 clean(3)
             }
-            eprintln!("the C compiler rejected the generated code. This is a bug in dyno:\n{}", String::from_utf8_lossy(&r.stderr));
+            eprintln!("the C compiler rejected the generated code. This is a bug in bearhug:\n{}", String::from_utf8_lossy(&r.stderr));
             clean(3)
         }
         _ => {}
@@ -791,7 +791,7 @@ fn start() {
     let mut run = Command::new(&exe);
     run.args(&given);
     if let Some(r) = &recording {
-        run.env("DYNO_REPLAY", r);
+        run.env("BEARHUG_REPLAY", r);
     }
     match run.status() {
         Ok(s) => clean(s.code().unwrap_or_else(|| {
@@ -821,7 +821,7 @@ fn scratch() -> PathBuf {
     use std::hash::{BuildHasher, Hasher};
     for _ in 0..100 {
         let n = std::collections::hash_map::RandomState::new().build_hasher().finish();
-        let dir = std::env::temp_dir().join(format!("dyno-{n:016x}"));
+        let dir = std::env::temp_dir().join(format!("bearhug-{n:016x}"));
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut new = std::fs::DirBuilder::new();
         #[cfg(unix)]

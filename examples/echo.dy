@@ -2,7 +2,7 @@
 // minutes. "quiet" gets no answer, and after "bye" it hangs up. `ask.dy` is
 // the other side, on another computer.
 //
-//   dyno run echo.dy
+//   bearhug run echo.dy
 
 fn serve(caller: Tcp) -> int {
     var bytes = 0

@@ -1,4 +1,4 @@
-//! What `dyno` does around the C compiler: where an `extern fn` may come
+//! What `bearhug` does around the C compiler: where an `extern fn` may come
 //! from, and where the C code is put while it is built.
 #![cfg(unix)]
 
@@ -11,12 +11,12 @@ fn run(c: &mut Command) -> (i32, String, String) {
     (o.status.code().unwrap_or(-1), s(&o.stdout), s(&o.stderr))
 }
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
 fn room(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-link-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-link-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -35,15 +35,15 @@ fn from_the_system() {
     let dir = room("system");
     let p = file(&dir, "leaves.dy", LEAVES);
     let out = dir.join("leaves");
-    let (code, _, said) = run(dyno().arg("build").arg(&p).arg("-o").arg(&out));
+    let (code, _, said) = run(bearhug().arg("build").arg(&p).arg("-o").arg(&out));
     assert_eq!(code, 3, "{said}");
     assert!(said.contains("`_exit`, `alarm` are declared with `extern fn`, but no C code given here has them"), "{said}");
     assert!(!out.exists());
-    let (code, _, said) = run(dyno().arg("run").arg(&p));
+    let (code, _, said) = run(bearhug().arg("run").arg(&p));
     assert_eq!(code, 3, "{said}");
     // a test build is a program too
     let t = file(&dir, "tested.dy", "extern fn raise(sig: i32) -> i32\ntest \"t\" { assert raise(0) == 0 }\nfn main() {}\n");
-    let (code, _, said) = run(dyno().arg("test").arg(&t));
+    let (code, _, said) = run(bearhug().arg("test").arg(&t));
     assert!(code == 3 && said.contains("`raise` is declared with `extern fn`, but no C code given here has it"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -54,17 +54,17 @@ fn written_by_someone() {
     // names that the system has too, as C code of the program's own
     let p = file(&dir, "own.dy", "extern fn alarm(seconds: u32) -> u32\nextern fn ualarm(a: u32, b: u32) -> u32\nfn main() {\n    if alarm(0) + ualarm(0, 0) == 0 { print(\"here\") }\n}\n");
     let c = file(&dir, "own.c", "#include <stdint.h>\nuint32_t alarm(uint32_t s) { return s; }\nuint32_t ualarm(uint32_t a, uint32_t b) { return a + b; }\n");
-    let (code, out, said) = run(dyno().arg("run").arg(&p).arg(&c));
+    let (code, out, said) = run(bearhug().arg("run").arg(&p).arg(&c));
     assert!(code == 0 && out == "here", "{code} {out} {said}");
     // as an object and as an archive
     let cc = std::env::var("CC").unwrap_or("cc".into());
     let o = dir.join("own.o");
     assert!(Command::new(&cc).args(["-w", "-c"]).arg(&c).arg("-o").arg(&o).status().unwrap().success());
-    let (code, out, said) = run(dyno().arg("run").arg(&p).arg(&o));
+    let (code, out, said) = run(bearhug().arg("run").arg(&p).arg(&o));
     assert!(code == 0 && out == "here", "{code} {out} {said}");
     let a = dir.join("libown.a");
     if Command::new("ar").arg("rcs").arg(&a).arg(&o).status().is_ok_and(|s| s.success()) {
-        let (code, out, said) = run(dyno().arg("run").arg(&p).arg(&a));
+        let (code, out, said) = run(bearhug().arg("run").arg(&p).arg(&a));
         assert!(code == 0 && out == "here", "{code} {out} {said}");
     }
     let _ = std::fs::remove_dir_all(&dir);
@@ -74,7 +74,7 @@ fn written_by_someone() {
 fn math_needs_no_file() {
     let dir = room("math");
     let p = file(&dir, "math.dy", "extern fn pow(a: float, b: float) -> float\nextern fn fmax(a: m, b: m) -> m\nextern fn powf(a: f32, b: f32) -> f32\nfn main() { print(\"{pow(2.0, 10.0)} {fmax(3m, 40cm)}\") }\n");
-    let (code, out, said) = run(dyno().arg("run").arg(&p));
+    let (code, out, said) = run(bearhug().arg("run").arg(&p));
     assert!(code == 0 && out == "1024.0 3 m", "{code} {out} {said}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -95,7 +95,7 @@ fn scratch_folder() {
     );
     let mut names = vec![];
     for _ in 0..3 {
-        let mut k = dyno();
+        let mut k = bearhug();
         k.env("TMPDIR", &tmp).arg("run").arg(&p).arg(&c);
         // the folder is looked at while the program is there, from the outside
         let mut child = k.stdout(std::process::Stdio::piped()).spawn().unwrap();
@@ -103,7 +103,7 @@ fn scratch_folder() {
         std::io::Read::read_to_string(child.stdout.as_mut().unwrap(), &mut out).unwrap();
         assert!(child.wait().unwrap().success());
         let name = out.trim().to_string();
-        let rest = name.strip_prefix("dyno-").unwrap_or_else(|| panic!("{name}"));
+        let rest = name.strip_prefix("bearhug-").unwrap_or_else(|| panic!("{name}"));
         assert!(rest.len() == 16 && rest.bytes().all(|b| b.is_ascii_hexdigit()), "{name}");
         names.push(name);
         // and gone afterwards
@@ -119,12 +119,12 @@ fn scratch_folder() {
         "mode.c",
         "#include <dirent.h>\n#include <stdio.h>\n#include <stdlib.h>\n#include <sys/stat.h>\nvoid look(void) {\n    char path[4096];\n    struct stat s;\n    DIR *d = opendir(getenv(\"TMPDIR\"));\n    for (struct dirent *e; d && (e = readdir(d));) {\n        if (e->d_name[0] == '.') continue;\n        snprintf(path, sizeof path, \"%s/%s\", getenv(\"TMPDIR\"), e->d_name);\n        if (!stat(path, &s)) printf(\"%o\\n\", (unsigned)(s.st_mode & 0777));\n    }\n}\n",
     );
-    let (code, out, said) = run(dyno().env("TMPDIR", &tmp).arg("run").arg(&p).arg(&c));
+    let (code, out, said) = run(bearhug().env("TMPDIR", &tmp).arg("run").arg(&p).arg(&c));
     assert!(code == 0 && out == "700", "{code} {out} {said}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// What `dyno` writes next to a program can have the name of a file that
+/// What `bearhug` writes next to a program can have the name of a file that
 /// somebody wrote by hand: `arm.c` is where the C code of a robot often is.
 #[test]
 fn files_of_others() {
@@ -139,15 +139,15 @@ fn files_of_others() {
             let _ = std::fs::remove_file(dir.join(f));
         }
         let at = file(&dir, name, mine);
-        let (code, _, said) = run(dyno().args(args).arg("-o").arg(&arm));
-        assert!(code == 1 && said.contains("was not made by dyno"), "{args:?} over {name}: {code}\n{said}");
+        let (code, _, said) = run(bearhug().args(args).arg("-o").arg(&arm));
+        assert!(code == 1 && said.contains("was not made by bearhug"), "{args:?} over {name}: {code}\n{said}");
         assert_eq!(std::fs::read_to_string(&at).unwrap(), mine, "{args:?} wrote over {name}");
         // nothing else is left half done
         assert!(["arm.c", "arm.h", "arm.py"].iter().filter(|f| dir.join(f).exists()).count() == 1, "{args:?}");
         // and what it made itself it makes again, as often as it is asked
         std::fs::remove_file(&at).unwrap();
         for _ in 0..2 {
-            let (code, _, said) = run(dyno().args(args).arg("-o").arg(&arm));
+            let (code, _, said) = run(bearhug().args(args).arg("-o").arg(&arm));
             assert_eq!(code, 0, "{args:?}: {said}");
         }
     }
@@ -161,12 +161,12 @@ fn package_of_others() {
     let p = file(&dir, "arm.dy", "type P = 0..=9\nmotor fn go(p: P)\n    when true\n    off 0\nexport fn start() { go(3) }\n");
     std::fs::create_dir_all(dir.join("arm")).unwrap();
     let at = file(&dir.join("arm"), "CMakeLists.txt", "project(mine)\n");
-    let (code, _, said) = run(dyno().arg("ros2").arg(&p).arg("-o").arg(dir.join("arm")));
-    assert!(code == 1 && said.contains("was not made by dyno"), "{code}\n{said}");
+    let (code, _, said) = run(bearhug().arg("ros2").arg(&p).arg("-o").arg(dir.join("arm")));
+    assert!(code == 1 && said.contains("was not made by bearhug"), "{code}\n{said}");
     assert!(std::fs::read_to_string(&at).unwrap() == "project(mine)\n" && !dir.join("arm/src").exists());
     std::fs::remove_file(&at).unwrap();
     for _ in 0..2 {
-        let (code, _, said) = run(dyno().arg("ros2").arg(&p).arg("-o").arg(dir.join("arm")));
+        let (code, _, said) = run(bearhug().arg("ros2").arg(&p).arg("-o").arg(dir.join("arm")));
         assert_eq!(code, 0, "{said}");
     }
     let _ = std::fs::remove_dir_all(&dir);

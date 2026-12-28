@@ -1,6 +1,6 @@
-//! `dyno mcp` gives the compiler to an AI agent as tools, in the Model Context
+//! `bearhug mcp` gives the compiler to an AI agent as tools, in the Model Context
 //! Protocol: one JSON message on each line of stdin, and one on each line of
-//! stdout. A tool starts this same `dyno` again with the command it stands
+//! stdout. A tool starts this same `bearhug` again with the command it stands
 //! for, so a program that never ends, or one that breaks the compiler, costs
 //! one answer and not the server. No tool runs a program: a program can read
 //! files and open sockets.
@@ -18,10 +18,10 @@ const TOOLS: [&str; 7] = ["check", "test", "faults", "safety", "fmt", "guide", "
 /// The name a program gets in the folder of its call when it came as text.
 const SOURCE: &str = "source.dy";
 
-/// The most that a tool gives back of what `dyno` printed.
+/// The most that a tool gives back of what `bearhug` printed.
 const KEEP: usize = 60_000;
 
-/// A `dyno` that has printed this much is in a loop, and is stopped.
+/// A `bearhug` that has printed this much is in a loop, and is stopped.
 const MOST: u64 = 4 << 20;
 
 // ---- what the tools are ----
@@ -36,7 +36,7 @@ fn tool(name: &str, about: &str, takes: &[(&str, &str)], needs: &[&str]) -> J {
 }
 
 /// The list that a client shows to its model. The model may never have seen
-/// Dyno, so each tool says what Dyno is and when the tool is the one to call.
+/// Bearhug, so each tool says what Bearhug is and when the tool is the one to call.
 fn tools() -> J {
     let path = "A `.dy` file, by its full path or from the folder the server was started in. What it brings in with `use` is read from the folder it is in.";
     let source = "The program as text, in place of `path`. It stands alone: a `use` line finds no file.";
@@ -46,18 +46,18 @@ fn tools() -> J {
     J::List(vec![
         tool(
             "check",
-            "Looks for mistakes in a program written in Dyno, a programming language for robots with units and limits in its types. \
-             Call it after every change to Dyno code. It builds nothing and runs nothing. Give `path` or `source`. \
+            "Looks for mistakes in a program written in Bearhug, a programming language for robots with units and limits in its types. \
+             Call it after every change to Bearhug code. It builds nothing and runs nothing. Give `path` or `source`. \
              The answer has one line of JSON for each mistake, with `code`, `message`, `file`, `line`, `col` and `fix`, or it says that there are none.",
             &[("path", path), ("source", source)],
             &[],
         ),
         tool(
             "test",
-            "Runs the tests of a program written in Dyno, a programming language for robots with units and limits in its types. \
+            "Runs the tests of a program written in Bearhug, a programming language for robots with units and limits in its types. \
              A test is a `test \"name\" { ... }` block in the file of the program. Tests touch no disk, no network and no robot: \
              the clock is not the real one, and a test says itself what a sensor reads. Call it when `check` finds no mistakes. Give `path` or `source`. \
-             The answer is what `dyno test` printed: `ok` or `FAIL` for each test, the line and both sides of an `assert` that failed, \
+             The answer is what `bearhug test` printed: `ok` or `FAIL` for each test, the line and both sides of an `assert` that failed, \
              and a last line with the exit code, 0 when every test passed and 1 when one failed or the program has mistakes. \
              Tests that are not done after 60 seconds are stopped.",
             &[("path", path), ("source", source)],
@@ -65,10 +65,10 @@ fn tools() -> J {
         ),
         tool(
             "faults",
-            "Runs the tests of a program written in Dyno, a programming language for robots with units and limits in its types, \
+            "Runs the tests of a program written in Bearhug, a programming language for robots with units and limits in its types, \
              and then every test again with one sensor gone wrong: quiet, frozen at its last reading, or jumping between far too high and far too low, \
              from the moment a motor is first on. Call it when the tests pass, to see what the motors do when a sensor fails. Give `path` or `source`. \
-             The answer is what `dyno test --faults` printed: for each test and each fault one line that says when the motors were off, \
+             The answer is what `bearhug test --faults` printed: for each test and each fault one line that says when the motors were off, \
              and a `<-` on the lines to look at: a motor that was still on, a test that never came to its end, or a panic. \
              A marked line is no mistake by itself. It is a question: should the program have noticed? A run is stopped after 60 seconds.",
             &[("path", path), ("source", source)],
@@ -76,7 +76,7 @@ fn tools() -> J {
         ),
         tool(
             "safety",
-            "Lists every motor of a program written in Dyno, a programming language for robots with units and limits in its types: \
+            "Lists every motor of a program written in Bearhug, a programming language for robots with units and limits in its types: \
              its range, its `off` value, each of its rules, the sensors each rule asks, and what is left of a rule while one of those sensors has no reading. \
              Call it when you have written or changed a `motor fn` or a `sensor fn`, and read `worth_a_look`. It runs nothing. Give `path` or `source`. \
              The answer is one JSON object with `motors`, `sensors`, `off_order` and `worth_a_look`, or the mistakes of a program that has some. \
@@ -86,8 +86,8 @@ fn tools() -> J {
         ),
         tool(
             "fmt",
-            "Puts a program written in Dyno, a programming language for robots with units and limits in its types, into the standard layout, as `dyno fmt` does. \
-             Call it before you save Dyno code or show it. It changes spaces, indents and blank lines, and never what the program means. \
+            "Puts a program written in Bearhug, a programming language for robots with units and limits in its types, into the standard layout, as `bearhug fmt` does. \
+             Call it before you save Bearhug code or show it. It changes spaces, indents and blank lines, and never what the program means. \
              The answer is the whole program in that layout, or the mistake that keeps it from being laid out, such as a text that is never closed.",
             &[("source", "The program as text.")],
             &["source"],
@@ -95,15 +95,15 @@ fn tools() -> J {
         tool(
             "guide",
             &format!(
-                "Gives the guide to Dyno, a programming language for robots with units and limits in its types: the whole language on one page, with examples. \
-                 Read it before you write or change Dyno code. The whole guide has about {long} lines, so ask for one `section` where that is enough."
+                "Gives the guide to Bearhug, a programming language for robots with units and limits in its types: the whole language on one page, with examples. \
+                 Read it before you write or change Bearhug code. The whole guide has about {long} lines, so ask for one `section` where that is enough."
             ),
             &[("section", &section)],
             &[],
         ),
         tool(
             "replay",
-            "Plays a recorded run of a program again without the robot, as `dyno replay` does. Dyno is a programming language for robots, \
+            "Plays a recorded run of a program again without the robot, as `bearhug replay` does. Bearhug is a programming language for robots, \
              and a program that was built with `--record` writes everything that reaches it from outside to a file. \
              Call it to see what a program did in a run that went wrong, or whether a changed program still does the same with the same readings. \
              The answer is what the program printed, a line that says whether this was the same run and how it ended, \
@@ -115,9 +115,9 @@ fn tools() -> J {
     ])
 }
 
-// ---- starting dyno again ----
+// ---- starting bearhug again ----
 
-/// A `dyno` that a tool started, when it is over.
+/// A `bearhug` that a tool started, when it is over.
 struct Ran {
     /// what it printed, stdout and stderr in the order they came
     said: String,
@@ -130,7 +130,7 @@ struct Ran {
 impl Ran {
     /// What it printed, and under it how it ended.
     fn told(&self, cmd: &str) -> String {
-        format!("{}{}`dyno {cmd}` {}", self.said, if self.said.is_empty() { "" } else { "\n" }, self.end)
+        format!("{}{}`bearhug {cmd}` {}", self.said, if self.said.is_empty() { "" } else { "\n" }, self.end)
     }
 }
 
@@ -140,11 +140,11 @@ impl Ran {
 /// call and not the server.
 fn folder() -> Result<PathBuf, String> {
     use std::hash::{BuildHasher, Hasher};
-    // TMPDIR can be a path from the folder the server is in, and `dyno` is not always started there
+    // TMPDIR can be a path from the folder the server is in, and `bearhug` is not always started there
     let temp = std::env::current_dir().map_or_else(|_| std::env::temp_dir(), |here| here.join(std::env::temp_dir()));
     for _ in 0..100 {
         let n = std::collections::hash_map::RandomState::new().build_hasher().finish();
-        let dir = temp.join(format!("dyno-mcp-{n:016x}"));
+        let dir = temp.join(format!("bearhug-mcp-{n:016x}"));
         #[cfg_attr(not(unix), allow(unused_mut))]
         let mut new = std::fs::DirBuilder::new();
         #[cfg(unix)]
@@ -158,7 +158,7 @@ fn folder() -> Result<PathBuf, String> {
     Err(format!("can't make a folder in {}", temp.display()))
 }
 
-/// Stops a `dyno`, and with it the C compiler or the built program that it
+/// Stops a `bearhug`, and with it the C compiler or the built program that it
 /// may be waiting for.
 fn stop(child: &mut Child) {
     // Windows finds what a program started from the program, so it goes last there
@@ -172,7 +172,7 @@ fn stop(child: &mut Child) {
     let _ = child.wait();
 }
 
-/// What a `dyno` printed to a file. Of more than `KEEP` bytes only the start
+/// What a `bearhug` printed to a file. Of more than `KEEP` bytes only the start
 /// and the end are read, so a program that printed in a loop costs no memory.
 fn printed(at: &Path) -> std::io::Result<String> {
     use std::io::{Read, Seek, SeekFrom};
@@ -194,12 +194,12 @@ fn printed(at: &Path) -> std::io::Result<String> {
     Ok(format!("{}\n[{} bytes are left out here]\n{}", text(&head[..lo]), all - (lo + tail.len() - hi) as u64, text(&tail[hi..])))
 }
 
-/// Starts this `dyno` again and waits until it is over, `limit` seconds at
+/// Starts this `bearhug` again and waits until it is over, `limit` seconds at
 /// most. What it prints goes to a file in `dir`, and what it builds on the
 /// way goes there too, so nothing of it is left when `dir` is removed. With
 /// `inside` it is started in `dir`.
 fn run(args: &[&str], dir: &Path, inside: bool, limit: u64) -> Result<Ran, String> {
-    let exe = std::env::current_exe().map_err(|e| format!("can't find the `dyno` that is running: {e}"))?;
+    let exe = std::env::current_exe().map_err(|e| format!("can't find the `bearhug` that is running: {e}"))?;
     let at = dir.join("said");
     let cant = |e: std::io::Error| format!("can't write {}: {e}", at.display());
     let file = std::fs::File::create(&at).map_err(cant)?;
@@ -214,7 +214,7 @@ fn run(args: &[&str], dir: &Path, inside: bool, limit: u64) -> Result<Ran, Strin
     // a group of its own, so that it can be stopped together with what it starts
     #[cfg(unix)]
     std::os::unix::process::CommandExt::process_group(&mut k, 0);
-    let mut child = k.spawn().map_err(|e| format!("can't start `dyno` again: {e}"))?;
+    let mut child = k.spawn().map_err(|e| format!("can't start `bearhug` again: {e}"))?;
     let until = Instant::now() + Duration::from_secs(limit);
     let mut nap = 1;
     let (code, end) = loop {
@@ -241,7 +241,7 @@ fn run(args: &[&str], dir: &Path, inside: bool, limit: u64) -> Result<Ran, Strin
 
 // ---- the tools ----
 
-/// A file that a tool got by its path, the way `dyno` takes it.
+/// A file that a tool got by its path, the way `bearhug` takes it.
 fn file(args: &J, key: &str) -> Result<String, String> {
     let Some(path) = args.get(key).str() else {
         return Err(format!("`{key}` is the path of a file, as text"));
@@ -290,7 +290,7 @@ fn guide(section: &J) -> Result<String, String> {
     })
 }
 
-/// A tool that starts `dyno`, with the folder of this call.
+/// A tool that starts `bearhug`, with the folder of this call.
 fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
     if name == "fmt" {
         let Some(source) = args.get("source").str() else {
@@ -301,7 +301,7 @@ fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
         let ran = run(&["fmt", SOURCE], dir, true, 20)?;
         return match ran.code {
             Some(0) => std::fs::read_to_string(&at).map_err(|e| format!("can't read {}: {e}", at.display())),
-            // the program can't be laid out, and `dyno fmt` has said why
+            // the program can't be laid out, and `bearhug fmt` has said why
             Some(2) if !ran.said.is_empty() => Err(ran.said),
             _ => Err(ran.told("fmt")),
         };
@@ -326,12 +326,12 @@ fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
     }
     if name == "test" {
         let ran = run(&["test", &program], dir, inside, 60)?;
-        // a test that fails is an answer. A `dyno` that broke or was stopped is none
+        // a test that fails is an answer. A `bearhug` that broke or was stopped is none
         return if matches!(ran.code, Some(0 | 1)) { Ok(ran.told("test")) } else { Err(ran.told("test")) };
     }
     if name == "safety" {
         let ran = run(&["safety", "--json", &program], dir, inside, 20)?;
-        // a program with mistakes has no report, and `dyno` has said which they are
+        // a program with mistakes has no report, and `bearhug` has said which they are
         return if matches!(ran.code, Some(0 | 1)) && !ran.said.is_empty() { Ok(ran.said) } else { Err(ran.told("safety")) };
     }
     let ran = run(&["check", "--json", &program], dir, inside, 20)?;
@@ -378,7 +378,7 @@ fn answer(m: &J) -> Option<J> {
         "initialize" => {
             let asked = params.get("protocolVersion").str().unwrap_or("");
             let version = VERSIONS.iter().find(|v| **v == asked).unwrap_or(&VERSIONS[2]);
-            Ok(map([("protocolVersion", text(version)), ("capabilities", map([("tools", map([]))])), ("serverInfo", map([("name", text("dyno")), ("version", text(env!("CARGO_PKG_VERSION")))]))]))
+            Ok(map([("protocolVersion", text(version)), ("capabilities", map([("tools", map([]))])), ("serverInfo", map([("name", text("bearhug")), ("version", text(env!("CARGO_PKG_VERSION")))]))]))
         }
         "ping" => Ok(map([])),
         "tools/list" => Ok(map([("tools", tools())])),
@@ -401,9 +401,9 @@ fn answer(m: &J) -> Option<J> {
 }
 
 pub fn serve() -> ! {
-    // every tool starts `dyno` again, and nothing can be started from in there
+    // every tool starts `bearhug` again, and nothing can be started from in there
     if cfg!(target_family = "wasm") {
-        eprintln!("`dyno mcp` is not available as WebAssembly: its tools start `dyno` again, and that can't be done from in there");
+        eprintln!("`bearhug mcp` is not available as WebAssembly: its tools start `bearhug` again, and that can't be done from in there");
         exit(2)
     }
     let stdin = std::io::stdin();

@@ -4,8 +4,8 @@ use std::io::{BufRead, BufReader, Read};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
 fn here() -> PathBuf {
@@ -26,14 +26,14 @@ fn python() -> Option<&'static str> {
 }
 
 fn tests_pass(rules: &str) {
-    let o = dyno().arg("test").arg(here().join(rules)).output().unwrap();
+    let o = bearhug().arg("test").arg(here().join(rules)).output().unwrap();
     assert!(o.status.success(), "{rules}:\n{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
 }
 
 fn built(program: &str, c: &str, dir: &Path) -> PathBuf {
     std::fs::create_dir_all(dir).unwrap();
     let exe = dir.join("program");
-    let o = dyno().arg("build").arg(here().join(program)).arg(here().join(c)).arg("-o").arg(&exe).output().unwrap();
+    let o = bearhug().arg("build").arg(here().join(program)).arg(here().join(c)).arg("-o").arg(&exe).output().unwrap();
     assert!(o.status.success(), "{program} doesn't build:\n{}", String::from_utf8_lossy(&o.stderr));
     exe
 }
@@ -96,7 +96,7 @@ fn pincer1() {
     let Some(python) = python() else { return };
     tests_pass("pincer1.dy");
     tests_pass("ros2/pan.dy");
-    let dir = std::env::temp_dir().join(format!("dyno-pincer1-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-pincer1-{}", std::process::id()));
     let exe = built("pincer1.dy", "pincer1_hw.c", &dir);
 
     // what the stand-in is told, what the program says about each goal, and
@@ -120,7 +120,7 @@ fn pincer1() {
 fn arm() {
     let Some(python) = python() else { return };
     tests_pass("arm.dy");
-    let dir = std::env::temp_dir().join(format!("dyno-pincer1-arm-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-pincer1-arm-{}", std::process::id()));
     let exe = built("arm.dy", "arm_hw.c", &dir);
 
     // the four servos: where each rests, and the counts the driver never sends it past

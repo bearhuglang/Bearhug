@@ -42,7 +42,7 @@ impl Gen<'_> {
 
     /// Where the settings are kept, the defines for the runtime, the code that
     /// takes them, and what a header says about them.
-    /// `dyno_set(speed=0.1)` for the Python module of a library.
+    /// `bearhug_set(speed=0.1)` for the Python module of a library.
     pub fn settings_python(&mut self, word: &str) -> String {
         let n = self.ck.settings.len();
         if n == 0 {
@@ -57,12 +57,12 @@ impl Gen<'_> {
                 Ty::Str => ("str".to_string(), "_c.c_char_p".to_string()),
                 _ => ("float".to_string(), "_c.c_double".to_string()),
             };
-            writeln!(rows, "    \"{name}\": (_c_function(\"{word}_dyno_set_{name}\", _c.c_char_p, {c}), {kind}),").unwrap();
+            writeln!(rows, "    \"{name}\": (_c_function(\"{word}_bearhug_set_{name}\", _c.c_char_p, {c}), {kind}),").unwrap();
             let unit = self.unit_note(&t);
             list.push(format!("{name}{}", unit.trim_end_matches(" */").replace(" /* ", " in ")));
         }
         format!(
-            "\n\n_settings = {{\n{rows}}}\n_kept = {{}}\n\n\ndef dyno_set(**values):\n    \"\"\"What the program is started with: {}.\n\n    `dyno_set({}=...)`, before anything else of the program is called. A name the\n    program doesn't have and a value it doesn't take raise ValueError.\n    \"\"\"\n{PYTHON_SET}",
+            "\n\n_settings = {{\n{rows}}}\n_kept = {{}}\n\n\ndef bearhug_set(**values):\n    \"\"\"What the program is started with: {}.\n\n    `bearhug_set({}=...)`, before anything else of the program is called. A name the\n    program doesn't have and a value it doesn't take raise ValueError.\n    \"\"\"\n{PYTHON_SET}",
             list.join(", "),
             self.ck.settings[0].name
         )
@@ -99,10 +99,10 @@ impl Gen<'_> {
                     writeln!(body, "if ({test}) return {};", c_text(&format!("the value for `{name}` {says}"))).unwrap();
                 }
                 let keep = if b == Ty::Str { "DY_LIT(x, (int64_t)strlen(x))".to_string() } else { "x".to_string() };
-                writeln!(code, "const char *e_set{k}({c}x) DY_SYMBOL({w}_dyno_set_{name});\nconst char *e_set{k}({c}x) {{\n{body}dy_setting{k} = {keep};\nreturn NULL;\n}}").unwrap();
+                writeln!(code, "const char *e_set{k}({c}x) DY_SYMBOL({w}_bearhug_set_{name});\nconst char *e_set{k}({c}x) {{\n{body}dy_setting{k} = {keep};\nreturn NULL;\n}}").unwrap();
                 let note = if b == Ty::Str { " /* it has to stay where it is */".to_string() } else { self.unit_note(&t) };
                 let word = if C_WORDS.contains(&name.as_str()) { "_" } else { "" };
-                writeln!(header, "const char *{w}_dyno_set_{name}({c}{name}{word}{note});").unwrap();
+                writeln!(header, "const char *{w}_bearhug_set_{name}({c}{name}{word}{note});").unwrap();
             }
             return (kept, defines, code, header);
         }

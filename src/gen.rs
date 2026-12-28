@@ -559,7 +559,7 @@ pub fn generate(ck: &mut Checker, src: &Sources, tests: bool, release: bool, lib
     if tape == Tape::Record {
         let from = std::path::Path::new(&src.files[0].0).file_name().map_or(String::new(), |f| f.to_string_lossy().into_owned());
         let head: String = g.tape_head.iter().map(|l| format!("{l}\n")).collect();
-        writeln!(settings, "#define DY_RECORD\n#define DY_TAPE_HEAD {}", c_text(&format!("dyno recording 1\nprogram {from}\n{head}"))).unwrap();
+        writeln!(settings, "#define DY_RECORD\n#define DY_TAPE_HEAD {}", c_text(&format!("bearhug recording 1\nprogram {from}\n{head}"))).unwrap();
     }
     if tape == Tape::Replay {
         settings.push_str("#define DY_REPLAY\n");
@@ -616,7 +616,7 @@ pub fn generate(ck: &mut Checker, src: &Sources, tests: bool, release: bool, lib
             settings.push_str("#define DY_ROS\n");
         }
         if !mcu {
-            writeln!(settings, "#define DY_API(name) {}_dyno_##name", c_word(name)).unwrap();
+            writeln!(settings, "#define DY_API(name) {}_bearhug_##name", c_word(name)).unwrap();
         }
         header = g.header(name, !motors.is_empty(), use_);
         if let Some(at) = header.rfind("\n#ifdef __cplusplus") {
@@ -1644,9 +1644,9 @@ impl Gen<'_> {
         let insts = std::mem::take(&mut self.ck.insts);
         let word = c_word(lib);
         let from = std::path::Path::new(&self.src.files[0].0).file_name().map_or(String::new(), |f| f.to_string_lossy().into_owned());
-        let mut p = format!("\"\"\"Made by `dyno lib {from} --python`. Change {from}, not this file.\n\nA measurement is a plain number in metres, kilograms, seconds, amperes, kelvin\nand radians. Call these functions from one thread.");
+        let mut p = format!("\"\"\"Made by `bearhug lib {from} --python`. Change {from}, not this file.\n\nA measurement is a plain number in metres, kilograms, seconds, amperes, kelvin\nand radians. Call these functions from one thread.");
         if motors {
-            p.push_str(" While a motor is on, call\nat least every 50 ms: `dyno_look()` if there is nothing else to ask. If no call\ncomes for a tenth of a second, or Python crashes or ends, every motor gets its\n`off` value. A program that stopped calling is ended. After an error that\nnothing catches the motors are off before Python reports it.");
+            p.push_str(" While a motor is on, call\nat least every 50 ms: `bearhug_look()` if there is nothing else to ask. If no call\ncomes for a tenth of a second, or Python crashes or ends, every motor gets its\n`off` value. A program that stopped calling is ended. After an error that\nnothing catches the motors are off before Python reports it.");
         }
         write!(p, "\n\"\"\"\nimport atexit as _atexit\nimport ctypes as _c\nimport os as _os\nimport sys as _sys\n\n_file = {{\"darwin\": \"lib{lib}.dylib\", \"win32\": \"{lib}.dll\"}}.get(_sys.platform, \"lib{lib}.so\")\n_lib = _c.CDLL(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), _file))\n\n\ndef _c_function(name, result, *values):\n    f = getattr(_lib, name)\n    f.restype = result\n    f.argtypes = list(values)\n    return f\n").unwrap();
         if sim {
@@ -1655,7 +1655,7 @@ impl Gen<'_> {
         if insts.iter().any(|f| f.role == Role::Export && f.params.iter().any(|(v, _)| three(&f.vars[*v].ty))) {
             p.push_str("\n\ndef _three(v):\n    \"\"\"A point or a vector: x, y and z.\"\"\"\n    x, y, z = v\n    return (_c.c_double * 3)(x, y, z)\n");
         }
-        let safe = |n: &str| if PY_WORDS.contains(&n) || n.starts_with("dyno_") || (sim && sim::WORDS.contains(&n)) { format!("{n}_") } else { n.to_string() };
+        let safe = |n: &str| if PY_WORDS.contains(&n) || n.starts_with("bearhug_") || (sim && sim::WORDS.contains(&n)) { format!("{n}_") } else { n.to_string() };
         for f in insts.iter().filter(|f| f.role == Role::Export && !(sim && f.name == "main")) {
             let ctype = |g: &mut Gen, t: &Ty| format!("_c.c_{}", g.cty(t).trim_end_matches("_t"));
             let (mut names, mut types, mut given) = (vec![], vec![], vec![]);
@@ -1715,9 +1715,9 @@ impl Gen<'_> {
         if motors {
             // Python can take longer than a tenth of a second to report an error or to
             // leave, and a program that was ended for that never shows its error
-            write!(p, "\n\ndef _failed(*error):\n    _lib.{word}_dyno_failed()\n    _reported(*error)\n\n\n_reported = _sys.excepthook\n_sys.excepthook = _failed\n_atexit.register(_lib.{word}_dyno_failed)\n").unwrap();
+            write!(p, "\n\ndef _failed(*error):\n    _lib.{word}_bearhug_failed()\n    _reported(*error)\n\n\n_reported = _sys.excepthook\n_sys.excepthook = _failed\n_atexit.register(_lib.{word}_bearhug_failed)\n").unwrap();
         }
-        write!(p, "\n\ndef dyno_look():\n    \"\"\"Looks at the rules of the motors.\"\"\"\n    _lib.{word}_dyno_look()\n\n\ndef dyno_stop():\n    \"\"\"The normal end: every motor gets its `off` value, and none runs after it.\"\"\"\n    _lib.{word}_dyno_stop()\n").unwrap();
+        write!(p, "\n\ndef bearhug_look():\n    \"\"\"Looks at the rules of the motors.\"\"\"\n    _lib.{word}_bearhug_look()\n\n\ndef bearhug_stop():\n    \"\"\"The normal end: every motor gets its `off` value, and none runs after it.\"\"\"\n    _lib.{word}_bearhug_stop()\n").unwrap();
         self.ck.insts = insts;
         p
     }
@@ -1741,13 +1741,13 @@ impl Gen<'_> {
         let guard = c_word(lib).to_ascii_uppercase();
         let file = &self.src.files[0];
         let from = std::path::Path::new(&file.0).file_name().map_or(String::new(), |f| f.to_string_lossy().into_owned());
-        let mut h = format!("// Made by `dyno lib {from}`. Change {from}, not this file.\n//\n// Call the library from one thread.");
+        let mut h = format!("// Made by `bearhug lib {from}`. Change {from}, not this file.\n//\n// Call the library from one thread.");
         if mcu {
-            h = format!("// Made by `dyno mcu {from}`. Change {from}, not this file.\n//\n// Build {lib}.c with your firmware. It needs no operating system: only the\n// functions below, and `malloc`, `memcpy` and `math.h` from the C library.");
+            h = format!("// Made by `bearhug mcu {from}`. Change {from}, not this file.\n//\n// Build {lib}.c with your firmware. It needs no operating system: only the\n// functions below, and `malloc`, `memcpy` and `math.h` from the C library.");
         } else if motors {
-            h.push_str(" While a motor is on, call it at least every\n// 50 ms: `dyno_look()` if there is nothing else to ask. The rules of the motors\n// are looked at with every call. If no call comes for a tenth of a second, or the\n// process crashes or ends, every motor gets its `off` value. A process that\n// stopped calling is ended.");
+            h.push_str(" While a motor is on, call it at least every\n// 50 ms: `bearhug_look()` if there is nothing else to ask. The rules of the motors\n// are looked at with every call. If no call comes for a tenth of a second, or the\n// process crashes or ends, every motor gets its `off` value. A process that\n// stopped calling is ended.");
         }
-        write!(h, "\n#ifndef DYNO_{guard}_H\n#define DYNO_{guard}_H\n#include <stdbool.h>\n#include <stdint.h>\n#ifdef __cplusplus\nextern \"C\" {{\n#endif\n").unwrap();
+        write!(h, "\n#ifndef BEARHUG_{guard}_H\n#define BEARHUG_{guard}_H\n#include <stdbool.h>\n#include <stdint.h>\n#ifdef __cplusplus\nextern \"C\" {{\n#endif\n").unwrap();
         for (i, f) in insts.iter().enumerate().filter(|(_, f)| f.role == Role::Export) {
             let (notes, sig) = self.told(&f.name);
             h.push('\n');
@@ -1760,21 +1760,21 @@ impl Gen<'_> {
             write!(h, "\n// Runs `main`. When it comes back, every motor has its `off` value.\nvoid {}_main(void);\n", c_word(lib)).unwrap();
         }
         if mcu {
-            h.push_str("\n// Call this from a timer interrupt, every millisecond or so. It says when the\n// rules of the motors are due. If a motor is on and the program doesn't come\n// round to them for a tenth of a second, it gives every motor its `off` value\n// from inside the interrupt and calls `dyno_halt`.\nvoid dyno_tick(void);\n// Says where the stack of the program ends: its lowest address. Then a function\n// that never stops calling itself ends with a message before the stack is full.\nvoid dyno_stack(void *lowest);\n");
+            h.push_str("\n// Call this from a timer interrupt, every millisecond or so. It says when the\n// rules of the motors are due. If a motor is on and the program doesn't come\n// round to them for a tenth of a second, it gives every motor its `off` value\n// from inside the interrupt and calls `bearhug_halt`.\nvoid bearhug_tick(void);\n// Says where the stack of the program ends: its lowest address. Then a function\n// that never stops calling itself ends with a message before the stack is full.\nvoid bearhug_stack(void *lowest);\n");
         }
         if mcu {
-            h.push_str("\n// Looks at the rules of the motors.\nvoid dyno_look(void);\n// The normal end: every motor gets its `off` value, and none runs after it.\nvoid dyno_stop(void);\n// The program failed: the same, and what a motor gets `on crash` too.\nvoid dyno_failed(void);\n");
+            h.push_str("\n// Looks at the rules of the motors.\nvoid bearhug_look(void);\n// The normal end: every motor gets its `off` value, and none runs after it.\nvoid bearhug_stop(void);\n// The program failed: the same, and what a motor gets `on crash` too.\nvoid bearhug_failed(void);\n");
         } else {
             let w = c_word(lib);
-            write!(h, "\n// Looks at the rules of the motors.\nvoid {w}_dyno_look(void);\n// The normal end: every motor gets its `off` value, and none runs after it.\nvoid {w}_dyno_stop(void);\n// The program failed: the same, and what a motor gets `on crash` too.\nvoid {w}_dyno_failed(void);\n").unwrap();
+            write!(h, "\n// Looks at the rules of the motors.\nvoid {w}_bearhug_look(void);\n// The normal end: every motor gets its `off` value, and none runs after it.\nvoid {w}_bearhug_stop(void);\n// The program failed: the same, and what a motor gets `on crash` too.\nvoid {w}_bearhug_failed(void);\n").unwrap();
             // each library has its own motors, so with two of them the short names say too little
-            write!(h, "\n// The same three by their short names, for a program with one Dyno library.\n// With two, each has its own motors: say which one, as in `{w}_dyno_look()`.\n#ifndef DYNO_SHORT_NAMES\n#define DYNO_SHORT_NAMES\nstatic inline void dyno_look(void) {{ {w}_dyno_look(); }}\nstatic inline void dyno_stop(void) {{ {w}_dyno_stop(); }}\nstatic inline void dyno_failed(void) {{ {w}_dyno_failed(); }}\n#else\n#define dyno_look() with_two_dyno_libraries_say_which_one_as_in_{w}_dyno_look()\n#define dyno_stop() with_two_dyno_libraries_say_which_one_as_in_{w}_dyno_stop()\n#define dyno_failed() with_two_dyno_libraries_say_which_one_as_in_{w}_dyno_failed()\n#endif\n").unwrap();
+            write!(h, "\n// The same three by their short names, for a program with one Bearhug library.\n// With two, each has its own motors: say which one, as in `{w}_bearhug_look()`.\n#ifndef BEARHUG_SHORT_NAMES\n#define BEARHUG_SHORT_NAMES\nstatic inline void bearhug_look(void) {{ {w}_bearhug_look(); }}\nstatic inline void bearhug_stop(void) {{ {w}_bearhug_stop(); }}\nstatic inline void bearhug_failed(void) {{ {w}_bearhug_failed(); }}\n#else\n#define bearhug_look() with_two_bearhug_libraries_say_which_one_as_in_{w}_bearhug_look()\n#define bearhug_stop() with_two_bearhug_libraries_say_which_one_as_in_{w}_bearhug_stop()\n#define bearhug_failed() with_two_bearhug_libraries_say_which_one_as_in_{w}_bearhug_failed()\n#endif\n").unwrap();
         }
         if mcu {
-            h.push_str("\n// The program calls these four. Write them in your firmware.\n// Seconds since the chip started. It never goes back, and `dyno_tick` asks it too.\ndouble dyno_now(void);\n// Waits that long.\nvoid dyno_sleep(double seconds);\n// Where `print` and messages go, such as a serial port.\nvoid dyno_write(const char *text, int n);\n// The program failed and the motors are off. This must not come back.\nvoid dyno_halt(void);\n");
+            h.push_str("\n// The program calls these four. Write them in your firmware.\n// Seconds since the chip started. It never goes back, and `bearhug_tick` asks it too.\ndouble bearhug_now(void);\n// Waits that long.\nvoid bearhug_sleep(double seconds);\n// Where `print` and messages go, such as a serial port.\nvoid bearhug_write(const char *text, int n);\n// The program failed and the motors are off. This must not come back.\nvoid bearhug_halt(void);\n");
         }
         if insts.iter().any(|f| f.ext && f.role == Role::Sensor(true)) {
-            let name = if mcu { "dyno_taken".to_string() } else { format!("{}_dyno_taken", c_word(lib)) };
+            let name = if mcu { "bearhug_taken".to_string() } else { format!("{}_bearhug_taken", c_word(lib)) };
             write!(h, "\n// The function of a sensor with `fresh` can call this before it gives its\n// reading: the reading was taken that many seconds ago. `fresh` counts from then.\nvoid {name}(double seconds_ago);\n").unwrap();
         }
         // every motor, sensor and other function that the program takes from C

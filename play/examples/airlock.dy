@@ -1,4 +1,4 @@
-// Two doors that must never be open together. Press Check: Dyno tries every
+// Two doors that must never be open together. Press Check: Bearhug tries every
 // order of the actions and shows the shortest one that breaks the rule.
 // The fix is `on open_outer when !inner { outer = true }`. Then press Run.
 

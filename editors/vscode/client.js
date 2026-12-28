@@ -1,4 +1,4 @@
-// Talks to `dyno lsp`: starts it, sends it messages, and gives back what it
+// Talks to `bearhug lsp`: starts it, sends it messages, and gives back what it
 // says. Editors usually take a package for this, and this extension has none.
 const { spawn } = require('child_process');
 

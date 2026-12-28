@@ -1,4 +1,4 @@
-//! `dyno safety arm.dy`: what the declarations of a program say about each of
+//! `bearhug safety arm.dy`: what the declarations of a program say about each of
 //! its motors, on one page. For every motor its range, its `off` value and
 //! its rules, for every rule the sensors it asks, and what is left of the rule
 //! while one of them has no reading. Nothing here comes from running the
@@ -329,7 +329,7 @@ fn each(e: &Expr, f: &mut dyn FnMut(&Expr)) {
     }
 }
 
-/// What `dyno safety` knows about one rule and one sensor it can reach.
+/// What `bearhug safety` knows about one rule and one sensor it can reach.
 struct Without {
     /// the sensor as the rule writes it, `angle(j)`, or its name
     sensor: String,

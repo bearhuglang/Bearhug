@@ -5,8 +5,8 @@
 // here knows that: with a C file for its motor and its sensors, the same
 // program drives a real one.
 //
-//   dyno test lift.dy
-//   dyno sim lift.dy, and then python run.py
+//   bearhug test lift.dy
+//   bearhug sim lift.dy, and then python run.py
 
 type Speed = -0.4m/s..=0.4m/s
 

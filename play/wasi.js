@@ -1,13 +1,13 @@
-// What dyno.wasm expects around it, in a browser: its arguments, a few files
+// What bearhug.wasm expects around it, in a browser: its arguments, a few files
 // that are only in memory, somewhere to print, and a clock. It is the part of
-// WASI (wasi_snapshot_preview1) that `dyno` calls, written out by hand.
+// WASI (wasi_snapshot_preview1) that `bearhug` calls, written out by hand.
 //
 // The clock is made up. It only moves when the program looks at it or sleeps,
 // and a sleep is over at once. So `every 10ms` runs as fast as it can, and
 // `now()` still counts the time that the program asked for.
 //
 // A page loads this in a worker with `importScripts('wasi.js')`, and
-// play/test.mjs loads the same file in node. Both get `dynoRun`.
+// play/test.mjs loads the same file in node. Both get `bearhugRun`.
 (function (root) {
     'use strict';
 
@@ -37,24 +37,24 @@
         return parts.join('/');
     }
 
-    // Runs `dyno` once, from its start to its end.
+    // Runs `bearhug` once, from its start to its end.
     //
-    //   module   dyno.wasm, compiled
-    //   args     what stands after `dyno` on a command line: ['test', 'pump.dy']
+    //   module   bearhug.wasm, compiled
+    //   args     what stands after `bearhug` on a command line: ['test', 'pump.dy']
     //   files    { 'pump.dy': 'the program' }, as texts or as bytes
-    //   stdin    a text, for `dyno fmt -`
+    //   stdin    a text, for `bearhug fmt -`
     //   write    called with 1 or 2 and a text for all that is printed, as it comes
     //   most     how many bytes it may print before it is stopped
     //
     // Gives { code } as a command line would see it. When the program did not
     // come to an end by itself, `code` is null and `stopped` says why:
     // 'output' (it printed more than `most`), 'memory' (it asked for more than
-    // dyno.wasm may have), 'stack' (the browser's own stack was full) or
+    // bearhug.wasm may have), 'stack' (the browser's own stack was full) or
     // 'crash', with what the browser said in `said`.
-    function dynoRun(module, options) {
+    function bearhugRun(module, options) {
         const utf8 = new TextEncoder();
         const bytes = (x) => (typeof x === 'string' ? utf8.encode(x) : x);
-        const args = ['dyno'].concat(options.args || []).map((a) => utf8.encode(a + '\0'));
+        const args = ['bearhug'].concat(options.args || []).map((a) => utf8.encode(a + '\0'));
         const files = new Map();
         for (const [name, text] of Object.entries(options.files || {})) files.set(plain(name), bytes(text));
         const write = options.write || (() => {});
@@ -213,7 +213,7 @@
                 return open.delete(fd) ? 0 : BADF;
             },
 
-            // A terminal is a device that can't be searched. `dyno` prints
+            // A terminal is a device that can't be searched. `bearhug` prints
             // every line at once when it has one, and that is wanted here.
             fd_fdstat_get(fd, ptr) {
                 const f = open.get(fd);
@@ -286,7 +286,7 @@
             path_create_directory: () => ROFS,
         };
 
-        // a call that is not above, in a later dyno.wasm, says that it is not there
+        // a call that is not above, in a later bearhug.wasm, says that it is not there
         const imports = {};
         for (const want of WebAssembly.Module.imports(module)) {
             if (want.kind !== 'function') continue;
@@ -319,5 +319,5 @@
         }
     }
 
-    root.dynoRun = dynoRun;
+    root.bearhugRun = bearhugRun;
 })(typeof self !== 'undefined' ? self : globalThis);

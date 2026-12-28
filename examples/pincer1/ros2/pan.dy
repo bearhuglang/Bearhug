@@ -1,7 +1,7 @@
 // The pan joint of Pincer1's arm, as a library for the ROS 2 node in src.
-// CMakeLists.txt builds it with `dyno lib pan.dy`.
+// CMakeLists.txt builds it with `bearhug lib pan.dy`.
 //
-//   dyno test pan.dy
+//   bearhug test pan.dy
 
 // At 0.3 rad/s and with readings that may be 600 ms old, the joint can be 0.18 rad
 // further than a rule thinks. So the window of the rules is 0.35 rad, and the

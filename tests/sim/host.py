@@ -116,13 +116,13 @@ elif what == "exports":
     print("light:", crane.light(7), w.lamp)
     for _ in range(100):
         run(0.01)
-        crane.dyno_look()
+        crane.bearhug_look()
     print("after a second: %.1f m" % w.rope)
     w.door = False
     run(0.01)
-    crane.dyno_look()
+    crane.bearhug_look()
     print("the door is open:", w.speed, crane.lower(0.3))
-    crane.dyno_stop()
+    crane.bearhug_stop()
     print("stopped:", crane.lower(-0.1), w.lamp)
 
 elif what == "panic":
@@ -138,7 +138,7 @@ elif what == "panic":
         crane.lower(0.3)
     except RuntimeError as e:
         print("after it:", e)
-    crane.dyno_stop()
+    crane.bearhug_stop()
     print("python goes on")
 
 elif what == "motor":
@@ -240,11 +240,11 @@ elif what == "away":
     give()
     print("lower:", crane.lower(0.3))
     run(0.09)
-    crane.dyno_look()
+    crane.bearhug_look()
     print("90 ms are fine:", w.speed)
     run(0.3)
     try:
-        crane.dyno_look()
+        crane.bearhug_look()
     except crane.Stuck as e:
         print("stuck:", e)
     print("the winch:", w.speed)

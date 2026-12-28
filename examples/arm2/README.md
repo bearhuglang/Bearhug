@@ -19,7 +19,7 @@ from.
 ## Without servos
 
 ```sh
-dyno test arm2.dy
+bearhug test arm2.dy
 python3 ../../drivers/standin.py sts --ids 1,2
 ```
 
@@ -27,7 +27,7 @@ The stand-in prints the name of its port, such as `port /dev/ttys004`. Give
 that to the program, in a second terminal:
 
 ```sh
-STS_PORT=/dev/ttys004 dyno run arm2.dy hw.c ../../drivers/sts.c
+STS_PORT=/dev/ttys004 bearhug run arm2.dy hw.c ../../drivers/sts.c
 ```
 
 The program prints this, after about seven seconds:
@@ -59,7 +59,7 @@ steps a second.
 Things to try: Ctrl+C in the middle of a move. Start the stand-in with
 `--quiet-after 3` and the servos stop answering after three seconds, or with
 `--stuck` and they can't turn. Add `--record` to the run and play it again
-with `dyno replay arm2.dy` and the name of the recording.
+with `bearhug replay arm2.dy` and the name of the recording.
 
 ## With servos
 

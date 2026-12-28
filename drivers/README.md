@@ -1,6 +1,6 @@
 # Servo drivers
 
-A motor and a sensor of a Dyno program are C functions. For a bus servo that
+A motor and a sensor of a Bearhug program are C functions. For a bus servo that
 used to mean writing its serial protocol in C first. These files do that part,
 so that the C side of a joint is two lines.
 
@@ -47,7 +47,7 @@ bool shoulder_angle(double *out) { return sts_angle(&bus, 1, out); }
 ```
 
 ```sh
-STS_PORT=/dev/ttyUSB0 dyno run arm.dy hw.c sts.c
+STS_PORT=/dev/ttyUSB0 bearhug run arm.dy hw.c sts.c
 ```
 
 The port can also stand in the C file, `static sts_bus bus = {"/dev/ttyUSB0"};`,
@@ -58,9 +58,9 @@ or 2000000. An angle is in radians, with 0 in the middle of the servo's turn.
 If your joint counts from somewhere else or the other way round, change it in
 these two functions. From C++ the headers can be used as they are.
 
-In a library, `dyno lib arm.dy`, the driver is linked where the library is
+In a library, `bearhug lib arm.dy`, the driver is linked where the library is
 used: `cc main.c hw.c sts.c -L. -larm -lm -lpthread`. That was built and run
-once, with no servo. In a node that `dyno ros2` writes, the motors and the
+once, with no servo. In a node that `bearhug ros2` writes, the motors and the
 sensors are topics and not C functions, so a driver has no place there. Make
 a library and call it from a node of your own, as
 [examples/pincer1](../examples/pincer1) does with its own C side. A driver
@@ -71,7 +71,7 @@ to see it move against the stand-in.
 
 ## What a driver does
 
-A thread of the driver talks to the bus, and the functions that Dyno calls only
+A thread of the driver talks to the bus, and the functions that Bearhug calls only
 hand numbers over. A round of the thread takes 10 ms, or as long as the servos
 need to answer if that is more: first every servo that is driven is sent the
 next place to go, then each servo is asked where it is. A round has to stay
@@ -90,7 +90,7 @@ stand-in: at 57,600 baud the places for six Dynamixel servos alone are 8 ms on
 the wire.
 
 **Readings.** A reading is given once. If nothing new came since the last
-call, the answer is "no reading", and Dyno keeps the last one for as long as
+call, the answer is "no reading", and Bearhug keeps the last one for as long as
 `fresh` says. A servo that has stopped answering gives no reading from the
 next call on. A reading that has waited more than 50 ms for the program to ask
 is not given either, so a rule sees a reading that is at most `fresh` plus
@@ -105,14 +105,14 @@ can't turn as fast as it is told, is not sent on and on. When the servo stops
 answering, the place stops with its last reading.
 
 A speed stays until the next call. Nothing in the driver stops a joint because
-the program has not called for a while: a Dyno program may sleep with a motor
+the program has not called for a while: a Bearhug program may sleep with a motor
 on, and its rules are looked at all that time.
 
 **A stop.** At a speed of 0 the place stays where it is. The servo goes the
 rest of the way to it, which is the little that it was behind, and holds
 there. A servo that was the whole 0.1 rad behind would go on pushing, so it is
 told to stay where it has got to. The call comes back when that is on its way
-to the servo: it is safe in a signal handler, where Dyno sends it at Ctrl+C
+to the servo: it is safe in a signal handler, where Bearhug sends it at Ctrl+C
 and after a crash, and uses no lock, no memory and no stdio. That holds for a
 speed of 0 only, so the `off` value of a joint has to be `0rad/s`.
 

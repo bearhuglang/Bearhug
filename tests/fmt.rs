@@ -1,4 +1,4 @@
-//! `dyno fmt`: ugly programs and what they come out as, and the ways to call
+//! `bearhug fmt`: ugly programs and what they come out as, and the ways to call
 //! it. That every program of the examples and of tests/cases says the same
 //! afterwards, and comes back from a spoiled layout, is tried in src/fmt.rs.
 
@@ -6,21 +6,21 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
-/// What `dyno fmt` prints for a program on stdin, what it complains about,
+/// What `bearhug fmt` prints for a program on stdin, what it complains about,
 /// and how it ends.
 fn fmt(text: &str, args: &[&str]) -> (String, String, i32) {
-    let mut c = dyno().arg("fmt").args(args).arg("-").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
+    let mut c = bearhug().arg("fmt").args(args).arg("-").stdin(Stdio::piped()).stdout(Stdio::piped()).stderr(Stdio::piped()).spawn().unwrap();
     c.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
     let o = c.wait_with_output().unwrap();
     (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap(), o.status.code().unwrap())
 }
 
 fn folder(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-fmt-{}-{name}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-fmt-{}-{name}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -444,7 +444,7 @@ fn check() {
     std::fs::write(&ugly, "fn main(){print( 1 )}\n").unwrap();
     std::fs::write(&fine, "fn main() { print(1) }\n").unwrap();
     let run = |args: &[&str]| {
-        let o = dyno().current_dir(&dir).arg("fmt").args(args).output().unwrap();
+        let o = bearhug().current_dir(&dir).arg("fmt").args(args).output().unwrap();
         (String::from_utf8(o.stdout).unwrap(), String::from_utf8(o.stderr).unwrap(), o.status.code().unwrap())
     };
 
@@ -461,18 +461,18 @@ fn check() {
     assert_eq!(run(&["ugly.dy", "fine.dy"]), (String::new(), String::new(), 0));
 
     let (out, err, code) = run(&[]);
-    assert!(code == 2 && out.is_empty() && err.contains("dyno fmt --check"), "{code}\n{err}");
+    assert!(code == 2 && out.is_empty() && err.contains("bearhug fmt --check"), "{code}\n{err}");
     let (_, err, code) = run(&["--chek", "ugly.dy"]);
     assert!(code == 2 && err.contains("unknown option --chek"), "{code}\n{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// `dyno --version` is the first line of what `dyno` says by itself.
+/// `bearhug --version` is the first line of what `bearhug` says by itself.
 #[test]
 fn version() {
-    let said = |args: &[&str]| String::from_utf8(dyno().args(args).output().unwrap().stdout).unwrap();
+    let said = |args: &[&str]| String::from_utf8(bearhug().args(args).output().unwrap().stdout).unwrap();
     let v = said(&["--version"]);
-    assert_eq!(v, format!("dyno {}\n", env!("CARGO_PKG_VERSION")));
+    assert_eq!(v, format!("bearhug {}\n", env!("CARGO_PKG_VERSION")));
     assert_eq!(said(&["-V"]), v);
     assert!(said(&["--help"]).starts_with(&v));
 }
@@ -485,7 +485,7 @@ fn not_a_program() {
     let broken = "fn main(){ let s = \"never closed }\n";
     std::fs::write(dir.join("broken.dy"), broken).unwrap();
     std::fs::write(dir.join("ugly.dy"), "fn main(){}\n").unwrap();
-    let o = dyno().current_dir(&dir).args(["fmt", "broken.dy", "gone.dy", "ugly.dy"]).output().unwrap();
+    let o = bearhug().current_dir(&dir).args(["fmt", "broken.dy", "gone.dy", "ugly.dy"]).output().unwrap();
     let err = String::from_utf8(o.stderr).unwrap();
     assert_eq!(o.status.code(), Some(2), "{err}");
     assert!(err.contains("error[D002]") && err.contains("broken.dy:1") && err.contains("can't read gone.dy"), "{err}");
@@ -513,6 +513,6 @@ fn examples() {
         }
     }
     assert!(files.len() >= 10, "found only {} examples", files.len());
-    let o = dyno().args(["fmt", "--check"]).args(&files).output().unwrap();
-    assert!(o.status.success(), "run `dyno fmt` on these:\n{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
+    let o = bearhug().args(["fmt", "--check"]).args(&files).output().unwrap();
+    assert!(o.status.success(), "run `bearhug fmt` on these:\n{}{}", String::from_utf8_lossy(&o.stdout), String::from_utf8_lossy(&o.stderr));
 }

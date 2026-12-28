@@ -5,15 +5,15 @@ use std::path::PathBuf;
 use std::process::Command;
 
 fn room(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-deep-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-deep-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     dir
 }
 
-fn dyno(cmd: &str, dir: &std::path::Path, program: &str) -> (Option<i32>, String, String) {
+fn bearhug(cmd: &str, dir: &std::path::Path, program: &str) -> (Option<i32>, String, String) {
     let file = dir.join("it.dy");
     std::fs::write(&file, program).unwrap();
-    let o = Command::new(env!("CARGO_BIN_EXE_dyno")).arg(cmd).arg(&file).output().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg(cmd).arg(&file).output().unwrap();
     let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");
     (o.status.code(), text(&o.stdout), text(&o.stderr))
 }
@@ -52,7 +52,7 @@ fn refused() {
         for (what, program) in shapes(n) {
             // `test` runs the program in here, and `fmt` reads only its words
             for cmd in ["check", "test"] {
-                let (code, _, err) = dyno(cmd, &dir, &program);
+                let (code, _, err) = bearhug(cmd, &dir, &program);
                 assert!(code == Some(1) && (err.contains("error[D099]") || what == "texts in texts" && err.contains("error[D002]")), "{what}, {n} deep, `{cmd}`: {code:?}\n{}", err.chars().take(400).collect::<String>());
             }
         }
@@ -66,18 +66,18 @@ fn runs() {
     // the last ones stop at a mistake of another kind, or sooner
     let whole = |s: &(&str, String)| !["fields", "a pattern", "texts in texts"].contains(&s.0);
     for (what, program) in shapes(100).into_iter().filter(whole).chain(shapes(25).into_iter().filter(|s| s.0 == "texts in texts")) {
-        let (code, out, err) = dyno("run", &dir, &program);
+        let (code, out, err) = bearhug("run", &dir, &program);
         assert!(code == Some(0), "{what}: {code:?} {out}\n{}", err.chars().take(600).collect::<String>());
     }
     let _ = std::fs::remove_dir_all(&dir);
 }
 
-/// Without a C compiler, as `dyno test` and the browser run it.
+/// Without a C compiler, as `bearhug test` and the browser run it.
 #[test]
 fn a_long_sum() {
     let dir = room("sum");
     let program = format!("test \"sum\" {{\n    assert {}1 == 600\n}}\n", "1 + ".repeat(599));
-    let (code, out, err) = dyno("test", &dir, &program);
+    let (code, out, err) = bearhug("test", &dir, &program);
     assert!(code == Some(0), "{code:?} {out}\n{}", err.chars().take(600).collect::<String>());
     let _ = std::fs::remove_dir_all(&dir);
 }

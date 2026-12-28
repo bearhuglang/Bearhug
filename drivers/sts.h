@@ -1,5 +1,5 @@
 // Feetech STS and SMS bus servos, such as the STS3215 of the SO-100 and SO-101
-// arms, for the C side of a Dyno program.
+// arms, for the C side of a Bearhug program.
 //
 // Written from Feetech's documents and tried against a stand-in that speaks
 // the protocol (standin.py). Never run on a real servo. README.md has what to
@@ -8,8 +8,8 @@
 //   static sts_bus bus;
 //   void shoulder(double v) { sts_speed(&bus, 1, v); }                    // motor fn shoulder(v: Speed)
 //   bool shoulder_angle(double *out) { return sts_angle(&bus, 1, out); }  // sensor fn shoulder_angle() -> rad? fresh 100ms
-#ifndef DYNO_STS_H
-#define DYNO_STS_H
+#ifndef BEARHUG_STS_H
+#define BEARHUG_STS_H
 #include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {

@@ -1,13 +1,13 @@
 """Runs lift.dy against a MuJoCo model of the platform, and checks what it did.
 
-    dyno sim lift.dy        # writes lift.py and the library next to it
+    bearhug sim lift.dy        # writes lift.py and the library next to it
     python run.py           # needs `pip install mujoco`
 """
 import os
 
 import mujoco
 
-import lift  # made by `dyno sim lift.dy`
+import lift  # made by `bearhug sim lift.dy`
 
 here = os.path.dirname(os.path.abspath(__file__))
 model = mujoco.MjModel.from_xml_path(os.path.join(here, "lift.xml"))

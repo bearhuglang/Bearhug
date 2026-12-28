@@ -1,13 +1,13 @@
 //! A program built to run against a simulator. On a robot the motors and the
 //! sensors are C functions and the clock is the computer's. Here all three are
-//! Python functions, and `dyno sim` writes the C functions that call them.
+//! Python functions, and `bearhug sim` writes the C functions that call them.
 use super::*;
 
 /// The names that the Python module has for itself. An exported function with
 /// one of them gets a `_` at its end there.
 pub const WORDS: &[&str] = &["time", "sensor", "motor", "main", "Panic", "Stuck"];
 
-/// `dyno_look` and the two next to it get another name inside, so that the
+/// `bearhug_look` and the two next to it get another name inside, so that the
 /// ones Python calls can have theirs.
 pub const SETTINGS: &str = "#define DY_SIM\n#undef DY_API\n#define DY_API(name) dy_inner_##name\n";
 
@@ -38,19 +38,19 @@ const RUNTIME: &str = r#"
 // sensor and each motor. Each says -1 when it raised.
 static const char dy_sim_name[] = @name@;
 static void (*dy_sim_given[@count@])(void);
-void dy_sim_py_give(int place, void (*f)(void)) DY_SYMBOL(@w@_dyno_give);
+void dy_sim_py_give(int place, void (*f)(void)) DY_SYMBOL(@w@_bearhug_give);
 void dy_sim_py_give(int place, void (*f)(void)) {
     if (place >= 0 && place < @count@) dy_sim_given[place] = f;
 }
-int dy_sim_py_how(void) DY_SYMBOL(@w@_dyno_how);
+int dy_sim_py_how(void) DY_SYMBOL(@w@_bearhug_how);
 int dy_sim_py_how(void) { return dy_sim_how; }
-const char *dy_sim_py_said(void) DY_SYMBOL(@w@_dyno_said);
+const char *dy_sim_py_said(void) DY_SYMBOL(@w@_bearhug_said);
 const char *dy_sim_py_said(void) { return dy_sim_text; }
 
 // Ctrl+C can reach one of the functions before it has caught anything. Python
 // says so here, and what the function gave back counts for nothing then.
 static volatile int dy_sim_lost;
-void dy_sim_py_lost(void) DY_SYMBOL(@w@_dyno_lost);
+void dy_sim_py_lost(void) DY_SYMBOL(@w@_bearhug_lost);
 void dy_sim_py_lost(void) { dy_sim_lost = 1; }
 #define DY_SIM_RAISED(r) ((r) < 0 || dy_sim_lost)
 
@@ -88,18 +88,18 @@ static double dy_sim_clock(void) {
 static double dy_sim_left; // when the last call went back to Python with a motor on
 static bool dy_sim_away;
 
-double dyno_now(void) {
+double bearhug_now(void) {
     double t = dy_sim_clock();
     if (dy_sim_away) {
         dy_sim_away = false;
-        if (DY_SIM_ON() && t - dy_sim_left > 0.1) dy_sim_fail(3, "stopped: a motor was on, and the simulator ran for %g s between two calls into the program. A robot stops a program that is away for a tenth of a second: call at least every 50 ms while a motor is on, `dyno_look()` if there is nothing to ask", t - dy_sim_left);
+        if (DY_SIM_ON() && t - dy_sim_left > 0.1) dy_sim_fail(3, "stopped: a motor was on, and the simulator ran for %g s between two calls into the program. A robot stops a program that is away for a tenth of a second: call at least every 50 ms while a motor is on, `bearhug_look()` if there is nothing to ask", t - dy_sim_left);
     }
     return t;
 }
 
 // A wait may come back early, after one step of the simulator for example. It
 // is asked again until the time is over.
-void dyno_sleep(double seconds) {
+void bearhug_sleep(double seconds) {
     int (*f)(double) = (int (*)(double))dy_sim_given[1];
     if (!f) dy_sim_fail(4, "the program waits, and has nothing that lets the simulator run. Give it first: `%s.time(now, sleep)`", dy_sim_name);
     bool on = DY_SIM_ON();
@@ -134,15 +134,15 @@ static void dy_sim_leave(void) {
     fflush(stdout); \
 } while (0)
 
-void dy_sim_py_look(void) DY_SYMBOL(@w@_dyno_look);
+void dy_sim_py_look(void) DY_SYMBOL(@w@_bearhug_look);
 void dy_sim_py_look(void) { DY_SIM_CALL(DY_API(look)()); }
-void dy_sim_py_stop(void) DY_SYMBOL(@w@_dyno_stop);
+void dy_sim_py_stop(void) DY_SYMBOL(@w@_bearhug_stop);
 void dy_sim_py_stop(void) { DY_SIM_CALL(DY_API(stop)()); }
-void dy_sim_py_failed(void) DY_SYMBOL(@w@_dyno_failed);
+void dy_sim_py_failed(void) DY_SYMBOL(@w@_bearhug_failed);
 void dy_sim_py_failed(void) { DY_SIM_CALL(DY_API(failed)()); }
 "#;
 
-const PYTHON: &str = r#""""Made by `dyno sim @from@`. Change @from@, not this file.
+const PYTHON: &str = r#""""Made by `bearhug sim @from@`. Change @from@, not this file.
 
 The program in @from@, built to run against a simulator. Its clock, its
 sensors and its motors are Python functions. Give every one of them first:
@@ -181,11 +181,11 @@ class Stuck(RuntimeError):
     value. On a robot such a program is stuck, and is ended."""
 
 
-_lib.@w@_dyno_how.restype = _c.c_int
-_lib.@w@_dyno_said.restype = _c.c_char_p
-_lib.@w@_dyno_give.restype = None
-_lib.@w@_dyno_give.argtypes = [_c.c_int, _c.c_void_p]
-_lib.@w@_dyno_lost.restype = None
+_lib.@w@_bearhug_how.restype = _c.c_int
+_lib.@w@_bearhug_said.restype = _c.c_char_p
+_lib.@w@_bearhug_give.restype = None
+_lib.@w@_bearhug_give.argtypes = [_c.c_int, _c.c_void_p]
+_lib.@w@_bearhug_lost.restype = None
 _given = {}      # the functions that were given, by their place in the library
 _raised = None   # what one of them raised, until the call into the program is back
 _inside = False  # the program is at work
@@ -223,10 +223,10 @@ def _call(f, *values):
         result = f(*values)
     finally:
         _inside = False
-    how = _lib.@w@_dyno_how()
+    how = _lib.@w@_bearhug_how()
     if how == 0:
         return result
-    text = _lib.@w@_dyno_said().decode("utf-8", "replace").strip()
+    text = _lib.@w@_bearhug_said().decode("utf-8", "replace").strip()
     if text.startswith("panic at "):
         text = text[9:]
     error, _raised = _raised, None
@@ -254,7 +254,7 @@ def _give(place, kind, f):
         raise RuntimeError("the program is at work, and its functions can't change in there")
     _wrapper = call.__code__
     _given[place] = kind(call)
-    _lib.@w@_dyno_give(place, _c.cast(_given[place], _c.c_void_p))
+    _lib.@w@_bearhug_give(place, _c.cast(_given[place], _c.c_void_p))
 
 
 def _lost(unraisable):
@@ -267,7 +267,7 @@ def _lost(unraisable):
         return _earlier(unraisable)
     if _raised is None:
         _raised = unraisable.exc_value
-    _lib.@w@_dyno_lost()
+    _lib.@w@_bearhug_lost()
 
 
 _wrapper = None
@@ -368,16 +368,16 @@ def main():
 
 const PYTHON_END: &str = r#"
 
-_look = _c_function("@w@_dyno_look", None)
-_stop = _c_function("@w@_dyno_stop", None)
+_look = _c_function("@w@_bearhug_look", None)
+_stop = _c_function("@w@_bearhug_stop", None)
 
 
-def dyno_look():
+def bearhug_look():
     """Looks at the rules of the motors."""
     _look()
 
 
-def dyno_stop():
+def bearhug_stop():
     """The normal end: every motor gets its `off` value, and none runs after it."""
     if _whole and _over is None:
         _stop()
@@ -386,7 +386,7 @@ def dyno_stop():
 def _leave():
     # Python ends, so the program does: every motor gets its `off` value
     if _whole and _over is None and not _inside:
-        _lib.@w@_dyno_failed()
+        _lib.@w@_bearhug_failed()
 
 
 _atexit.register(_leave)
@@ -529,7 +529,7 @@ impl Gen<'_> {
             list.push((format!("{lib}.{}(\"{}\", f)", if p.motor { "motor" } else { "sensor" }, p.name), quiet(&p.said)));
         }
         if let Some(first) = self.ck.settings.first() {
-            list.push((format!("{lib}.dyno_set({}=...)", first.name), "what it is started with, if not what the program says".to_string()));
+            list.push((format!("{lib}.bearhug_set({}=...)", first.name), "what it is started with, if not what the program says".to_string()));
         }
         if insts.iter().any(|f| f.name == "main" && !f.test) {
             list.push((format!("{lib}.main()"), "runs `main`".to_string()));

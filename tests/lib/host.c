@@ -37,7 +37,7 @@ int main(int argc, char **argv) {
     const char *what = argc > 1 ? argv[1] : "";
     double m = 0;
     setvbuf(stdout, NULL, _IONBF, 0);
-    if (!strcmp(what, "early")) dyno_stop();
+    if (!strcmp(what, "early")) bearhug_stop();
     if (!strcmp(what, "blind")) blind = true;
     printf("asked for 250: %d\n", (int)pump_run(250));
     printf("power now %d\n", (int)pump_power_now());
@@ -56,7 +56,7 @@ int main(int argc, char **argv) {
     if (!strcmp(what, "crash")) abort();
     if (!strcmp(what, "failed")) {
         // the program above failed, and takes its time to leave
-        dyno_failed();
+        bearhug_failed();
         wait_ms(300);
         printf("asked after it failed: %d\n", (int)pump_run(40));
         return 4;
@@ -64,17 +64,17 @@ int main(int argc, char **argv) {
     if (!strcmp(what, "panic")) pump_third(7);
     if (!strcmp(what, "thread")) from_another_thread();
     if (!strcmp(what, "after")) {
-        dyno_stop();
+        bearhug_stop();
         printf("asked after the end: %d\n", (int)pump_run(40));
         return 0;
     }
     lid = false;
     for (int i = 0; i < 4; i++) {
         wait_ms(10);
-        dyno_look();
+        bearhug_look();
     }
     printf("asked with the lid open: %d\n", (int)pump_run(40));
     printf("third is %d\n", (int)pump_third(2));
-    dyno_stop();
+    bearhug_stop();
     return 0;
 }

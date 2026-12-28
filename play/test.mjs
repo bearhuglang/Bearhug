@@ -1,9 +1,9 @@
-// Tries dyno.wasm the way the page runs it: `node play/test.mjs path/to/dyno.wasm`.
+// Tries bearhug.wasm the way the page runs it: `node play/test.mjs path/to/bearhug.wasm`.
 // Every run goes through start.js, worker.js and wasi.js, the files the page
 // loads. Only the browser around them is stood in for: its Worker is made
 // from node's.
 //
-// At the end every case in tests/cases runs through dyno.wasm too, so that the
+// At the end every case in tests/cases runs through bearhug.wasm too, so that the
 // language is the same in a browser as it is on a computer.
 import assert from 'node:assert';
 import { readFileSync, readdirSync } from 'node:fs';
@@ -31,7 +31,7 @@ async function main() {
 
     const wasm = process.argv[2];
     if (!wasm) {
-        console.error('which dyno.wasm? `node play/test.mjs target/wasm32-wasip1/release/dyno.wasm`');
+        console.error('which bearhug.wasm? `node play/test.mjs target/wasm32-wasip1/release/bearhug.wasm`');
         process.exit(2);
     }
     const module = new WebAssembly.Module(readFileSync(wasm));
@@ -52,7 +52,7 @@ async function main() {
     }
 
     // One press of a button: what was printed, in the order it came, and how it ended.
-    function dyno(args, files, more = {}) {
+    function bearhug(args, files, more = {}) {
         return new Promise((done) => {
             const job = { worker: () => new PageWorker(), module, args, files, seconds: 5, most: 1 << 18, ...more };
             const got = { out: '', err: '', all: '' };
@@ -60,8 +60,8 @@ async function main() {
                 got[fd === 1 ? 'out' : 'err'] += text;
                 got.all += text;
             };
-            job.done = (result) => done({ ...got, ...result, note: dynoNote(result, job, got.all !== '') });
-            const stop = dynoStart(job);
+            job.done = (result) => done({ ...got, ...result, note: bearhugNote(result, job, got.all !== '') });
+            const stop = bearhugStart(job);
             if (more.stopAfter) setTimeout(stop, more.stopAfter);
         });
     }
@@ -85,8 +85,8 @@ async function main() {
     // ---- the examples of the page ----
 
     await it('the page offers exactly the programs in play/examples', () => {
-        assert.deepStrictEqual(dynoExamples.map((e) => e.file).sort(), readdirSync(new URL('examples', import.meta.url)).sort());
-        for (const e of dynoExamples) assert.ok(['run', 'test', 'check'].includes(e.press) && e.title && e.about, e.file);
+        assert.deepStrictEqual(bearhugExamples.map((e) => e.file).sort(), readdirSync(new URL('examples', import.meta.url)).sort());
+        for (const e of bearhugExamples) assert.ok(['run', 'test', 'check'].includes(e.press) && e.title && e.about, e.file);
     });
 
     const shows = {
@@ -149,17 +149,17 @@ async function main() {
         },
     };
 
-    for (const e of dynoExamples) {
+    for (const e of bearhugExamples) {
         await it(`${e.file}: ${e.press}`, async () => {
             const want = shows[e.file];
             assert.ok(want, 'nothing here says what it shows');
-            const r = await dyno([e.press, e.file], { [e.file]: example(e.file) });
+            const r = await bearhug([e.press, e.file], { [e.file]: example(e.file) });
             assert.strictEqual(r.all, want.all);
             assert.strictEqual(r.code, want.code);
             assert.strictEqual(r.note, null);
         });
-        await it(`${e.file}: laid out the way \`dyno fmt\` does`, async () => {
-            const r = await dyno(['fmt', '--check', e.file], { [e.file]: example(e.file) });
+        await it(`${e.file}: laid out the way \`bearhug fmt\` does`, async () => {
+            const r = await bearhug(['fmt', '--check', e.file], { [e.file]: example(e.file) });
             assert.deepStrictEqual([r.all, r.code], ['', 0]);
         });
     }
@@ -167,22 +167,22 @@ async function main() {
     // the comments in two of them say how to fix the program, and what to press then
     await it('units.dy: fixed as its comments say, it runs', async () => {
         const fixed = example('units.dy').replace('burn(4.45, 1s)', 'burn(4.45N, 1s)').replace('turn(400deg)', 'turn(Elbow.clamp(400deg))');
-        const r = await dyno(['run', 'units.dy'], { 'units.dy': fixed });
+        const r = await bearhug(['run', 'units.dy'], { 'units.dy': fixed });
         assert.deepStrictEqual([r.all, r.code], [text('a push of 4.45 newton seconds', 'turning to 90.0 degrees'), 0]);
     });
     await it('airlock.dy: fixed as its comment says, it runs', async () => {
         const fixed = example('airlock.dy').replace('on open_outer { outer = true }', 'on open_outer when !inner { outer = true }');
         assert.notStrictEqual(fixed, example('airlock.dy'));
-        const r = await dyno(['run', 'airlock.dy'], { 'airlock.dy': fixed });
+        const r = await bearhug(['run', 'airlock.dy'], { 'airlock.dy': fixed });
         assert.deepStrictEqual([r.all, r.code], [text('inner true, outer false, the outer door opened: false'), 0]);
     });
 
     // ---- what the buttons can meet ----
 
-    await it('the version is the first thing `dyno` prints by itself', async () => {
+    await it('the version is the first thing `bearhug` prints by itself', async () => {
         const version = /^version = "(.+)"$/m.exec(readFileSync(new URL('../Cargo.toml', import.meta.url), 'utf8'))[1];
-        const r = await dyno([], {});
-        assert.strictEqual(r.err.split('\n')[0], `dyno ${version}`);
+        const r = await bearhug([], {});
+        assert.strictEqual(r.err.split('\n')[0], `bearhug ${version}`);
         assert.strictEqual(r.code, 1);
     });
 
@@ -223,7 +223,7 @@ async function main() {
                 '    assert set_pump(60)',
                 '}',
             );
-        const r = await dyno(['test', 'pump.dy'], { 'pump.dy': program });
+        const r = await bearhug(['test', 'pump.dy'], { 'pump.dy': program });
         assert.strictEqual(
             r.all,
             text(
@@ -246,7 +246,7 @@ async function main() {
 
     await it('a panic, after what was printed before it', async () => {
         const program = text('fn main() {', '    let xs = [1, 2, 3]', '    var i = 0', '    while i < 5 {', '        print(xs[i])', '        i += 1', '    }', '}');
-        const r = await dyno(['run', 'list.dy'], { 'list.dy': program });
+        const r = await bearhug(['run', 'list.dy'], { 'list.dy': program });
         assert.strictEqual(r.all, text('1', '2', '3', 'panic at list.dy:5: index 3 is outside a list of 3'));
         assert.strictEqual(r.out, text('1', '2', '3'));
         assert.strictEqual(r.code, 101);
@@ -254,57 +254,57 @@ async function main() {
 
     await it('a program that needs C code is told so, by `run` and by `test`', async () => {
         const program = pump + text('extern fn checksum(n: int) -> int', '', 'fn main() {', '    if !set_pump(60) { print("the pump may not run") }', '}', '', 'test "the sum" {', '    assert checksum(2) == 4', '}');
-        const run = await dyno(['run', 'pump.dy'], { 'pump.dy': program });
+        const run = await bearhug(['run', 'pump.dy'], { 'pump.dy': program });
         assert.deepStrictEqual([run.all, run.code, run.note], [text('pump.dy is not run directly: `lid_closed` is C code'), 4, null]);
-        const test = await dyno(['test', 'pump.dy'], { 'pump.dy': program });
+        const test = await bearhug(['test', 'pump.dy'], { 'pump.dy': program });
         assert.deepStrictEqual([test.all, test.code, test.note], [text('pump.dy is not run directly: `checksum` is an `extern fn`, which is C code'), 4, null]);
         // and nothing here can build
-        const build = await dyno(['build', 'pump.dy'], { 'pump.dy': program });
-        assert.match(build.err, /^`dyno build` gives the program to a C compiler, and as WebAssembly `dyno` can't start one/);
+        const build = await bearhug(['build', 'pump.dy'], { 'pump.dy': program });
+        assert.match(build.err, /^`bearhug build` gives the program to a C compiler, and as WebAssembly `bearhug` can't start one/);
         assert.strictEqual(build.code, 1);
     });
 
     await it('a loop that never ends is ended from outside, with what it printed', async () => {
         const program = text('fn main() {', '    print("going round")', '    var n = 0', '    while true { n += 1 }', '}');
-        const r = await dyno(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
+        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
         assert.deepStrictEqual([r.all, r.code, r.stopped], [text('going round'), null, 'time']);
         assert.match(r.note, /^stopped after 1 seconds without an end/);
     });
 
     await it('so is an `every` that is never left, which takes no time to wait here', async () => {
         const program = text('fn main() {', '    var n = 0', '    every 10ms { n += 1 }', '}');
-        const r = await dyno(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
+        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
         assert.deepStrictEqual([r.all, r.code, r.stopped], ['', null, 'time']);
     });
 
     await it('the stop button ends a run', async () => {
         const program = text('fn main() {', '    while true {}', '}');
         const before = Date.now();
-        const r = await dyno(['run', 'round.dy'], { 'round.dy': program }, { stopAfter: 300 });
+        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { stopAfter: 300 });
         assert.deepStrictEqual([r.code, r.stopped, r.note], [null, 'button', 'stopped']);
         assert.ok(Date.now() - before < 3000);
     });
 
     await it('a program that prints without end is ended when the page has enough', async () => {
         const program = text('fn main() {', '    var n = 0', '    while true {', '        print("line {n}")', '        n += 1', '    }', '}');
-        const r = await dyno(['run', 'lines.dy'], { 'lines.dy': program }, { most: 20000 });
+        const r = await bearhug(['run', 'lines.dy'], { 'lines.dy': program }, { most: 20000 });
         assert.deepStrictEqual([r.code, r.stopped, r.note], [null, 'output', 'stopped: it printed more than this page keeps']);
         assert.ok(r.out.startsWith(text('line 0', 'line 1', 'line 2')));
         assert.ok(r.out.length > 20000 && r.out.length < 21000, `${r.out.length} bytes`);
     });
 
-    await it('a program that asks for memory without end is ended at the limit of dyno.wasm', async () => {
+    await it('a program that asks for memory without end is ended at the limit of bearhug.wasm', async () => {
         const program = text('fn main() {', '    print("more and more")', '    var xs = [0]', '    while true { xs.push(1) }', '}');
-        const r = await dyno(['run', 'more.dy'], { 'more.dy': program }, { seconds: 30 });
+        const r = await bearhug(['run', 'more.dy'], { 'more.dy': program }, { seconds: 30 });
         // what Rust says about it is left out, and the page says it
         assert.deepStrictEqual([r.code, r.stopped, r.all], [null, 'memory', text('more and more')]);
         assert.match(r.note, /^stopped: it asked for more memory than a program gets on this page/);
     });
 
-    // the stack that dyno.wasm is built with has room for it, and the usual one has not
+    // the stack that bearhug.wasm is built with has room for it, and the usual one has not
     await it('a sum of six hundred numbers in one line', async () => {
         const program = text('fn main() {', `    print(${'1 + '.repeat(599)}1)`, '}');
-        const r = await dyno(['run', 'sum.dy'], { 'sum.dy': program });
+        const r = await bearhug(['run', 'sum.dy'], { 'sum.dy': program });
         assert.deepStrictEqual([r.all, r.code], [text('600'), 0]);
     });
 
@@ -323,14 +323,14 @@ async function main() {
             '}',
         );
         const before = Date.now();
-        const r = await dyno(['run', 'hour.dy'], { 'hour.dy': program });
+        const r = await bearhug(['run', 'hour.dy'], { 'hour.dy': program });
         assert.deepStrictEqual([r.all, r.code], [text('101 rounds, and true'), 0]);
         assert.ok(Date.now() - before < 3000);
     });
 
     await it('a function that never stops calling itself gets the panic, and the next test still runs', async () => {
         const program = text('fn down(n: int) -> int {', '    down(n + 1) + 1', '}', '', 'test "down" {', '    assert down(1) > 0', '}', '', 'test "after it" {', '    assert 1 + 1 == 2', '}');
-        const r = await dyno(['test', 'down.dy'], { 'down.dy': program });
+        const r = await bearhug(['test', 'down.dy'], { 'down.dy': program });
         assert.strictEqual(r.all, text('  down.dy:2: `down` called itself too deeply, the stack is full', 'FAIL  down', 'ok    after it', '', '1 passed, 1 failed'));
         assert.strictEqual(r.code, 1);
     });
@@ -349,33 +349,33 @@ async function main() {
             '    print(chain(200000) == chain(200000))',
             '}',
         );
-        const r = await dyno(['run', 'chain.dy'], { 'chain.dy': program });
+        const r = await bearhug(['run', 'chain.dy'], { 'chain.dy': program });
         assert.deepStrictEqual([r.all, r.code, r.stopped], ['', null, 'stack']);
         assert.match(r.note, /^stopped: the browser's stack is full/);
     });
 
     await it('letters that are not ASCII, in a text, a comment and the name of the file', async () => {
         const program = text('// größer als 3 µm, 角度', 'fn main() {', '    let name = "Zoë, 日本語, 🤖"', '    print("{name}: {name.len} bytes")', '    print(4.5um)', '}');
-        const r = await dyno(['run', 'größe.dy'], { 'größe.dy': program });
+        const r = await bearhug(['run', 'größe.dy'], { 'größe.dy': program });
         assert.deepStrictEqual([r.all, r.code], [text('Zoë, 日本語, 🤖: 21 bytes', '4.5e-06 m'), 0]);
         // a mistake behind such letters points at the right column
         const wrong = text('fn main() {', '    let name = "日本語"; let n: int = "🤖"', '}');
-        const bad = await dyno(['check', 'größe.dy'], { 'größe.dy': wrong });
+        const bad = await bearhug(['check', 'größe.dy'], { 'größe.dy': wrong });
         assert.strictEqual(bad.code, 1);
         assert.match(bad.err, / --> größe\.dy:2:/);
     });
 
     await it('an empty program', async () => {
-        const check = await dyno(['check', 'empty.dy'], { 'empty.dy': '' });
+        const check = await bearhug(['check', 'empty.dy'], { 'empty.dy': '' });
         assert.deepStrictEqual([check.all, check.code, check.note], ['', 0, 'no mistakes']);
-        const run = await dyno(['run', 'empty.dy'], { 'empty.dy': '' });
+        const run = await bearhug(['run', 'empty.dy'], { 'empty.dy': '' });
         assert.deepStrictEqual([run.all, run.code, run.note], [text('empty.dy has no `fn main()`'), 1, null]);
-        const test = await dyno(['test', 'empty.dy'], { 'empty.dy': '' });
+        const test = await bearhug(['test', 'empty.dy'], { 'empty.dy': '' });
         assert.deepStrictEqual([test.all, test.code, test.note], [text('empty.dy has no tests'), 0, null]);
     });
 
     await it('a program that ends without a word gets one from the page', async () => {
-        const r = await dyno(['run', 'quiet.dy'], { 'quiet.dy': text('fn main() {', '    let n = 1 + 1', '}') });
+        const r = await bearhug(['run', 'quiet.dy'], { 'quiet.dy': text('fn main() {', '    let n = 1 + 1', '}') });
         assert.deepStrictEqual([r.all, r.code, r.note], ['', 0, 'it came to its end and printed nothing']);
     });
 
@@ -384,30 +384,30 @@ async function main() {
         for (let i = 0; i < 1000; i++) lines.push(`fn add${i}(x: int) -> int {`, `    x + ${i}`, '}', `test "add${i}" { assert add${i}(1) == ${i + 1} }`);
         lines.push('fn main() {', '    var sum = 0', ...Array.from({ length: 1000 }, (_, i) => `    sum += add${i}(0)`), '    print(sum)', '}');
         const files = { 'long.dy': text(...lines) };
-        const run = await dyno(['run', 'long.dy'], files);
+        const run = await bearhug(['run', 'long.dy'], files);
         assert.deepStrictEqual([run.all, run.code], [text('499500'), 0]);
-        const test = await dyno(['test', 'long.dy'], files);
+        const test = await bearhug(['test', 'long.dy'], files);
         assert.ok(test.out.endsWith(text('ok    add999', '', '1000 passed, 0 failed')), test.all.slice(-200));
         // a mistake on its last line is found there
-        const bad = await dyno(['check', 'long.dy'], { 'long.dy': files['long.dy'] + 'fn last() -> int { 1m }\n' });
+        const bad = await bearhug(['check', 'long.dy'], { 'long.dy': files['long.dy'] + 'fn last() -> int { 1m }\n' });
         assert.match(bad.err, / --> long\.dy:5005:/);
     });
 
     await it('a file that another one uses', async () => {
         const files = { 'main.dy': text('use hw', 'fn main() {', '    print(reach() + 1cm)', '}'), 'hw.dy': text('fn reach() -> cm { 40cm }') };
-        const r = await dyno(['run', 'main.dy'], files);
+        const r = await bearhug(['run', 'main.dy'], files);
         assert.deepStrictEqual([r.all, r.code], [text('0.41000000000000003 m'), 0]);
-        const missing = await dyno(['run', 'main.dy'], { 'main.dy': files['main.dy'] });
+        const missing = await bearhug(['run', 'main.dy'], { 'main.dy': files['main.dy'] });
         assert.deepStrictEqual([missing.all, missing.code], [text("can't read hw.dy: No such file or directory (os error 44)"), 1]);
     });
 
-    await it('a program on stdin, for `dyno fmt -`', async () => {
-        const r = await dyno(['fmt', '-'], {}, { stdin: 'fn main(){\nprint( 1+1 )\n}\n' });
+    await it('a program on stdin, for `bearhug fmt -`', async () => {
+        const r = await bearhug(['fmt', '-'], {}, { stdin: 'fn main(){\nprint( 1+1 )\n}\n' });
         assert.deepStrictEqual([r.out, r.code], [text('fn main() {', '    print(1 + 1)', '}'), 0]);
     });
 
     await it('nothing is written: the files are only read', async () => {
-        const r = await dyno(['fmt', 'messy.dy'], { 'messy.dy': 'fn main(){\nprint( 1+1 )\n}\n' });
+        const r = await bearhug(['fmt', 'messy.dy'], { 'messy.dy': 'fn main(){\nprint( 1+1 )\n}\n' });
         assert.match(r.err, /^can't write messy\.dy: /);
         assert.strictEqual(r.code, 2);
     });
@@ -445,16 +445,16 @@ async function main() {
             '}',
         );
         const files = { 'net.dy': program, 'limits.txt': 'max 40' };
-        const r = await dyno(['run', 'net.dy'], files);
+        const r = await bearhug(['run', 'net.dy'], files);
         assert.deepStrictEqual([r.all, r.code], [text('max 40', "can't write log.txt: not allowed", "can't open port 0: no network here", "can't connect to robot.local:502: no network here"), 0]);
-        const t = await dyno(['test', 'net.dy'], files);
+        const t = await bearhug(['test', 'net.dy'], files);
         assert.deepStrictEqual([t.out, t.code], [text('ok    with stand-ins', '', '1 passed, 0 failed'), 0]);
     });
 
-    await it('the guide is in there, and `dyno emit` prints C code', async () => {
-        const guide = await dyno(['guide'], {});
+    await it('the guide is in there, and `bearhug emit` prints C code', async () => {
+        const guide = await bearhug(['guide'], {});
         assert.deepStrictEqual([guide.out, guide.code], [readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8'), 0]);
-        const c = await dyno(['emit', 'one.dy'], { 'one.dy': text('fn main() {', '    print(1)', '}') });
+        const c = await bearhug(['emit', 'one.dy'], { 'one.dy': text('fn main() {', '    print(1)', '}') });
         assert.ok(c.code === 0 && c.out.includes('#include <stdio.h>') && c.out.includes('int main('), c.all.slice(0, 300));
     });
 
@@ -462,7 +462,7 @@ async function main() {
 
     // tests/cases.rs says what the endings mean. Here a case runs the direct
     // way only, and one that needs C code is told so and left out.
-    await it('every case in tests/cases, through dyno.wasm', async () => {
+    await it('every case in tests/cases, through bearhug.wasm', async () => {
         const dir = new URL('../tests/cases/', import.meta.url);
         const cases = [];
         for (const file of readdirSync(dir).filter((f) => f.endsWith('.txt')).sort()) {
@@ -482,12 +482,12 @@ async function main() {
             const files = { 'case.dy': c.code };
             if (kind === 'error') {
                 const [code, said] = cut(arg, ' ');
-                const r = await dyno(['check', 'case.dy'], files);
+                const r = await bearhug(['check', 'case.dy'], files);
                 if (r.code === 1 && r.err.includes(`error[${code}]`) && r.err.includes(said)) ways['as the case says']++;
                 else wrong.push([c, r]);
                 return;
             }
-            const r = await dyno([kind === 'tests' || kind === 'fails' ? 'test' : 'run', 'case.dy'], files, { seconds: 60, most: 1 << 24 });
+            const r = await bearhug([kind === 'tests' || kind === 'fails' ? 'test' : 'run', 'case.dy'], files, { seconds: 60, most: 1 << 24 });
             const [out, err] = [r.out.trimEnd(), r.err.trimEnd()];
             const good = {
                 out: r.code === 0 && out === c.want,
@@ -522,5 +522,5 @@ async function main() {
         console.error(`${failed.length} of ${tried.length + failed.length} did not go as expected`);
         process.exit(1);
     }
-    console.log('dyno.wasm does what the page needs');
+    console.log('bearhug.wasm does what the page needs');
 }

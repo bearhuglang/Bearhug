@@ -1,7 +1,7 @@
-// A base that drives towards a wall. `dyno ros2 base.dy` makes it a ROS 2 node:
+// A base that drives towards a wall. `bearhug ros2 base.dy` makes it a ROS 2 node:
 // the sensor, the motor and `go` are its topics.
 //
-//   dyno test base.dy
+//   bearhug test base.dy
 
 type Speed = -0.5m/s..=0.5m/s
 

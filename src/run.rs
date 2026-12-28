@@ -1,6 +1,6 @@
-//! Runs the checked program inside `dyno`, without the C compiler: the same
+//! Runs the checked program inside `bearhug`, without the C compiler: the same
 //! trees gen.rs writes C from, and at every step what the C does there, with
-//! the same texts. `dyno test` uses it, so that a test run is not a build.
+//! the same texts. `bearhug test` uses it, so that a test run is not a build.
 //!
 //! What can't be done exactly here is never guessed: `able` says no before
 //! anything runs, and the program is built instead. A new kind of node, type
@@ -35,7 +35,7 @@ const PRIMS: &[&str] = &[
 ];
 
 /// Those of them that the C library works out, and not to the last digit the
-/// same in every C library. `dyno` for Windows, and the one for any Linux, is
+/// same in every C library. `bearhug` for Windows, and the one for any Linux, is
 /// not linked to the C library that a built program gets.
 const FROM_LIBM: &[&str] = &["sin", "cos", "tan", "asin", "acos", "atan", "atan2", "exp", "ln"];
 const OTHER_LIBM: bool = cfg!(any(windows, target_env = "musl"));
@@ -338,7 +338,7 @@ pub fn able(ck: &Checker, tests: bool) -> Result<(), String> {
             } else if let (E::Prim("serial_open", _), false) = (&e.kind, tests || f.test) {
                 why = Some("`serial_open` needs the serial ports of the system, and only a built program reaches them".to_string());
             } else if let (E::Prim(p, _), true) = (&e.kind, OTHER_LIBM && matches!(e.kind, E::Prim(p, _) if FROM_LIBM.contains(&p))) {
-                why = Some(format!("`{p}` comes from the C library, and this `dyno` has another one than a built program"));
+                why = Some(format!("`{p}` comes from the C library, and this `bearhug` has another one than a built program"));
             } else if let (E::Prim(p, _), false) = (&e.kind, known(e)) {
                 why = Some(format!("`{p}` is not run here yet"));
             } else if !known(e) {

@@ -1,4 +1,4 @@
-// Reads what `dyno check --json` prints: one mistake on each line.
+// Reads what `bearhug check --json` prints: one mistake on each line.
 // Lines and columns start at 1 there, and at 0 in the editor.
 function mistakes(output) {
     const found = [];
@@ -12,7 +12,7 @@ function mistakes(output) {
         }
         if (typeof m.file !== 'string' || typeof m.line !== 'number') continue;
         const start = { line: m.line - 1, col: Math.max(m.col - 1, 0) };
-        // an older dyno doesn't say where it ends
+        // an older bearhug doesn't say where it ends
         let end = { line: (m.end_line || m.line) - 1, col: Math.max((m.end_col || m.col + 1) - 1, 0) };
         if (end.line < start.line || (end.line === start.line && end.col <= start.col)) {
             end = { line: start.line, col: start.col + 1 };

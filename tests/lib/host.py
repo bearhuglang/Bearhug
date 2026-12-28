@@ -59,16 +59,16 @@ if what == "slow":
     model.start()
     while model.is_alive():
         time.sleep(0.01)
-        pump.dyno_look()
+        pump.bearhug_look()
     say(f"power after the slow answer {pump.power_now()}")
 if what == "after":
-    pump.dyno_stop()
+    pump.bearhug_stop()
     say(f"asked after the end: {pump.run(40)}")
     sys.exit(0)
 pump._lib.open_lid()
 for _ in range(4):
     time.sleep(0.01)
-    pump.dyno_look()
+    pump.bearhug_look()
 say(f"asked with the lid open: {pump.run(40)}")
 say(f"third is {pump.third(2)}")
-pump.dyno_stop()
+pump.bearhug_stop()

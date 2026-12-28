@@ -1,5 +1,5 @@
 // Hiwonder and LewanSoul bus servos, such as the LX-16A, the LX-224 and the
-// HTD-45H. For the C side of a Dyno program.
+// HTD-45H. For the C side of a Bearhug program.
 //
 // Written from the maker's protocol document and tried against a stand-in
 // that speaks the protocol (standin.py). Never run on a real servo. README.md
@@ -8,8 +8,8 @@
 //   static lx_bus bus;
 //   void shoulder(double v) { lx_speed(&bus, 1, v); }                    // motor fn shoulder(v: Speed)
 //   bool shoulder_angle(double *out) { return lx_angle(&bus, 1, out); }  // sensor fn shoulder_angle() -> rad? fresh 100ms
-#ifndef DYNO_LX_H
-#define DYNO_LX_H
+#ifndef BEARHUG_LX_H
+#define BEARHUG_LX_H
 #include <stdbool.h>
 #ifdef __cplusplus
 extern "C" {

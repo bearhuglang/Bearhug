@@ -1,4 +1,4 @@
-//! Talks to `dyno mcp` the way the client of an AI agent does: one JSON
+//! Talks to `bearhug mcp` the way the client of an AI agent does: one JSON
 //! message on a line, and one line back for each request.
 
 use std::io::{BufRead, BufReader, Write};
@@ -49,10 +49,10 @@ fn plain(s: &str) -> String {
 
 impl Client {
     fn start(name: &str) -> Client {
-        let dir = std::env::temp_dir().join(format!("dyno-agent-{}-{name}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("bearhug-agent-{}-{name}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        let mut k = Command::new(env!("CARGO_BIN_EXE_dyno"));
+        let mut k = Command::new(env!("CARGO_BIN_EXE_bearhug"));
         k.arg("mcp").env("TMPDIR", &dir).env("TMP", &dir).env("TEMP", &dir);
         let mut child = k.stdin(Stdio::piped()).stdout(Stdio::piped()).spawn().unwrap();
         let out = BufReader::new(child.stdout.take().unwrap());
@@ -74,7 +74,7 @@ impl Client {
     }
 
     fn next(&mut self) -> String {
-        self.from.recv_timeout(Duration::from_secs(30)).expect("no answer from dyno mcp")
+        self.from.recv_timeout(Duration::from_secs(30)).expect("no answer from bearhug mcp")
     }
 
     /// Asks, and gives what comes after the id in the answer. The server says
@@ -115,7 +115,7 @@ impl Client {
         let code = self.child.wait().unwrap().code().unwrap();
         let left: Vec<String> = std::fs::read_dir(&self.dir).unwrap().map(|f| f.unwrap().file_name().to_string_lossy().into_owned()).collect();
         // on Windows a folder can stay for a moment after the program in it is gone
-        assert!(cfg!(windows) || !left.iter().any(|f| f.starts_with("dyno-mcp-")), "{left:?}");
+        assert!(cfg!(windows) || !left.iter().any(|f| f.starts_with("bearhug-mcp-")), "{left:?}");
         let _ = std::fs::remove_dir_all(&self.dir);
         code
     }
@@ -130,7 +130,7 @@ fn hello() {
     let mut c = Client::start("hello");
     for (asked, version) in [("2024-11-05", "2024-11-05"), ("2025-03-26", "2025-03-26"), ("2025-06-18", "2025-06-18"), ("1999-01-01", "2025-06-18")] {
         let hello = c.ask("initialize", &format!("{{\"protocolVersion\":\"{asked}\",\"capabilities\":{{}},\"clientInfo\":{{\"name\":\"tests\",\"version\":\"0\"}}}}"));
-        let info = format!("\"serverInfo\":{{\"name\":\"dyno\",\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION"));
+        let info = format!("\"serverInfo\":{{\"name\":\"bearhug\",\"version\":\"{}\"}}", env!("CARGO_PKG_VERSION"));
         assert_eq!(hello, format!("\"result\":{{\"protocolVersion\":\"{version}\",\"capabilities\":{{\"tools\":{{}}}},{info}}}"));
     }
     assert_eq!(c.ask("ping", "{}"), "\"result\":{}");
@@ -152,7 +152,7 @@ fn faults() {
     let pump = "type Power = 0..=100\n\nsensor fn level() -> cm? fresh 500ms\n\nmotor fn pump(p: Power)\n    when p == 0 || level() > 5cm\n    off 0\n\ntest \"it runs\" {\n    given level() = 9cm\n    assert pump(50)\n}\n";
     let (said, failed) = c.source("faults", pump);
     assert!(!failed && said.contains("1 passed, 0 failed") && said.contains("level quiet") && said.contains("motors off 500 ms later"), "{said}");
-    assert!(said.ends_with("3 runs with a fault, 0 to look at\n`dyno test --faults` ended with exit code 0"), "{said}");
+    assert!(said.ends_with("3 runs with a fault, 0 to look at\n`bearhug test --faults` ended with exit code 0"), "{said}");
 }
 
 #[test]
@@ -202,20 +202,20 @@ fn check() {
 #[test]
 fn test() {
     let mut c = Client::start("test");
-    assert_eq!(c.source("test", GOOD), ("ok    adds\n\n1 passed, 0 failed\n`dyno test` ended with exit code 0".to_string(), false));
+    assert_eq!(c.source("test", GOOD), ("ok    adds\n\n1 passed, 0 failed\n`bearhug test` ended with exit code 0".to_string(), false));
     let fails = format!("{GOOD}test \"wrong\" {{ assert 1 + 1 == 3 }}\n");
     let (said, failed) = c.source("test", &fails);
     assert!(!failed, "{said}");
     for part in ["ok    adds\n", "FAIL  wrong\n", "source.dy:4: assert 1 + 1 == 3\n", "left:  2\n", "\n1 passed, 1 failed\n"] {
         assert!(said.contains(part), "no {part:?} in {said}");
     }
-    assert!(said.ends_with("\n`dyno test` ended with exit code 1"), "{said}");
+    assert!(said.ends_with("\n`bearhug test` ended with exit code 1"), "{said}");
     let at = c.save("fails.dy", &fails);
     let (said, failed) = c.call("test", &format!("{{\"path\":{}}}", path(&at)));
     assert!(!failed && said.contains("fails.dy:4: assert 1 + 1 == 3\n") && said.ends_with("exit code 1"), "{said}");
     // a program with a mistake has no tests to run
     let (said, failed) = c.source("test", BAD);
-    assert!(!failed && said.starts_with("error[D011]") && said.ends_with("\n1 mistake\n`dyno test` ended with exit code 1"), "{said}");
+    assert!(!failed && said.starts_with("error[D011]") && said.ends_with("\n1 mistake\n`bearhug test` ended with exit code 1"), "{said}");
     assert_eq!(c.end(), 0);
 }
 
@@ -224,12 +224,12 @@ fn stopped() {
     let mut c = Client::start("stopped");
     // a test that prints without end is not waited for
     let (said, failed) = c.source("test", "test \"loud\" {\n    while true { print(\"again and again and again and again and again\") }\n}\n");
-    assert!(failed && said.starts_with("again and again") && said.ends_with("\n`dyno test` was stopped: it had printed more than 4 MB"), "{}", &said[said.len().saturating_sub(300)..]);
+    assert!(failed && said.starts_with("again and again") && said.ends_with("\n`bearhug test` was stopped: it had printed more than 4 MB"), "{}", &said[said.len().saturating_sub(300)..]);
     assert!(said.len() < 70_000 && said.contains(" bytes are left out here]\n"), "{}", said.len());
     assert_eq!(c.source("check", GOOD), ("no mistakes".to_string(), false));
     // of a test that says a lot and ends, the start and the end come back
     let (said, failed) = c.source("test", "test \"long\" {\n    for i in 0..3000 { print(\"line {i} of a test that says a lot\") }\n}\n");
-    assert!(!failed && said.starts_with("line 0 of a test that says a lot\nline 1 of") && said.ends_with("\nline 2999 of a test that says a lot\nok    long\n\n1 passed, 0 failed\n`dyno test` ended with exit code 0"), "{}", &said[said.len() - 300..]);
+    assert!(!failed && said.starts_with("line 0 of a test that says a lot\nline 1 of") && said.ends_with("\nline 2999 of a test that says a lot\nok    long\n\n1 passed, 0 failed\n`bearhug test` ended with exit code 0"), "{}", &said[said.len() - 300..]);
     let left: Vec<&str> = said.lines().filter(|l| !l.starts_with("line ") && !l.is_empty()).collect();
     assert!(left.len() == 4 && left[0].starts_with('[') && left[0].ends_with(" bytes are left out here]"), "{left:?}");
     assert!(said.len() > 50_000 && said.len() < 61_000, "{}", said.len());
@@ -255,7 +255,7 @@ fn guide() {
     let (said, failed) = c.call("guide", "{}");
     assert!(!failed && said == whole, "{}", said.len());
     let (said, failed) = c.call("guide", "{\"section\":\"tests\"}");
-    assert!(!failed && said.starts_with("## Tests\n") && said.contains("`dyno test file.dy` runs them."), "{said}");
+    assert!(!failed && said.starts_with("## Tests\n") && said.contains("`bearhug test file.dy` runs them."), "{said}");
     assert_eq!(said.matches("\n## ").count(), 0, "{said}");
     for name in [" COMMANDS ", "## Commands"] {
         assert_eq!(c.call("guide", &format!("{{\"section\":\"{name}\"}}")).0.lines().next(), Some("## Commands"));
@@ -270,7 +270,7 @@ fn replay() {
     let mut c = Client::start("replay");
     let program = c.save("hello.dy", "fn main() {\n    let _ = now()\n    print(\"hi\")\n}\n");
     let exe = c.dir.join(if cfg!(windows) { "hello.exe" } else { "hello" });
-    let built = Command::new(env!("CARGO_BIN_EXE_dyno")).arg("build").arg(&program).arg("--record").arg("-o").arg(&exe).output().unwrap();
+    let built = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("build").arg(&program).arg("--record").arg("-o").arg(&exe).output().unwrap();
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
     let recording = c.dir.join("hello.rec");
     // RUN names what a program for another machine is started with
@@ -278,10 +278,10 @@ fn replay() {
     if std::env::var("RUN").is_ok() {
         run.arg(&exe);
     }
-    assert!(run.env("DYNO_RECORD", &recording).output().unwrap().status.success());
+    assert!(run.env("BEARHUG_RECORD", &recording).output().unwrap().status.success());
     let (said, failed) = c.call("replay", &format!("{{\"path\":{},\"recording\":{}}}", path(&program), path(&recording)));
-    assert!(!failed && said.contains("hi\n") && said.contains("the same run again: ") && said.ends_with("\n`dyno replay` ended with exit code 0"), "{said}");
-    // a file that is no recording is an answer of `dyno replay`, and one that is not there is none
+    assert!(!failed && said.contains("hi\n") && said.contains("the same run again: ") && said.ends_with("\n`bearhug replay` ended with exit code 0"), "{said}");
+    // a file that is no recording is an answer of `bearhug replay`, and one that is not there is none
     let (said, failed) = c.call("replay", &format!("{{\"path\":{},\"recording\":{}}}", path(&program), path(&program)));
     assert!(!failed && said.contains("is not a recording") && said.ends_with("exit code 1"), "{said}");
     let (said, failed) = c.call("replay", &format!("{{\"path\":{},\"recording\":{}}}", path(&program), path(&c.dir.join("none.rec"))));
@@ -325,7 +325,7 @@ fn quiet() {
     c.line("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}");
     c.line("{\"jsonrpc\":\"2.0\",\"method\":\"notifications/cancelled\",\"params\":{\"requestId\":1}}");
     c.line("{\"jsonrpc\":\"2.0\",\"method\":\"tools/list\"}");
-    c.line("{\"jsonrpc\":\"2.0\",\"method\":\"dyno/nothing\",\"params\":{}}");
+    c.line("{\"jsonrpc\":\"2.0\",\"method\":\"bearhug/nothing\",\"params\":{}}");
     c.line("");
     c.line("{\"jsonrpc\":\"2.0\",\"id\":9,\"result\":{}}");
     assert_eq!(c.ask("ping", "{}"), "\"result\":{}");

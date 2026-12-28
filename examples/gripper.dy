@@ -1,5 +1,5 @@
 // A gripper that holds an egg without breaking it. It is a library for the C++
-// program in gripper.cpp: `dyno lib examples/gripper.dy`.
+// program in gripper.cpp: `bearhug lib examples/gripper.dy`.
 
 type Force = 0N..=4N
 

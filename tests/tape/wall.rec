@@ -1,4 +1,4 @@
-dyno recording 1
+bearhug recording 1
 program wall.dy
 sensor range_ahead() -> m?
 sensor lid_closed() -> bool

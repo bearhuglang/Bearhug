@@ -1,5 +1,5 @@
 // Firmware for the tests on a real kind of chip: a Cortex-M3, on the board
-// `mps2-an385` as QEMU plays it. PROGRAM is the `main` of the Dyno program.
+// `mps2-an385` as QEMU plays it. PROGRAM is the `main` of the Bearhug program.
 #include <stddef.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -16,12 +16,12 @@
 
 extern char bss_start[], bss_end[], heap_start[], heap_end[], stack_low[], stack_top[];
 void PROGRAM(void);
-void dyno_tick(void);
-void dyno_stack(void *lowest);
+void bearhug_tick(void);
+void bearhug_stack(void *lowest);
 
 static volatile uint32_t ms;
 
-double dyno_now(void) {
+double bearhug_now(void) {
     uint32_t a, left;
     do { // again if the interrupt came in between
         a = ms;
@@ -30,11 +30,11 @@ double dyno_now(void) {
     return a * 1e-3 + (double)(CLOCK / 1000 - 1 - left) / CLOCK;
 }
 
-void dyno_sleep(double seconds) {
-    for (double end = dyno_now() + seconds; dyno_now() < end;) __asm__ volatile("wfi");
+void bearhug_sleep(double seconds) {
+    for (double end = bearhug_now() + seconds; bearhug_now() < end;) __asm__ volatile("wfi");
 }
 
-void dyno_write(const char *text, int n) {
+void bearhug_write(const char *text, int n) {
     for (int i = 0; i < n; i++) {
         while (UART_STATE & 1) {}
         UART_DATA = (uint8_t)text[i];
@@ -50,12 +50,12 @@ static void leave(uint32_t code) {
     for (;;) {}
 }
 
-void dyno_halt(void) { leave(101); }
+void bearhug_halt(void) { leave(101); }
 
 // `printf` of the C code for the motors ends up here.
 int _write(int file, const char *text, int n) {
     (void)file;
-    dyno_write(text, n);
+    bearhug_write(text, n);
     return n;
 }
 
@@ -69,12 +69,12 @@ void *_sbrk(ptrdiff_t n) {
 static void every_ms(void) {
     ms++;
 #ifndef NO_TICK
-    dyno_tick();
+    bearhug_tick();
 #endif
 }
 
 static void fault(void) {
-    dyno_write("the chip crashed\n", 17);
+    bearhug_write("the chip crashed\n", 17);
     leave(102);
 }
 
@@ -86,7 +86,7 @@ void reset(void) {
     TIMER_NOW = 0;
     TIMER_CTRL = 7;
     setvbuf(stdout, NULL, _IONBF, 0);
-    dyno_stack(stack_low + 8192); // `printf` in the motor functions needs that much
+    bearhug_stack(stack_low + 8192); // `printf` in the motor functions needs that much
     PROGRAM();
     leave(0);
 }

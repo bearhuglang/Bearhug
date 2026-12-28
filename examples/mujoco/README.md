@@ -1,4 +1,4 @@
-# A Dyno program against MuJoCo
+# A Bearhug program against MuJoCo
 
 `lift.dy` is a platform on a mast. It goes to the height that somebody asks
 for, and parks when nobody asks any more. Its drive may never run with the
@@ -6,17 +6,17 @@ guard open, never up past 1 m and never down past 5 cm. `lift.xml` is a MuJoCo
 model of it: a 2 kg plate on a slide, gravity, a mast that ends at 1.1 m, and
 a drive that is told how fast to go.
 
-`dyno sim` builds the program so that its motor, its sensors and its clock are
+`bearhug sim` builds the program so that its motor, its sensors and its clock are
 Python functions, and `run.py` gives it the ones of the model. No line of
 `lift.dy` knows about a simulator, and nobody writes C.
 
 ## Run it
 
-You need `dyno`, a C compiler, Python and `pip install mujoco`.
+You need `bearhug`, a C compiler, Python and `pip install mujoco`.
 
 ```sh
-dyno test lift.dy       # the tests of the program, which need no simulator
-dyno sim lift.dy        # writes lift.py and liblift.so (.dylib on a Mac, lift.dll on Windows)
+bearhug test lift.dy       # the tests of the program, which need no simulator
+bearhug sim lift.dy        # writes lift.py and liblift.so (.dylib on a Mac, lift.dll on Windows)
 python run.py
 ```
 
@@ -53,4 +53,4 @@ This ran with MuJoCo 4.2.0 and Python 3.12 on a Mac with Apple silicon. It
 runs on Linux and on Windows on GitHub after every push, with the MuJoCo that
 pip installs there, and gave the same numbers with 4.2.0. The platform is made
 up: no real lift was driven by this program.
-The guide has the rest under "Against a simulator": `dyno guide`.
+The guide has the rest under "Against a simulator": `bearhug guide`.

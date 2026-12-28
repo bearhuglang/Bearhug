@@ -108,10 +108,10 @@ fn build(c: &Case, i: usize, dir: &Path) -> Result<bool, String> {
     let file = dir.join(format!("case{i}.dy"));
     std::fs::write(&file, &c.code).unwrap();
     let (kind, arg) = split(&c.kind);
-    let dyno = || Command::new(env!("CARGO_BIN_EXE_dyno"));
+    let bearhug = || Command::new(env!("CARGO_BIN_EXE_bearhug"));
     if kind == "error" {
         let (code, text) = split(arg);
-        let (s, _, e) = run(dyno().arg("check").arg(&file));
+        let (s, _, e) = run(bearhug().arg("check").arg(&file));
         if s == 1 && e.contains(&format!("error[{code}]")) && e.contains(text) {
             return Ok(false);
         }
@@ -121,7 +121,7 @@ fn build(c: &Case, i: usize, dir: &Path) -> Result<bool, String> {
         if name == "bare" && !bare(c) {
             continue;
         }
-        let mut d = dyno();
+        let mut d = bearhug();
         d.arg("emit").arg(&file);
         if name == "release" {
             d.arg("--release");
@@ -142,10 +142,10 @@ fn build(c: &Case, i: usize, dir: &Path) -> Result<bool, String> {
         c.args(["-std=gnu11", "-w", "-fwrapv", "-fno-strict-aliasing", "-ffp-contract=off", "-c"]).args(flags).args(sanitizers(name));
         c.arg(format!("-Dmain=case{i}")).arg(&src).arg("-o").arg(src.with_extension("o"));
         // a program with a sensor from C has this one, and they all go into one file
-        c.arg(format!("-Ddyno_taken=taken{i}"));
+        c.arg(format!("-Dbearhug_taken=taken{i}"));
         if name == "bare" {
             // every program has these, and they all go into one file
-            c.args(["look", "stop", "failed", "tick", "stack"].map(|f| format!("-Ddyno_{f}={f}{i}")));
+            c.args(["look", "stop", "failed", "tick", "stack"].map(|f| format!("-Dbearhug_{f}={f}{i}")));
             c.arg("-DDY_STACK_ROOM=262144"); // the sanitizers make every call larger
         }
         let (s, _, e) = run(&mut c);
@@ -192,10 +192,10 @@ fn link(dir: &Path, name: &str, flags: &[&str], ids: &[usize]) {
     assert!(s == 0, "linking failed\n{e}");
 }
 
-/// Runs a case without the C compiler, as `dyno test` does when it can. The
+/// Runs a case without the C compiler, as `bearhug test` does when it can. The
 /// result is what the built program gave, or why the case can only be built.
 fn direct(c: &Case, i: usize, dir: &Path, built: &(i32, String, String)) -> Result<Option<String>, String> {
-    let mut d = Command::new(env!("CARGO_BIN_EXE_dyno"));
+    let mut d = Command::new(env!("CARGO_BIN_EXE_bearhug"));
     d.arg(if matches!(split(&c.kind).0, "tests" | "fails") { "test" } else { "run" }).arg(dir.join(format!("case{i}.dy"))).arg("--direct");
     let got = run_for_a_minute(&mut d, dir, &format!("{i}-direct"));
     if got.0 == 4 {
@@ -240,14 +240,14 @@ fn start(c: &Case, i: usize, dir: &Path) -> Result<Option<String>, String> {
         if name == "bare" && (!bare(c) || (tick == "0" && arg.contains("stopped: a motor was on"))) {
             continue;
         }
-        // DYNO_LEAKS counts what is left at a normal end. The sanitizer on Linux
+        // BEARHUG_LEAKS counts what is left at a normal end. The sanitizer on Linux
         // would also count after a panic, where nothing is freed on purpose.
         let exe = dir.join(name).with_extension(if windows() { "exe" } else { "" });
         let mut p = if let Ok(r) = std::env::var("RUN") { Command::new(r) } else { Command::new(&exe) };
         if std::env::var("RUN").is_ok() {
             p.arg(&exe);
         }
-        p.arg(i.to_string()).env("DYNO_LEAKS", "1").env("ASAN_OPTIONS", "detect_leaks=0");
+        p.arg(i.to_string()).env("BEARHUG_LEAKS", "1").env("ASAN_OPTIONS", "detect_leaks=0");
         if name == "bare" {
             p.arg(tick);
         }
@@ -306,7 +306,7 @@ fn cases() {
     let all = read(&Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/cases"));
     let only = std::env::var("ONLY").unwrap_or_default();
     let all: Vec<Case> = all.into_iter().filter(|c| c.name.contains(&only)).collect();
-    let dir = std::env::temp_dir().join(format!("dyno-cases-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-cases-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let mut results = each(all.len(), |i| build(&all[i], i, &dir));
     let ids: Vec<usize> = (0..all.len()).filter(|&i| matches!(results[i], Ok(true))).collect();
@@ -355,7 +355,7 @@ fn examples() {
     files.sort();
     let mut both = 0;
     for f in &files {
-        let way = |flag: &str| run(Command::new(env!("CARGO_BIN_EXE_dyno")).arg("test").arg(f).arg(flag));
+        let way = |flag: &str| run(Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("test").arg(f).arg(flag));
         let direct = way("--direct");
         if direct.0 == 4 {
             println!("built only: {}", direct.2);

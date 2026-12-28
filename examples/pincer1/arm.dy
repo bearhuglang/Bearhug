@@ -2,12 +2,12 @@
 // looks to one side and down, the arm leans back and bends, it looks to the
 // other side and up, and comes back. Keep a hand on the power switch.
 //
-//   PINCER_URL=ws://ROBOT:9090 dyno run arm.dy arm_hw.c
+//   PINCER_URL=ws://ROBOT:9090 bearhug run arm.dy arm_hw.c
 //
 // The servos take positions, so each motor here is the speed of a joint and
 // arm_hw.c turns that into small moves. Stopped, a joint stays where it is.
 //
-// The same file is a ROS 2 node with `dyno ros2 arm.dy`: then every sensor and
+// The same file is a ROS 2 node with `bearhug ros2 arm.dy`: then every sensor and
 // every motor is a topic, and `servos.py` stands between those topics and
 // the robot's own nodes.
 

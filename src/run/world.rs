@@ -101,7 +101,7 @@ pub struct World {
     ended: bool,
     finished: bool,
     checking: bool,
-    /// A run of a test for `dyno test --faults`.
+    /// A run of a test for `bearhug test --faults`.
     pub trial: Option<super::faults::Trial>,
 }
 

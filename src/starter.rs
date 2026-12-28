@@ -1,4 +1,4 @@
-//! `dyno hw arm.dy`: the C file of a robot to start from, with a function for
+//! `bearhug hw arm.dy`: the C file of a robot to start from, with a function for
 //! every motor, sensor and `extern fn` of the program. A motor says what it
 //! gets. A sensor that can miss a reading has none, so a rule that asks it keeps
 //! its motor off. What has to answer ends the program until somebody writes it.
@@ -73,6 +73,6 @@ pub fn file(program: &str, own: &str, header: &str, funcs: &[Func], math: &[&str
         String::new()
     };
     Some(format!(
-        "// The C side of {program}, to start from. This file is yours: fill in each TODO.\n//\n//   dyno run {program} {own}\n//\n// Measurements come and go in metres, kilograms, seconds, amperes, kelvin and\n// radians. Every function has to come back quickly.\n#include <stdbool.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n{stops}{code}"
+        "// The C side of {program}, to start from. This file is yours: fill in each TODO.\n//\n//   bearhug run {program} {own}\n//\n// Measurements come and go in metres, kilograms, seconds, amperes, kelvin and\n// radians. Every function has to come back quickly.\n#include <stdbool.h>\n#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n{stops}{code}"
     ))
 }

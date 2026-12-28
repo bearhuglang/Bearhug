@@ -11,8 +11,8 @@ fn run(c: &mut Command) -> (i32, String, String) {
     (o.status.code().unwrap_or(-1), s(&o.stdout), s(&o.stderr))
 }
 
-fn dyno() -> Command {
-    Command::new(env!("CARGO_BIN_EXE_dyno"))
+fn bearhug() -> Command {
+    Command::new(env!("CARGO_BIN_EXE_bearhug"))
 }
 
 fn here() -> PathBuf {
@@ -20,7 +20,7 @@ fn here() -> PathBuf {
 }
 
 fn room(name: &str) -> PathBuf {
-    let dir = std::env::temp_dir().join(format!("dyno-io-{name}-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("bearhug-io-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     dir
@@ -34,9 +34,9 @@ fn program(dir: &Path, name: &str, text: &str) -> PathBuf {
 
 /// Runs a program in `dir`, built and directly. Both have to give the same.
 fn both(program: &Path, dir: &Path, between: impl Fn()) -> (i32, String, String) {
-    let built = run(dyno().arg("run").arg(program).current_dir(dir));
+    let built = run(bearhug().arg("run").arg(program).current_dir(dir));
     between();
-    let direct = run(dyno().arg("run").arg(program).arg("--direct").current_dir(dir));
+    let direct = run(bearhug().arg("run").arg(program).arg("--direct").current_dir(dir));
     assert_eq!(built, direct, "built and directly");
     built
 }
@@ -127,13 +127,13 @@ fn not_allowed() {
 
 fn build(dir: &Path, from: &Path, name: &str) -> PathBuf {
     let exe = dir.join(if cfg!(windows) { format!("{name}.exe") } else { name.to_string() });
-    let (code, _, err) = run(dyno().arg("build").arg(from).arg("--record").arg("-o").arg(&exe));
+    let (code, _, err) = run(bearhug().arg("build").arg(from).arg("--record").arg("-o").arg(&exe));
     assert_eq!(code, 0, "{err}");
     exe
 }
 
 fn replay(program: &Path, recording: &Path, dir: &Path) -> (i32, String, String) {
-    run(dyno().arg("replay").arg(program).arg(recording).current_dir(dir))
+    run(bearhug().arg("replay").arg(program).arg(recording).current_dir(dir))
 }
 
 fn files_in(dir: &Path) -> Vec<String> {
@@ -152,7 +152,7 @@ fn recorded() {
     let exe = build(&dir, &keep, "keep");
     std::fs::write(was.join("limits.txt"), "min 2\n max 40 \n").unwrap();
     let rec = dir.join("run.rec");
-    let (code, out, err) = run(Command::new(&exe).env("DYNO_RECORD", &rec).current_dir(&was));
+    let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&was));
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "at most 40\n[1, 2, 255, 0, 92, 10]\n4\ncan't read other.txt: no such file");
     assert_eq!(std::fs::read(was.join("log.txt")).unwrap(), b"a new log\nstep 0 of 40\nstep 1 of 40\nstep 2 of 40\n");
@@ -242,7 +242,7 @@ fn recorded_large() {
     std::fs::write(was.join("words.txt"), "a line of words\n".repeat(9000)).unwrap();
     let exe = build(&dir, &p, "large");
     let rec = dir.join("large.rec");
-    let (code, out, err) = run(Command::new(&exe).env("DYNO_RECORD", &rec).current_dir(&was));
+    let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&was));
     assert_eq!(code, 0, "{err}");
     let sum: u64 = bytes.iter().map(|b| *b as u64).sum();
     assert_eq!(out, format!("300000 {sum}\n9000"));
@@ -260,16 +260,16 @@ fn on_a_chip() {
     let dir = room("chip");
     let p = program(&dir, "reads.dy", "fn limit() -> int {\n    (read_file(\"limit.txt\") else \"50\").trim().to_int() else 50\n}\n\nexport fn most() -> int { limit() }\n");
     for command in [vec!["mcu"], vec!["emit", "--mcu"]] {
-        let (code, _, said) = run(dyno().args(&command).arg(&p).arg("-o").arg(dir.join("out")));
+        let (code, _, said) = run(bearhug().args(&command).arg(&p).arg("-o").arg(dir.join("out")));
         assert_eq!(code, 1, "{said}");
         assert!(said.contains("error[D089]: `read_file` needs a file system, and a microcontroller has none") && said.contains("= fix: keep the values in the program"), "{said}");
     }
     assert!(!dir.join("out.c").exists());
     // the same program is fine as a library for a computer
-    let (code, _, said) = run(dyno().arg("emit").arg("--lib").arg(&p));
+    let (code, _, said) = run(bearhug().arg("emit").arg("--lib").arg(&p));
     assert_eq!(code, 0, "{said}");
     let p = program(&dir, "words.dy", "export fn most(n: int) -> int {\n    let line = \" max {n}.5 \"\n    let parts = line.trim().split(\" \")\n    if parts.len < 2 { return 0 }\n    parts[1].to_int() else int(parts[1].to_float() else 0.0)\n}\n");
-    let (code, _, said) = run(dyno().arg("mcu").arg(&p).arg("-o").arg(dir.join("words")));
+    let (code, _, said) = run(bearhug().arg("mcu").arg(&p).arg("-o").arg(dir.join("words")));
     assert_eq!(code, 0, "{said}");
     assert!(dir.join("words.c").exists());
     let _ = std::fs::remove_dir_all(&dir);
@@ -532,7 +532,7 @@ fn printed_before_a_wait() {
     let dir = room("printed");
     let p = program(&dir, "says.dy", "fn main() ! str {\n    let server = tcp_listen(0)?\n    print(\"listening\")\n    if let c = server.accept(20s) {\n        print(\"a caller\")\n    }\n}\n");
     let exe = dir.join(if cfg!(windows) { "says.exe" } else { "says" });
-    let (code, _, said) = run(dyno().arg("build").arg(&p).arg("-o").arg(&exe));
+    let (code, _, said) = run(bearhug().arg("build").arg(&p).arg("-o").arg(&exe));
     assert_eq!(code, 0, "{said}");
     let started = Instant::now();
     let mut child = Command::new(&exe).stdout(std::process::Stdio::piped()).spawn().unwrap();
@@ -601,7 +601,7 @@ fn a_listener_again() {
     let free = || program(&dir, "again.dy", &text.replace("PORT", &TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port().to_string()));
     let mut p = free();
     for _ in 0..4 {
-        if !run(dyno().arg("run").arg(&p).current_dir(&dir)).2.contains(": taken") {
+        if !run(bearhug().arg("run").arg(&p).current_dir(&dir)).2.contains(": taken") {
             break;
         }
         p = free();
@@ -659,7 +659,7 @@ fn a_wait_on_the_host_clock() {
 ");
     let exe = dir.join(if cfg!(windows) { "wait.exe" } else { "wait" });
     let clock = here().parent().unwrap().join("clock").join("clock.c");
-    let (code, _, said) = run(dyno().arg("build").arg(&p).arg(clock).arg("--host-clock").arg("-o").arg(&exe));
+    let (code, _, said) = run(bearhug().arg("build").arg(&p).arg(clock).arg("--host-clock").arg("-o").arg(&exe));
     assert_eq!(code, 0, "{said}");
     let started = Instant::now();
     let (code, out, err) = run(&mut Command::new(&exe));
@@ -677,7 +677,7 @@ fn recorded_network() {
     let (p, out) = with_peer(answers, |tcp, udp| {
         let p = program(&dir, "talk.dy", &TALK.replace("TCP", &tcp.to_string()).replace("UDP", &udp.to_string()));
         let exe = build(&dir, &p, "talk");
-        let (code, out, err) = run(Command::new(&exe).env("DYNO_RECORD", &rec).current_dir(&dir));
+        let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&dir));
         assert_eq!(code, 0, "{err}");
         (p, out)
     });
@@ -726,7 +726,7 @@ fn a_library_with_the_network() {
     int(got[0])
 }
 ");
-    let (code, _, said) = run(dyno().arg("lib").arg(&p).arg("-o").arg(dir.join("ask")));
+    let (code, _, said) = run(bearhug().arg("lib").arg(&p).arg("-o").arg(dir.join("ask")));
     assert_eq!(code, 0, "{said}");
     std::fs::write(dir.join("host.c"), "#include \"ask.h\"\n#include <stdio.h>\n#include <stdlib.h>\nint main(int argc, char **argv) {\n    printf(\"%d\\n\", (int)ask_twice(argc > 1 ? atoi(argv[1]) : 0, 21));\n    return 0;\n}\n").unwrap();
     let exe = dir.join("host").with_extension(if windows { "exe" } else { "" });
@@ -757,7 +757,7 @@ fn a_library_with_the_network() {
 fn no_network_on_a_chip() {
     let dir = room("chipnet");
     let p = program(&dir, "net.dy", "export fn ask(n: int) -> int {\n    let conn = tcp_connect(\"192.168.1.20:502\", 1s) else { return 0 }\n    conn.send([1]) else { return 0 }\n    n\n}\n");
-    let (code, _, said) = run(dyno().arg("mcu").arg(&p).arg("-o").arg(dir.join("out")));
+    let (code, _, said) = run(bearhug().arg("mcu").arg(&p).arg("-o").arg(dir.join("out")));
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("error[D089]: `tcp_connect` needs the network of an operating system, and a microcontroller has none") && said.contains("error[D089]: `send` needs the network"), "{said}");
     assert!(!dir.join("out.c").exists());
@@ -796,7 +796,7 @@ impl Device {
     fn build(&self, dir: &Path, name: &str, text: &str, more: &[&str]) -> (PathBuf, PathBuf) {
         let p = program(dir, &format!("{name}.dy"), &text.replace("PORT", &self.port));
         let exe = dir.join(name);
-        let (code, _, said) = run(dyno().arg("build").arg(&p).args(more).arg("-o").arg(&exe));
+        let (code, _, said) = run(bearhug().arg("build").arg(&p).args(more).arg("-o").arg(&exe));
         assert_eq!(code, 0, "{said}");
         (p, exe)
     }
@@ -834,8 +834,8 @@ fn a_serial_port() {
         let (code, out, err) = run(&mut Command::new(&exe));
         assert_eq!((code, out.as_str()), (0, port_says(&dev.port).as_str()), "{err}");
     }
-    // there are no serial ports in the `dyno` program itself
-    let (code, _, said) = run(dyno().arg("run").arg(&p).arg("--direct"));
+    // there are no serial ports in the `bearhug` program itself
+    let (code, _, said) = run(bearhug().arg("run").arg(&p).arg("--direct"));
     assert_eq!(code, 4, "{said}");
     assert!(said.ends_with("is not run directly: `serial_open` needs the serial ports of the system, and only a built program reaches them"), "{said}");
     drop(dev);
@@ -972,7 +972,7 @@ fn recorded_serial() {
     let port = dev.port.clone();
     let text = std::fs::read_to_string(here().join("port.dy")).unwrap();
     let (p, exe) = dev.build(&dir, "port", &text, &["--record"]);
-    let (code, out, err) = run(Command::new(&exe).env("DYNO_RECORD", &rec).current_dir(&dir));
+    let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&dir));
     assert_eq!((code, out.as_str()), (0, port_says(&port).as_str()), "{err}");
     drop(dev);
     let tape = std::fs::read_to_string(&rec).unwrap();
@@ -1008,13 +1008,13 @@ fn no_serial_port_there() {
     let p = program(&dir, "bus.dy", "fn main() ! str {\n    let port = serial_open(\"/dev/ttyUSB0\", 115200)?\n    port.send([1])?\n}\n\ntest \"a stand-in\" {\n    given serial(\"COM3\") = fn(sent) { sent.copy() }\n    let port = serial_open(\"COM3\", 9600) else panic(\"no port\")\n    port.send([1]) else panic(\"no\")\n    assert sent_to(\"COM3\") == [1]\n}\n");
     for command in ["build", "run", "lib"] {
         // CC only says what it is built for, no compiler runs before the mistake
-        let (code, _, said) = run(dyno().arg(command).arg(&p).arg("-o").arg(dir.join("out")).env("CC", "x86_64-w64-mingw32-gcc"));
+        let (code, _, said) = run(bearhug().arg(command).arg(&p).arg("-o").arg(dir.join("out")).env("CC", "x86_64-w64-mingw32-gcc"));
         assert_eq!(code, 1, "{said}");
         assert!(said.contains("error[D092]: a program that opens a serial port doesn't build for Windows yet") && said.contains("= fix: build it on Linux or macOS. The tests run on Windows too, as a test opens no port"), "{said}");
     }
     if cfg!(windows) {
         // C code that was written out says the same when it is compiled here
-        let (code, c, said) = run(dyno().arg("emit").arg(&p));
+        let (code, c, said) = run(bearhug().arg("emit").arg(&p));
         assert_eq!(code, 0, "{said}");
         std::fs::write(dir.join("bus.c"), c).unwrap();
         let cc = std::env::var("CC").unwrap_or_else(|_| "gcc".into());
@@ -1022,9 +1022,9 @@ fn no_serial_port_there() {
         assert!(code != 0 && said.contains("a program that opens a serial port doesn't build for Windows yet"), "{said}");
     }
     // the tests of the same file run on every system
-    let (code, out, said) = run(dyno().arg("test").arg(&p));
+    let (code, out, said) = run(bearhug().arg("test").arg(&p));
     assert!(code == 0 && out.contains("1 passed, 0 failed"), "{out}\n{said}");
-    let (code, _, said) = run(dyno().arg("mcu").arg(&p).arg("-o").arg(dir.join("chip")));
+    let (code, _, said) = run(bearhug().arg("mcu").arg(&p).arg("-o").arg(dir.join("chip")));
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("error[D089]: `serial_open` needs the serial ports of an operating system, and a microcontroller has none") && said.contains("error[D089]: `send` needs the serial ports"), "{said}");
     assert!(!dir.join("chip.c").exists());
@@ -1036,10 +1036,10 @@ fn no_serial_port_there() {
 fn closed_and_used() {
     let dir = room("closed");
     let p = program(&dir, "late.dy", "fn main() ! str {\n    let sock = udp_open(0)?\n    sock.close()\n    print(sock.port)\n}\n");
-    let (code, _, said) = run(dyno().arg("check").arg(&p));
+    let (code, _, said) = run(bearhug().arg("check").arg(&p));
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("error[D040]: `sock` was given away earlier") && said.contains("= fix: a `Udp` can't be copied") && !said.contains(".copy()"), "{said}");
     let p = program(&dir, "list.dy", "fn main() {\n    let xs = [1, 2]\n    let ys = xs\n    print(xs)\n}\n");
-    let (_, _, said) = run(dyno().arg("check").arg(&p));
+    let (_, _, said) = run(bearhug().arg("check").arg(&p));
     assert!(said.contains("= fix: use `xs.copy()` where it is given away"), "{said}");
 }

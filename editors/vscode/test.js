@@ -1,4 +1,4 @@
-// Tries the extension without the editor: `node editors/vscode/test.js path/to/dyno`.
+// Tries the extension without the editor: `node editors/vscode/test.js path/to/bearhug`.
 // The editor itself is stood in for by a few objects that only keep what they get.
 const assert = require('assert');
 const fs = require('fs');
@@ -7,14 +7,14 @@ const path = require('path');
 const Module = require('module');
 const { execFileSync } = require('child_process');
 
-const dyno = path.resolve(process.argv[2] || 'dyno');
+const bearhug = path.resolve(process.argv[2] || 'bearhug');
 const here = __dirname;
 
 // ---- the colours ----
 
 // The way an editor reads a grammar: at every place the rule that matches
 // first in the line wins, and of two at the same place the one listed first.
-const grammar = JSON.parse(fs.readFileSync(path.join(here, 'syntaxes/dyno.tmLanguage.json'), 'utf8'));
+const grammar = JSON.parse(fs.readFileSync(path.join(here, 'syntaxes/bearhug.tmLanguage.json'), 'utf8'));
 
 function rules(list) {
     return list.flatMap((r) => {
@@ -110,7 +110,7 @@ is('let b = first(xs) else { return }', 'return', 'keyword.control');
 
 // ---- the mistakes ----
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dyno-vscode-'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bearhug-vscode-'));
 const file = (name, text) => {
     fs.writeFileSync(path.join(dir, name), text);
     return path.join(dir, name);
@@ -123,7 +123,7 @@ const uses = file('uses.dy', 'use hw\nfn main() {\n    print(far())\n}\n');
 const { mistakes } = require('./mistakes');
 const says = (f) => {
     try {
-        execFileSync(dyno, ['check', '--json', f], { stdio: 'pipe' });
+        execFileSync(bearhug, ['check', '--json', f], { stdio: 'pipe' });
         return '';
     } catch (e) {
         return String(e.stderr) + String(e.stdout);
@@ -136,7 +136,7 @@ assert.strictEqual(m.code, 'D011');
 assert.deepStrictEqual([m.start, m.end], [{ line: 1, col: 12 }, { line: 1, col: 19 }]);
 assert.ok(m.text.includes('left is in `m`, right is in `s`'));
 assert.ok(mistakes(says(file('hint.dy', 'fn main() {\n    let d: m = 2.5\n}\n')))[0].text.includes('\n'), 'the way to fix it is on a line of its own');
-// what an older dyno prints, without the end
+// what an older bearhug prints, without the end
 assert.deepStrictEqual(mistakes('{"code":"D1","message":"x","file":"a.dy","line":3,"col":5,"fix":null,"notes":[]}\nnot json\n')[0].end, { line: 2, col: 5 });
 
 // ---- the extension, with the editor stood in for ----
@@ -190,13 +190,13 @@ const vscode = {
     },
     window: { showWarningMessage: (text) => calls.warned.push(text), terminals: [] },
     commands: { registerCommand: (name, f) => (calls.commands[name] = f) },
-    path: dyno,
+    path: bearhug,
 };
 const load = Module._load;
 Module._load = (name, ...rest) => (name === 'vscode' ? vscode : load(name, ...rest));
 const extension = require('./extension');
 // a file in the editor: what is on the disk until it is typed in
-const doc = (f) => ({ languageId: 'dyno', uri: uri(f), version: 1, text: fs.readFileSync(f, 'utf8'), getText() {
+const doc = (f) => ({ languageId: 'bearhug', uri: uri(f), version: 1, text: fs.readFileSync(f, 'utf8'), getText() {
     return this.text;
 } });
 const type = (d, text) => {
@@ -231,9 +231,9 @@ const start = (program) => {
 const hw = path.join(dir, 'hw.dy');
 
 (async () => {
-    // ---- with `dyno lsp` ----
-    start(dyno);
-    assert.ok(calls.commands['dyno.test'] && calls.commands['dyno.guide']);
+    // ---- with `bearhug lsp` ----
+    start(bearhug);
+    assert.ok(calls.commands['bearhug.test'] && calls.commands['bearhug.guide']);
 
     let b = doc(bad);
     calls.open(b);
@@ -241,7 +241,7 @@ const hw = path.join(dir, 'hw.dy');
     assert.strictEqual(shown.get(bad).length, 1);
     assert.deepStrictEqual({ ...shown.get(bad)[0].range }, { a: 1, b: 12, c: 1, d: 19 });
     assert.strictEqual(shown.get(bad)[0].code, 'D011');
-    assert.strictEqual(shown.get(bad)[0].source, 'dyno');
+    assert.strictEqual(shown.get(bad)[0].source, 'bearhug');
     assert.ok(shown.get(bad)[0].message.includes('left is in `m`, right is in `s`'));
 
     // mended in the editor and not saved: it is gone while the file on the disk is as it was
@@ -307,7 +307,7 @@ const hw = path.join(dir, 'hw.dy');
     // ---- a server that stops in the middle: the old way from then on ----
     // this one ends its server when the file `stops.now` is there
     // (a shell gives a program in the background no input, so the input goes in as 3)
-    const stops = file('stops', `#!/bin/sh\nif [ "$1" != lsp ]; then exec "${dyno}" "$@"; fi\nexec 3<&0\n"${dyno}" lsp <&3 &\nwhile [ ! -e "$0.now" ]; do sleep 0.05; done\nkill $!\n`);
+    const stops = file('stops', `#!/bin/sh\nif [ "$1" != lsp ]; then exec "${bearhug}" "$@"; fi\nexec 3<&0\n"${bearhug}" lsp <&3 &\nwhile [ ! -e "$0.now" ]; do sleep 0.05; done\nkill $!\n`);
     fs.chmodSync(stops, 0o755);
     start(stops);
     b = doc(bad);
@@ -318,8 +318,8 @@ const hw = path.join(dir, 'hw.dy');
     await soon(() => shown.get(bad).length === 0);
     file('stops.now', '');
     await soon(() => calls.warned.length === 1);
-    assert.ok(calls.warned[0].includes('`dyno lsp` has stopped'));
-    // what is shown now is what `dyno check` says about the file on the disk
+    assert.ok(calls.warned[0].includes('`bearhug lsp` has stopped'));
+    // what is shown now is what `bearhug check` says about the file on the disk
     await soon(() => shown.has(bad) && shown.get(bad).length === 1);
     assert.strictEqual(await calls.hover(b, at(b, 'let d', 4)), null);
     fs.writeFileSync(bad, 'fn main() {\n    let d = 5m + 3m\n    print(d)\n}\n');
@@ -329,8 +329,8 @@ const hw = path.join(dir, 'hw.dy');
     vscode.workspace.textDocuments = [];
     fs.writeFileSync(bad, 'fn main() {\n    let d = 5m + 3s\n}\n');
 
-    // ---- an older dyno, which has no `lsp`: `dyno check` on open and save ----
-    const older = file('older', `#!/bin/sh\nif [ "$1" = lsp ]; then echo "unknown command lsp" >&2; exit 1; fi\nexec "${dyno}" "$@"\n`);
+    // ---- an older bearhug, which has no `lsp`: `bearhug check` on open and save ----
+    const older = file('older', `#!/bin/sh\nif [ "$1" = lsp ]; then echo "unknown command lsp" >&2; exit 1; fi\nexec "${bearhug}" "$@"\n`);
     fs.chmodSync(older, 0o755);
     start(older);
     b = doc(bad);
@@ -367,8 +367,8 @@ const hw = path.join(dir, 'hw.dy');
     assert.deepStrictEqual(calls.warned, []);
     await extension.deactivate();
 
-    // ---- no dyno on this computer: say so once, and show nothing ----
-    start(path.join(dir, 'no-such-dyno'));
+    // ---- no bearhug on this computer: say so once, and show nothing ----
+    start(path.join(dir, 'no-such-bearhug'));
     calls.open(doc(bad));
     calls.open(doc(good));
     await soon(() => calls.warned.length > 0);
