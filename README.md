@@ -11,6 +11,7 @@
 
 <p align="center">
   <a href="https://github.com/bearhuglang/Bearhug/actions/workflows/test.yml"><img src="https://github.com/bearhuglang/Bearhug/actions/workflows/test.yml/badge.svg" alt="Tests"></a>
+  <a href="https://github.com/bearhuglang/Bearhug/releases/latest"><img src="https://img.shields.io/github/v/release/bearhuglang/Bearhug?color=ff9f1c&label=release" alt="Newest release"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-ff9f1c" alt="MIT License"></a>
 </p>
 
@@ -59,13 +60,36 @@ error[D020]: 82deg is outside `Shoulder`, which goes from -60deg to 60deg
 
 ## Get it
 
-You need [Rust](https://rustup.rs) and a C compiler (`gcc` or `clang`).
+**Mac and Linux**
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/bearhuglang/Bearhug/main/install.sh | sh
+```
+
+**Windows**, in PowerShell
+
+```powershell
+irm https://raw.githubusercontent.com/bearhuglang/Bearhug/main/install.ps1 | iex
+```
+
+You also need a C compiler. The installer tells you how to get one if it's
+missing. It also checks that the download is the file that was released before it
+unpacks anything.
+
+<details>
+<summary>Other ways</summary>
+
+**Download it yourself** from the [newest release](https://github.com/bearhuglang/Bearhug/releases/latest):
+Windows (x86), Mac (Apple silicon) and Linux (x86 and ARM), with their checksums.
+
+**Build it** with [Rust](https://rustup.rs), which is the way for an Intel Mac:
 
 ```sh
 git clone https://github.com/bearhuglang/Bearhug
 cd Bearhug
 cargo install --path .
 ```
+</details>
 
 ## Try it in two minutes
 
@@ -223,10 +247,11 @@ Version 0.1.0. It's young, so here's exactly what has been tried.
 - [x] Code for a microcontroller, on a Cortex-M3 that a computer pretends to be
 - [x] Libraries for C, C++ and Python
 - [x] Servo drivers, against a stand-in that speaks their language
+- [x] Programs to download, installed with the lines above on clean Linux and Windows machines
+- [ ] The same on a clean Mac. The Mac program itself is built and tried on one
 - [ ] A real robot moved by Bearhug
 - [ ] ROS 2 and simulators, tried by us
 - [ ] A real microcontroller
-- [ ] Programs to download, so you don't need Rust
 
 The compiler Bearhug started from did run in ROS 2, in simulators and on a real
 arm. [NOTICE.md](NOTICE.md) says who did what.
