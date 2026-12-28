@@ -26,6 +26,7 @@ jobs:
           - { os: ubuntu-latest, name: linux-x86_64, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, name: linux-arm64, target: aarch64-unknown-linux-musl }
           - { os: macos-latest, name: macos-arm64, target: aarch64-apple-darwin }
+          - { os: macos-26-intel, name: macos-x86_64, target: x86_64-apple-darwin }
           # static, so that there is nothing to install next to bearhug.exe
           - { os: windows-latest, name: windows-x86_64, target: x86_64-pc-windows-msvc, exe: .exe, flags: "-C target-feature=+crt-static" }
     runs-on: ${{ matrix.os }}
@@ -118,7 +119,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-26-intel, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     defaults:

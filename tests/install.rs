@@ -6,7 +6,7 @@ use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-const NAMES: [(&str, &str, &str); 3] = [("linux", "x86_64", "bearhug-linux-x86_64"), ("linux", "aarch64", "bearhug-linux-arm64"), ("macos", "aarch64", "bearhug-macos-arm64")];
+const NAMES: [(&str, &str, &str); 4] = [("macos", "x86_64", "bearhug-macos-x86_64"), ("linux", "x86_64", "bearhug-linux-x86_64"), ("linux", "aarch64", "bearhug-linux-arm64"), ("macos", "aarch64", "bearhug-macos-arm64")];
 
 fn sh(at: &Path, line: &str) {
     assert!(Command::new("sh").args(["-c", line]).current_dir(at).status().unwrap().success(), "{line}");

@@ -36,6 +36,7 @@ main() {
     system="$(uname -s) $(uname -m)"
     case $system in
         "Darwin arm64") name=bearhug-macos-arm64 ;;
+        "Darwin x86_64") name=bearhug-macos-x86_64 ;;
         "Linux x86_64") name=bearhug-linux-x86_64 ;;
         "Linux aarch64" | "Linux arm64") name=bearhug-linux-arm64 ;;
         *)
