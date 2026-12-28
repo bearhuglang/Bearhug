@@ -1,0 +1,137 @@
+# Builds the programs to download for a tag such as v0.1.0, publishes them all at
+# once, and then installs them the way the README says, on machines that have
+# built nothing. Started by hand it builds without publishing, or with
+# `download` it only tries the newest release.
+name: release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      download:
+        description: only try the newest release
+        type: boolean
+permissions:
+  contents: read
+jobs:
+  build:
+    if: ${{ !inputs.download }}
+    strategy:
+      matrix:
+        include:
+          # musl, so that the program runs on any Linux, old ones too
+          - { os: ubuntu-latest, name: linux-x86_64, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, name: linux-arm64, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, name: macos-arm64, target: aarch64-apple-darwin }
+          # static, so that there is nothing to install next to bearhug.exe
+          - { os: windows-latest, name: windows-x86_64, target: x86_64-pc-windows-msvc, exe: .exe, flags: "-C target-feature=+crt-static" }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      RUSTFLAGS: ${{ matrix.flags }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup target add ${{ matrix.target }}
+      - run: cargo build --release --target ${{ matrix.target }}
+      - name: pack
+        run: |
+          dir=bearhug-${{ matrix.name }}
+          mkdir $dir
+          cp -r target/${{ matrix.target }}/release/bearhug${{ matrix.exe }} README.md CHANGELOG.md LICENSE NOTICE.md docs examples drivers editors $dir/
+          if [ "$RUNNER_OS" = Windows ]; then 7z a $dir.zip $dir; else tar czf $dir.tar.gz $dir; fi
+      - name: try it
+        working-directory: bearhug-${{ matrix.name }}
+        run: |
+          ./bearhug hug examples/dock.bear
+          ./bearhug run examples/rover.bear examples/rover.c
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bearhug-${{ matrix.name }}
+          path: bearhug-${{ matrix.name }}.*
+          if-no-files-found: error
+
+  # bearhug as WebAssembly, for a browser: one file next to the others
+  wasm:
+    if: ${{ !inputs.download }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: rustup target add wasm32-wasip1
+      - run: cargo build --release --target wasm32-wasip1
+      - run: node play/test.mjs target/wasm32-wasip1/release/bearhug.wasm
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bearhug-wasm
+          path: target/wasm32-wasip1/release/bearhug.wasm
+          if-no-files-found: error
+
+  # all of them or none, so that nobody downloads half a release
+  publish:
+    needs: [build, wasm]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # for the release, and nothing else here has this
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v8
+        with:
+          path: files
+          merge-multiple: true
+      - name: publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          grep -qx "version = \"$version\"" Cargo.toml
+          # its part of CHANGELOG.md
+          awk -v v="## $version" '$0 == v { on = 1; next } /^## / { on = 0 } on' CHANGELOG.md > notes.md
+          test -s notes.md
+          cd files
+          sha256sum * > SHA256SUMS
+          cat SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "Bearhug $version" --notes-file ../notes.md *
+
+  # on a machine that has built nothing
+  download:
+    needs: publish
+    if: ${{ !cancelled() && (needs.publish.result == 'success' || inputs.download) }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: install it and use it
+        run: |
+          from=https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA
+          if [ "$RUNNER_OS" = Windows ]; then
+            powershell -NoProfile -Command "irm $from/install.ps1 | iex"
+            bearhug="$(cygpath "$LOCALAPPDATA")/bearhug/bearhug.exe"
+          else
+            curl -fsSL $from/install.sh | sh
+            bearhug=~/.local/bin/bearhug
+          fi
+          "$bearhug" -V
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            [ "$("$bearhug" -V | tr -d '\r')" = "bearhug ${GITHUB_REF_NAME#v}" ]
+          fi
+          "$bearhug" new rover
+          cd rover
+          "$bearhug" hug rover.bear
+          "$bearhug" run rover.bear rover.c
