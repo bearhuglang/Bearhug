@@ -367,7 +367,7 @@ async function main() {
 
     await it('an empty program', async () => {
         const check = await bearhug(['check', 'empty.bear'], { 'empty.bear': '' });
-        assert.deepStrictEqual([check.all, check.code, check.note], ['', 0, 'no mistakes']);
+        assert.deepStrictEqual([check.all, check.code, check.note], ['no mistakes\n', 0, null]);
         const run = await bearhug(['run', 'empty.bear'], { 'empty.bear': '' });
         assert.deepStrictEqual([run.all, run.code, run.note], [text('empty.bear has no `fn main()`'), 1, null]);
         const test = await bearhug(['test', 'empty.bear'], { 'empty.bear': '' });

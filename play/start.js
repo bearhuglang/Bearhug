@@ -55,7 +55,7 @@
                 return `\`bearhug\` broke off in the browser: ${result.said}`;
         }
         if (result.code !== 0 || printed) return null;
-        return job.args[0] === 'check' ? 'no mistakes' : 'it came to its end and printed nothing';
+        return 'it came to its end and printed nothing';
     }
 
     root.bearhugStart = bearhugStart;
