@@ -24,8 +24,8 @@ program that breaks those limits. Then it keeps checking while the robot runs.
 It's open source, it has no dependencies, and you can try all of it without
 owning a robot.
 
-Next, we're building one: [Hugbert](#meet-hugbert), a small bear on wheels. A token
-on [Robinhood Chain](#the-token) is planned to help pay for him.
+A Bearhug token is coming to [Robinhood Chain](#the-token). It will fund more
+development, grants for people who build with Bearhug, and a robot of our own.
 
 - [See it catch a mistake](#see-it-catch-a-mistake)
 - [Get it](#get-it)
@@ -36,8 +36,8 @@ on [Robinhood Chain](#the-token) is planned to help pay for him.
 - [Use it with the code you have](#use-it-with-the-code-you-have)
 - [How fast it is](#how-fast-it-is)
 - [Where it is today](#where-it-is-today)
-- [Meet Hugbert](#meet-hugbert)
 - [The token](#the-token)
+- [Meet Hugbert](#meet-hugbert)
 
 ## See it catch a mistake
 
@@ -268,18 +268,6 @@ arm. [NOTICE.md](NOTICE.md) says who did what.
 **Keep a real stop button within reach.** Bearhug holds the rules you write. It
 can't know about a rule you forgot, a sensor that lies or a loose cable.
 
-## Meet Hugbert
-
-<img src="assets/hugbert.gif" alt="A small robot with a bear's head is put together part by part: wheels, body, sensor, arm and head." width="100%">
-
-Hugbert is going to be our first real robot. He's a small bear on wheels who takes
-every rule seriously, and he'd like a hug, after he has checked how far away you
-are.
-
-So far he only drives in a simulation, the same one that `bearhug new rover` makes
-for you. The goal is to put him on a real floor, and to show all of it: the parts,
-the code, and what went wrong.
-
 ## The token
 
 A Bearhug token is planned on Robinhood Chain. **It isn't live yet.** Its address
@@ -288,9 +276,10 @@ you see before that isn't ours.
 
 **What it pays for.** The trading fees we earn go back into the project:
 
-- **Hugbert:** parts, tools and the time to build him.
-- **The language:** the compiler, the guide and the downloads, all free.
+- **Development:** the compiler, new features, the guide and the downloads. All of
+  it stays free and open source.
 - **Grants:** for people who build something with Bearhug.
+- **Our own robot:** parts, tools and the time to build Hugbert.
 
 **What you'll use it for**
 
@@ -310,6 +299,18 @@ you see before that isn't ours.
 - Bearhug started from another open source project. [NOTICE.md](NOTICE.md) says
   which one, and who wrote what.
 - Robinhood isn't part of Bearhug. Anyone can build on its chain.
+
+## Meet Hugbert
+
+<img src="assets/hugbert.gif" alt="A small robot with a bear's head is put together part by part: wheels, body, sensor, arm and head." width="100%">
+
+Hugbert is going to be our first real robot. He's a small bear on wheels who takes
+every rule seriously, and he'd like a hug, after he has checked how far away you
+are.
+
+So far he only drives in a simulation, the same one that `bearhug new rover` makes
+for you. The goal is to put him on a real floor, and to show all of it: the parts,
+the code, and what went wrong.
 
 ## Questions
 
