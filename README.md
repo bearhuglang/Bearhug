@@ -33,6 +33,8 @@ owning a robot.
 - [Use it with the code you have](#use-it-with-the-code-you-have)
 - [How fast it is](#how-fast-it-is)
 - [Where it is today](#where-it-is-today)
+- [Meet Hugbert](#meet-hugbert)
+- [The token](#the-token)
 
 ## See it catch a mistake
 
@@ -196,6 +198,11 @@ test "it stops when the gate opens" {
 `bearhug test dock.bear --faults` runs every test again with one sensor gone
 quiet, frozen or jumping around, and shows you the runs worth a look.
 
+**A hug can be checked by somebody else.** `bearhug hug dock.bear --save` writes a
+small record with the fingerprint of the code and what came out of its tests. On
+any other computer, `bearhug verify dock.hug` does it all again. It says no when
+the code was changed, down to one space, and when the record was.
+
 When something does go wrong on the robot, `--record` keeps everything the
 program saw, and `bearhug replay` plays that run again at your desk.
 
@@ -240,7 +247,7 @@ the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</su
 
 ## Where it is today
 
-Version 0.1.0. It's young, so here's exactly what has been tried.
+Version 0.2.0. It's young, so here's exactly what has been tried.
 [CHANGELOG.md](CHANGELOG.md) says what is new.
 
 - [x] The compiler, the tests and the examples, on Linux (x86 and ARM), macOS and Windows
@@ -257,6 +264,49 @@ arm. [NOTICE.md](NOTICE.md) says who did what.
 
 **Keep a real stop button within reach.** Bearhug holds the rules you write. It
 can't know about a rule you forgot, a sensor that lies or a loose cable.
+
+## Meet Hugbert
+
+<img src="assets/hugbert.gif" alt="A small robot with a bear's head is put together part by part: wheels, body, sensor, arm and head." width="100%">
+
+Hugbert is going to be our first real robot. He's a small bear on wheels who takes
+every rule seriously, and he'd like a hug, after he has checked how far away you
+are.
+
+So far he only drives in a simulation, the same one that `bearhug new rover` makes
+for you. The goal is to put him on a real floor, and to show all of it: the parts,
+the code, and what went wrong.
+
+## The token
+
+A Bearhug token is planned on Robinhood Chain. **It isn't live yet.** Its address
+will be here and on [X](https://x.com/bearhuglang) first, so a Bearhug token that
+you see before that isn't ours.
+
+**What it pays for.** The trading fees we earn go back into the project:
+
+- **Hugbert:** parts, tools and the time to build him.
+- **The language:** the compiler, the guide and the downloads, all free.
+- **Grants:** for people who build something with Bearhug.
+
+**What you'll use it for**
+
+| | | |
+|---|---|---|
+| **Hugged records** | first | A hug saved on the chain, so that anybody can look up that this exact code passed. The half that needs no chain works today: `--save` and `verify` |
+| **Requests** | planned | Put tokens behind something you want, like support for a certain arm. Whoever builds it gets paid |
+| **Votes** | planned | Help pick what gets built next |
+
+**Good to know before you think about it**
+
+- Bearhug is free and open source, and nothing in it needs the token.
+- Holding it gives you no share of the fees, the project or Hugbert. Its price can
+  go to zero.
+- The supply, our own share, how the fees are split and the wallet that collects
+  them will be here before it launches.
+- Bearhug started from another open source project. [NOTICE.md](NOTICE.md) says
+  which one, and who wrote what.
+- Robinhood isn't part of Bearhug. Anyone can build on its chain.
 
 ## Questions
 
