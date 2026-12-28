@@ -31,13 +31,15 @@ const RUNTIME: &str = include_str!("../runtime/bearhug.h");
 const GUIDE: &str = include_str!("../docs/guide.md");
 
 const HELP: &str = "\
-bearhug 0.1.0
+bearhug 0.2.0
 
 start here
   bearhug new rover                 a folder with a small robot that works already
   bearhug hug file.bear             all of the next three at once, with every sensor
                                     broken in turn, and a fingerprint of the code.
-                                    With a folder, every program in it
+                                    With a folder, every program in it.
+                                    `--save` writes a record of it, file.hug
+  bearhug verify file.hug           do that hug again, and see if it's true
   bearhug check file.bear           look for mistakes, and build nothing
   bearhug test file.bear            run the tests, without a robot
   bearhug safety file.bear          every motor with its rules, on one page
@@ -345,6 +347,9 @@ fn start() {
     if args.first().is_some_and(|a| a == "hug") {
         hug::main(&args[1..]);
     }
+    if args.first().is_some_and(|a| a == "verify") {
+        hug::verify(&args[1..]);
+    }
     if args.first().is_some_and(|a| a == "explain") {
         return explain::main(&args[1..]);
     }
@@ -394,7 +399,7 @@ fn start() {
     }
     let commands = ["run", "build", "test", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
     if let Some(cmd) = rest.first().filter(|c| !commands.contains(&c.as_str())) {
-        let near = commands.iter().chain(&["fmt", "guide", "hug", "explain", "new"]).find(|c| check::close(c, cmd));
+        let near = commands.iter().chain(&["fmt", "guide", "hug", "explain", "new", "verify"]).find(|c| check::close(c, cmd));
         let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `bearhug {c}`?"));
         fail(&format!("there is no command `{cmd}`{near}\n`bearhug help` lists them"));
     }

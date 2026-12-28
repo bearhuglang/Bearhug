@@ -7,6 +7,10 @@
 //! so nothing here can say something else than those commands do.
 //!
 //! With a folder it does this for every program in it.
+//!
+//! `--save` writes a record of a hug, and `bearhug verify` does the hug again and
+//! says if the record is true. It never takes the record's word for anything:
+//! whoever has a text editor can write one.
 
 use crate::{fail, load, parser, Sources};
 use std::collections::HashSet;
@@ -23,6 +27,8 @@ struct Hug {
     /// Runs with a broken sensor, and how many of them to look at. Or why
     /// there were none.
     faults: Result<(usize, usize), String>,
+    /// The rules that no test made stop their motor, each with its place.
+    untried: Vec<String>,
     /// Name, range, number of rules and `off` value of each motor.
     motors: Vec<[String; 4]>,
     print: String,
@@ -109,9 +115,10 @@ fn fingerprint(file: &str, linked: &[String]) -> String {
 }
 
 pub fn main(args: &[String]) -> ! {
-    let json = args.iter().any(|a| a == "--json");
-    if let Some(a) = args.iter().find(|a| a.starts_with('-') && *a != "--json") {
-        fail(&format!("`bearhug hug` doesn't know {a}. It takes a program, the C files its tests need, and `--json`"));
+    let has = |f: &str| args.iter().any(|a| a == f);
+    let (json, save) = (has("--json"), has("--save"));
+    if let Some(a) = args.iter().find(|a| a.starts_with('-') && !["--json", "--save"].contains(&a.as_str())) {
+        fail(&format!("`bearhug hug` doesn't know {a}. It takes a program, the C files its tests need, `--json` and `--save`"));
     }
     let files: Vec<String> = args.iter().filter(|a| !a.starts_with('-')).cloned().collect();
     let [file, linked @ ..] = files.as_slice() else {
@@ -124,6 +131,9 @@ pub fn main(args: &[String]) -> ! {
         if let Some(l) = linked.first() {
             fail(&format!("`bearhug hug` takes a folder alone, and {l} came after it"));
         }
+        if save {
+            fail("`--save` goes with one program, and this is a folder");
+        }
         folder(Path::new(file), json);
     }
     let hug = look(file, linked);
@@ -132,7 +142,91 @@ pub fn main(args: &[String]) -> ! {
     } else {
         print!("{}", hug.page(file));
     }
+    if save && hug.good() {
+        let at = Path::new(file).with_extension("hug");
+        std::fs::write(&at, hug.record(file, linked)).unwrap_or_else(|e| fail(&format!("can't write {}: {e}", at.display())));
+        let at = at.display();
+        eprintln!("\nsaved {at}. `bearhug verify {at}` does it all again, on any computer that has the code");
+    } else if save {
+        eprintln!("\nthere is no record of this one, because it was let go");
+    }
     exit(if hug.good() { 0 } else { 1 })
+}
+
+fn name(path: &str) -> String {
+    Path::new(path).file_name().map_or(String::new(), |n| n.to_string_lossy().into_owned())
+}
+
+/// A value of a record: the text between the quotes, or a number as it stands.
+fn value(record: &str, key: &str) -> Option<String> {
+    let rest = record.split_once(&format!("\"{key}\":"))?.1.trim_start();
+    match rest.strip_prefix('"') {
+        Some(_) => field(&format!("\"{key}\":{rest}"), key),
+        None => Some(rest.split([',', '\n', '}']).next()?.trim().to_string()),
+    }
+}
+
+/// `bearhug verify dock.hug`: is this the code of the record, and is it hugged
+/// here too?
+pub fn verify(args: &[String]) -> ! {
+    if let Some(a) = args.iter().find(|a| a.starts_with('-')) {
+        fail(&format!("`bearhug verify` doesn't know {a}. It takes a record, and the program if that isn't next to it"));
+    }
+    let [record, given @ ..] = args else {
+        fail("`bearhug verify` needs a record: `bearhug verify file.hug`. `bearhug hug file.bear --save` makes one");
+    };
+    if cfg!(target_family = "wasm") {
+        fail("`bearhug verify` starts bearhug again for each step, and as WebAssembly it can't");
+    }
+    let said = std::fs::read_to_string(record).unwrap_or_else(|e| fail(&format!("can't read {record}: {e}")));
+    let get = |key: &str| value(&said, key).unwrap_or_else(|| fail(&format!("{record} is no record of a hug: it has no `{key}`")));
+    if get("hug") != "1" {
+        fail(&format!("{record} is a record of another kind than this bearhug knows. A newer one may read it"));
+    }
+    let print = get("sha256");
+    if print.len() != 64 || !print.bytes().all(|b| b.is_ascii_hexdigit()) {
+        fail(&format!("{record} is no record of a hug: `{print}` is no fingerprint"));
+    }
+    // the names in a record are names only, so they are looked for next to it
+    let here = |n: &str| Path::new(record).with_file_name(name(n)).display().to_string();
+    let files: Vec<String> = match given {
+        [] => {
+            let with = said.split_once("\"with\":").and_then(|(_, r)| Some(r.split_once('[')?.1.split_once(']')?.0)).unwrap_or("");
+            let more = with.split('"').skip(1).step_by(2).map(here);
+            std::iter::once(here(&get("program"))).chain(more).collect()
+        }
+        _ => given.to_vec(),
+    };
+    let (file, linked) = (&files[0], &files[1..]);
+    if !Path::new(file).is_file() {
+        fail(&format!("{file} isn't there. `bearhug verify {record} path/to/{}` says where it is", name(file)));
+    }
+    println!("{record}\n");
+    let now = fingerprint(file, linked);
+    if now != print {
+        println!("  record   {print}\n  here     {now}\n\nʕ°ᴥ°ʔ  Not the same code. Something in {} or in a file it uses is different.", name(file));
+        exit(1)
+    }
+    let hug = look(file, linked);
+    if !hug.good() {
+        print!("{}", hug.page(file));
+        println!("\nIt is the code of the record, but it isn't hugged here.");
+        exit(1)
+    }
+    let (runs, marked) = hug.faults.clone().unwrap_or((0, 0));
+    let mine = [("passed", hug.passed), ("broken_sensor_runs", runs), ("to_look_at", marked), ("untried_rules", hug.untried.len())];
+    let other: Vec<String> = mine.iter().filter(|(k, n)| get(k) != n.to_string()).map(|(k, n)| format!("  {k}: {} in the record, {n} here", get(k))).collect();
+    let by = get("bearhug");
+    println!("  code     the same, {}...\n  tests    {} passed\n  faults   {runs} runs with a broken sensor, {marked} to look at", &print[..16], hug.passed);
+    if by == env!("CARGO_PKG_VERSION") && !other.is_empty() {
+        println!("\n{}\n\nʕ°ᴥ°ʔ  The code is hugged, but the record says something else about it.", other.join("\n"));
+        exit(1)
+    }
+    if !other.is_empty() {
+        println!("\nThe record was made by bearhug {by}, and this one counts differently:\n{}", other.join("\n"));
+    }
+    println!("\nʕ-ᴥ-ʔ  Still hugged.");
+    exit(0)
 }
 
 /// The programs in a folder and the folders in it, by name. A file with neither
@@ -184,7 +278,7 @@ fn folder(at: &Path, json: bool) -> ! {
 }
 
 fn look(file: &str, linked: &[String]) -> Hug {
-    let mut hug = Hug { mistakes: None, passed: 0, failed: 0, tests: String::new(), faults: Err("not tried".into()), motors: vec![], print: String::new() };
+    let mut hug = Hug { mistakes: None, passed: 0, failed: 0, tests: String::new(), faults: Err("not tried".into()), untried: vec![], motors: vec![], print: String::new() };
     let check = me(&["check", file]);
     if !check.status.success() {
         hug.mistakes = Some(text(&check.stderr));
@@ -204,6 +298,9 @@ fn look(file: &str, linked: &[String]) -> Hug {
     }
     if hug.passed == 0 || hug.failed > 0 {
         return hug;
+    }
+    if let Some((_, list)) = hug.tests.split_once("no test made these rules stop their motor:\n") {
+        hug.untried = list.lines().map_while(|l| l.strip_prefix("  ")).map(str::to_string).collect();
     }
     let faults = me(&["test", file, "--faults"]);
     let said = text(&faults.stdout);
@@ -251,6 +348,11 @@ impl Hug {
                 Err(why) => format!("  faults   {why}\n"),
             };
         }
+        for (i, rule) in self.untried.iter().enumerate() {
+            let it = if self.untried.len() == 1 { "a rule that no test has tried" } else { "rules that no test has tried" };
+            out += &if i == 0 { format!("  rules    {it}:\n") } else { String::new() };
+            out += &format!("             {rule}\n");
+        }
         for (i, [name, range, rules, off]) in self.motors.iter().enumerate() {
             let s = if rules == "1" { "" } else { "s" };
             out += &format!("  {}   {name}: {range}, {rules} rule{s}, off {off}\n", if i == 0 { "motors" } else { "      " });
@@ -263,36 +365,55 @@ impl Hug {
         }
     }
 
+    /// What `--save` writes. The names have no folders, which say more about a
+    /// computer than about the code.
+    fn record(&self, file: &str, linked: &[String]) -> String {
+        let (runs, marked) = self.faults.clone().unwrap_or((0, 0));
+        let with: Vec<String> = linked.iter().map(|l| q(&name(l))).collect();
+        format!(
+            "{{\n  \"hug\": 1,\n  \"program\": {},\n  \"with\": [{}],\n  \"sha256\": {},\n  \"bearhug\": {},\n  \"passed\": {},\n  \"broken_sensor_runs\": {runs},\n  \"to_look_at\": {marked},\n  \"untried_rules\": {}\n}}\n",
+            q(&name(file)),
+            with.join(", "),
+            q(&self.print),
+            q(env!("CARGO_PKG_VERSION")),
+            self.passed,
+            self.untried.len(),
+        )
+    }
+
     fn json(&self, file: &str) -> String {
-        let q = |s: &str| {
-            let mut out = String::from("\"");
-            for c in s.chars() {
-                match c {
-                    '"' | '\\' => out.extend(['\\', c]),
-                    '\n' => out += "\\n",
-                    c if (c as u32) < 32 => out += &format!("\\u{:04x}", c as u32),
-                    c => out.push(c),
-                }
-            }
-            out + "\""
-        };
         let motors: Vec<String> = self.motors.iter().map(|[n, r, k, o]| format!("{{\"name\":{},\"range\":{},\"rules\":{k},\"off\":{}}}", q(n), q(r), q(o))).collect();
         let faults = match &self.faults {
             Ok((runs, n)) => format!("{{\"runs\":{runs},\"to_look_at\":{n}}}"),
             Err(_) => "null".into(),
         };
         format!(
-            "{{\"hugged\":{},\"file\":{},\"bearhug\":{},\"mistakes\":{},\"passed\":{},\"failed\":{},\"faults\":{faults},\"motors\":[{}],\"sha256\":{}}}",
+            "{{\"hugged\":{},\"file\":{},\"bearhug\":{},\"mistakes\":{},\"passed\":{},\"failed\":{},\"faults\":{faults},\"untried\":[{}],\"motors\":[{}],\"sha256\":{}}}",
             self.good(),
             q(file),
             q(env!("CARGO_PKG_VERSION")),
             self.mistakes.as_deref().map_or("null".into(), |m| q(m.trim_end())),
             self.passed,
             self.failed,
+            self.untried.iter().map(|u| q(u)).collect::<Vec<_>>().join(","),
             motors.join(","),
             if self.print.is_empty() { "null".into() } else { q(&self.print) },
         )
     }
+}
+
+/// A text as JSON writes it.
+fn q(s: &str) -> String {
+    let mut out = String::from("\"");
+    for c in s.chars() {
+        match c {
+            '"' | '\\' => out.extend(['\\', c]),
+            '\n' => out += "\\n",
+            c if (c as u32) < 32 => out += &format!("\\u{:04x}", c as u32),
+            c => out.push(c),
+        }
+    }
+    out + "\""
 }
 
 /// SHA-256, as FIPS 180-4 writes it down.
