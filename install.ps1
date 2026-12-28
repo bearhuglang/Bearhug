@@ -64,7 +64,8 @@
     # bearhug turns a program into C, so `bearhug run` needs a C compiler.
     if (-not (Get-Command gcc -ErrorAction SilentlyContinue)) {
         Write-Host ""
-        Write-Host "There is no C compiler here yet. bearhug calls gcc: the one from MinGW-w64 will do."
+        Write-Host "There is no C compiler here yet, and bearhug calls gcc. This gets one:"
+        Write-Host "  winget install BrechtSanders.WinLibs.POSIX.UCRT"
     }
 
     Write-Host ""
