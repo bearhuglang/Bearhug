@@ -1,4 +1,4 @@
-// A servo made of numbers, so that servo.dy runs without a robot. A real one
+// A servo made of numbers, so that servo.bear runs without a robot. A real one
 // takes a position. The program sends a speed, and this side turns it into the
 // next position: here with every call, which comes every 20 ms. On a robot do
 // it by the clock, in a timer or a thread, and send `at` to the servo there.

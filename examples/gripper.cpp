@@ -1,6 +1,6 @@
-// A C++ program that uses gripper.dy as a library:
+// A C++ program that uses gripper.bear as a library:
 //
-//   bearhug lib examples/gripper.dy
+//   bearhug lib examples/gripper.bear
 //   c++ -std=c++17 examples/gripper.cpp -I. -L. -lgripper -o gripper
 //
 // The hardware is made up, so it runs on a desk.
@@ -12,7 +12,7 @@
 static bool guard = true;
 static double fingers = 0;
 
-// what gripper.dy takes from C
+// what gripper.bear takes from C
 bool guard_closed(void) { return guard; }
 bool finger_force(double *out) {
     *out = fingers * 0.1; // an egg gives way a little

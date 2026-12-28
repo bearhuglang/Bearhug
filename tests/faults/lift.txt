@@ -7,8 +7,8 @@ ok    nothing moves
 5 passed, 0 failed
 
 no test made these rules stop their motor:
-  lift.dy:9  when v <= 0cm/s || height() < 50cm
-  lift.dy:10  when v >= 0cm/s || height() > 0cm
+  lift.bear:9  when v <= 0cm/s || height() < 50cm
+  lift.bear:10  when v >= 0cm/s || height() > 0cm
 
 faults: every test again with one sensor gone wrong, from the moment a motor is first on
 

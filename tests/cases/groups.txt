@@ -127,7 +127,7 @@ ok    one joint too far
 1 passed, 0 failed
 
 no test made these rules stop their motor:
-  case.dy:7  when p == 0 || !warm(j)
+  case.bear:7  when p == 0 || !warm(j)
 === every case of an enum
 enum Joint { Pan, Shoulder, Elbow }
 fn main() {

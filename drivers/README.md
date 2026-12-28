@@ -47,7 +47,7 @@ bool shoulder_angle(double *out) { return sts_angle(&bus, 1, out); }
 ```
 
 ```sh
-STS_PORT=/dev/ttyUSB0 bearhug run arm.dy hw.c sts.c
+STS_PORT=/dev/ttyUSB0 bearhug run arm.bear hw.c sts.c
 ```
 
 The port can also stand in the C file, `static sts_bus bus = {"/dev/ttyUSB0"};`,
@@ -58,7 +58,7 @@ or 2000000. An angle is in radians, with 0 in the middle of the servo's turn.
 If your joint counts from somewhere else or the other way round, change it in
 these two functions. From C++ the headers can be used as they are.
 
-In a library, `bearhug lib arm.dy`, the driver is linked where the library is
+In a library, `bearhug lib arm.bear`, the driver is linked where the library is
 used: `cc main.c hw.c sts.c -L. -larm -lm -lpthread`. That was built and run
 once, with no servo. In a node that `bearhug ros2` writes, the motors and the
 sensors are topics and not C functions, so a driver has no place there. Make

@@ -49,7 +49,7 @@ fn real_files() {
         std::fs::create_dir_all(dir.join("in/sub")).unwrap();
     };
     fresh();
-    let (code, out, err) = both(&here().join("files.dy"), &dir.join("in"), fresh);
+    let (code, out, err) = both(&here().join("files.bear"), &dir.join("in"), fresh);
     assert_eq!(code, 0, "{err}");
     let want = "false
 true
@@ -98,7 +98,7 @@ fn not_allowed() {
     if std::fs::read(dir.join("secret.txt")).is_err() {
         let p = program(
             &dir,
-            "locked.dy",
+            "locked.bear",
             "fn main() {
     match read_file(\"secret.txt\") {
         ok(t) => print(t)
@@ -148,7 +148,7 @@ fn recorded() {
     let (was, empty) = (dir.join("was"), dir.join("empty"));
     std::fs::create_dir_all(&was).unwrap();
     std::fs::create_dir_all(&empty).unwrap();
-    let keep = here().join("keep.dy");
+    let keep = here().join("keep.bear");
     let exe = build(&dir, &keep, "keep");
     std::fs::write(was.join("limits.txt"), "min 2\n max 40 \n").unwrap();
     let rec = dir.join("run.rec");
@@ -181,23 +181,23 @@ fn recorded() {
         assert!(text.contains(from));
         program(&dir, name, &text.replace(from, to))
     };
-    let (code, _, said) = replay(&changed("path.dy", "read_file(\"limits.txt\")", "read_file(\"limit.txt\")"), &rec, &empty);
+    let (code, _, said) = replay(&changed("path.bear", "read_file(\"limits.txt\")", "read_file(\"limit.txt\")"), &rec, &empty);
     assert_eq!(code, 1);
     assert!(said.contains("not the same run: ") && said.ends_with("the recorded run asked `read_file` with \"limits.txt\", and this program asks it with \"limit.txt\""), "{said}");
-    let (code, _, said) = replay(&changed("line.dy", "\"step {step} of {most}\\n\"", "\"step {step + 1} of {most}\\n\""), &rec, &empty);
+    let (code, _, said) = replay(&changed("line.bear", "\"step {step} of {most}\\n\"", "\"step {step + 1} of {most}\\n\""), &rec, &empty);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run gave `append_file` \"step 0 of 40\\n\", and this program gives it \"step 1 of 40\\n\""), "{said}");
-    let (code, _, said) = replay(&changed("bytes.dy", "[1, 2, 255, 0, 92, 10]", "[1, 2, 255]"), &rec, &empty);
+    let (code, _, said) = replay(&changed("bytes.bear", "[1, 2, 255, 0, 92, 10]", "[1, 2, 255]"), &rec, &empty);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run gave `write_bytes` \"\\x01\\x02\\xff\\x00\\\\\\n\", and this program gives it \"\\x01\\x02\\xff\""), "{said}");
-    let (code, _, said) = replay(&changed("other.dy", "if !file_exists(\"log.txt\") {", "if (read_file(\"log.txt\") else \"\") == \"\" {"), &rec, &empty);
+    let (code, _, said) = replay(&changed("other.bear", "if !file_exists(\"log.txt\") {", "if (read_file(\"log.txt\") else \"\") == \"\" {"), &rec, &empty);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run called `file_exists`, and this program calls `read_file`"), "{said}");
-    let (code, _, said) = replay(&changed("less.dy", "    write_bytes(\"last.bin\", [1, 2, 255, 0, 92, 10])?\n", ""), &rec, &empty);
+    let (code, _, said) = replay(&changed("less.bear", "    write_bytes(\"last.bin\", [1, 2, 255, 0, 92, 10])?\n", ""), &rec, &empty);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run called `write_bytes`, and this program calls `read_bytes`"), "{said}");
     // one that only prints more is
-    let (code, more, said) = replay(&changed("says.dy", "let most = limit()?", "let most = limit()?\n    print(\"read\")"), &rec, &empty);
+    let (code, more, said) = replay(&changed("says.bear", "let most = limit()?", "let most = limit()?\n    print(\"read\")"), &rec, &empty);
     assert!(code == 0 && more.starts_with("read\nat most 40") && said.contains("the same run again"), "{said}");
     assert!(files_in(&empty).is_empty(), "{:?}", files_in(&empty));
 
@@ -218,7 +218,7 @@ fn recorded_large() {
     std::fs::create_dir_all(&empty).unwrap();
     let p = program(
         &dir,
-        "large.dy",
+        "large.bear",
         "fn main() ! str {
     let all = read_bytes(\"large.bin\")?
     var sum = 0
@@ -258,7 +258,7 @@ fn recorded_large() {
 #[test]
 fn on_a_chip() {
     let dir = room("chip");
-    let p = program(&dir, "reads.dy", "fn limit() -> int {\n    (read_file(\"limit.txt\") else \"50\").trim().to_int() else 50\n}\n\nexport fn most() -> int { limit() }\n");
+    let p = program(&dir, "reads.bear", "fn limit() -> int {\n    (read_file(\"limit.txt\") else \"50\").trim().to_int() else 50\n}\n\nexport fn most() -> int { limit() }\n");
     for command in [vec!["mcu"], vec!["emit", "--mcu"]] {
         let (code, _, said) = run(bearhug().args(&command).arg(&p).arg("-o").arg(dir.join("out")));
         assert_eq!(code, 1, "{said}");
@@ -268,7 +268,7 @@ fn on_a_chip() {
     // the same program is fine as a library for a computer
     let (code, _, said) = run(bearhug().arg("emit").arg("--lib").arg(&p));
     assert_eq!(code, 0, "{said}");
-    let p = program(&dir, "words.dy", "export fn most(n: int) -> int {\n    let line = \" max {n}.5 \"\n    let parts = line.trim().split(\" \")\n    if parts.len < 2 { return 0 }\n    parts[1].to_int() else int(parts[1].to_float() else 0.0)\n}\n");
+    let p = program(&dir, "words.bear", "export fn most(n: int) -> int {\n    let line = \" max {n}.5 \"\n    let parts = line.trim().split(\" \")\n    if parts.len < 2 { return 0 }\n    parts[1].to_int() else int(parts[1].to_float() else 0.0)\n}\n");
     let (code, _, said) = run(bearhug().arg("mcu").arg(&p).arg("-o").arg(dir.join("words")));
     assert_eq!(code, 0, "{said}");
     assert!(dir.join("words.c").exists());
@@ -320,7 +320,7 @@ fn floats() {
     std::fs::write(dir.join("floats.txt"), texts.join("\n") + "\n").unwrap();
     let p = program(
         &dir,
-        "floats.dy",
+        "floats.bear",
         "fn main() ! str {
     for line in read_file(\"floats.txt\")?.lines() {
         match line.to_float() {
@@ -483,7 +483,7 @@ fn a_peer_on_this_computer() {
     let dir = room("peer");
     let want = "true [114, 101, 58, 111, 110, 101]\ntrue [114, 101, 58, 0, 255, 10]\nno packet\nready after status\ncan't receive: the other side closed";
     with_peer(answers, |tcp, udp| {
-        let p = program(&dir, "talk.dy", &TALK.replace("TCP", &tcp.to_string()).replace("UDP", &udp.to_string()).replace("receive(3s)", "receive(1s)"));
+        let p = program(&dir, "talk.bear", &TALK.replace("TCP", &tcp.to_string()).replace("UDP", &udp.to_string()).replace("receive(3s)", "receive(1s)"));
         let (code, out, err) = both(&p, &dir, || {});
         assert_eq!((code, out.as_str()), (0, want), "{err}");
     });
@@ -516,7 +516,7 @@ fn a_peer_that_does_not_read() {
     print(\"all of it went out\")
 }
 ";
-            let p = program(&dir, "deaf.dy", &text.replace("TCP", &tcp.to_string()));
+            let p = program(&dir, "deaf.bear", &text.replace("TCP", &tcp.to_string()));
             let (code, out, err) = both(&p, &dir, || {});
             assert_eq!((code, out.as_str()), (0, "can't send: the other side is not reading\ntrue"), "{err}");
         },
@@ -530,7 +530,7 @@ fn a_peer_that_does_not_read() {
 fn printed_before_a_wait() {
     use std::io::BufRead;
     let dir = room("printed");
-    let p = program(&dir, "says.dy", "fn main() ! str {\n    let server = tcp_listen(0)?\n    print(\"listening\")\n    if let c = server.accept(20s) {\n        print(\"a caller\")\n    }\n}\n");
+    let p = program(&dir, "says.bear", "fn main() ! str {\n    let server = tcp_listen(0)?\n    print(\"listening\")\n    if let c = server.accept(20s) {\n        print(\"a caller\")\n    }\n}\n");
     let exe = dir.join(if cfg!(windows) { "says.exe" } else { "says" });
     let (code, _, said) = run(bearhug().arg("build").arg(&p).arg("-o").arg(&exe));
     assert_eq!(code, 0, "{said}");
@@ -569,7 +569,7 @@ fn main() {
     }
 }
 ";
-    let p = program(&dir, "nobody.dy", &text.replace("PORT", &port.to_string()));
+    let p = program(&dir, "nobody.bear", &text.replace("PORT", &port.to_string()));
     let started = Instant::now();
     let (code, out, err) = both(&p, &dir, || {});
     let to = format!("can't connect to 127.0.0.1:{port}: ");
@@ -598,7 +598,7 @@ fn a_listener_again() {
 }
 ";
     // a port that is free now can be somebody else's a moment later
-    let free = || program(&dir, "again.dy", &text.replace("PORT", &TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port().to_string()));
+    let free = || program(&dir, "again.bear", &text.replace("PORT", &TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port().to_string()));
     let mut p = free();
     for _ in 0..4 {
         if !run(bearhug().arg("run").arg(&p).current_dir(&dir)).2.contains(": taken") {
@@ -621,7 +621,7 @@ fn a_port_that_is_taken() {
     for host in ["127.0.0.1:0", "0.0.0.0:0"] {
         let other = TcpListener::bind(host).unwrap();
         let port = other.local_addr().unwrap().port();
-        let p = program(&dir, "taken.dy", &format!("fn main() {{\n    match tcp_listen({port}) {{\n        ok(_) => print(\"listens\")\n        err(e) => print(e)\n    }}\n}}\n"));
+        let p = program(&dir, "taken.bear", &format!("fn main() {{\n    match tcp_listen({port}) {{\n        ok(_) => print(\"listens\")\n        err(e) => print(e)\n    }}\n}}\n"));
         let (code, out, err) = both(&p, &dir, || {});
         assert_eq!((code, out), (0, format!("can't listen on port {port}: taken")), "{host} {err}");
     }
@@ -634,7 +634,7 @@ fn a_port_that_is_taken() {
 #[test]
 fn a_wait_on_the_host_clock() {
     let dir = room("hostclock");
-    let p = program(&dir, "wait.dy", "fn main() ! str {
+    let p = program(&dir, "wait.bear", "fn main() ! str {
     let sock = udp_open(0)?
     let other = udp_open(0)?
     let t0 = now()
@@ -675,7 +675,7 @@ fn recorded_network() {
     let dir = room("recnet");
     let rec = dir.join("run.rec");
     let (p, out) = with_peer(answers, |tcp, udp| {
-        let p = program(&dir, "talk.dy", &TALK.replace("TCP", &tcp.to_string()).replace("UDP", &udp.to_string()));
+        let p = program(&dir, "talk.bear", &TALK.replace("TCP", &tcp.to_string()).replace("UDP", &udp.to_string()));
         let exe = build(&dir, &p, "talk");
         let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&dir));
         assert_eq!(code, 0, "{err}");
@@ -698,13 +698,13 @@ fn recorded_network() {
         assert!(text.contains(from));
         program(&dir, name, &text.replace(from, to))
     };
-    let (code, _, said) = replay(&changed("bytes.dy", "conn.send([1, 2, 3])?", "conn.send([1, 2, 4])?"), &rec, &dir);
+    let (code, _, said) = replay(&changed("bytes.bear", "conn.send([1, 2, 3])?", "conn.send([1, 2, 4])?"), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run gave `send` \"\\x01\\x02\\x03\", and this program gives it \"\\x01\\x02\\x04\""), "{said}");
-    let (code, _, said) = replay(&changed("fewer.dy", "let part = conn.receive(4, 3s)?", "let part = conn.receive(8, 3s)?"), &rec, &dir);
+    let (code, _, said) = replay(&changed("fewer.bear", "let part = conn.receive(4, 3s)?", "let part = conn.receive(8, 3s)?"), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run asked `receive` with \"4\", and this program asks it with \"8\""), "{said}");
-    let (code, _, said) = replay(&changed("order.dy", "    conn.send(\"status\\n\")?\n", ""), &rec, &dir);
+    let (code, _, said) = replay(&changed("order.bear", "    conn.send(\"status\\n\")?\n", ""), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run called `send`, and this program calls `receive`"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -716,7 +716,7 @@ fn a_library_with_the_network() {
     let dir = room("libnet");
     let cc = std::env::var("CC").unwrap_or_else(|_| if cfg!(windows) { "gcc" } else { "cc" }.into());
     let windows = cfg!(windows) || cc.contains("mingw");
-    let p = program(&dir, "ask.dy", "export fn twice(port: int, n: int) -> int {
+    let p = program(&dir, "ask.bear", "export fn twice(port: int, n: int) -> int {
     let conn = tcp_connect(\"127.0.0.1:{port}\", 5s) else { return -1 }
     conn.send([u8(n)]) else { return -2 }
     let got = conn.receive(8, 5s) else { return -3 }
@@ -756,7 +756,7 @@ fn a_library_with_the_network() {
 #[test]
 fn no_network_on_a_chip() {
     let dir = room("chipnet");
-    let p = program(&dir, "net.dy", "export fn ask(n: int) -> int {\n    let conn = tcp_connect(\"192.168.1.20:502\", 1s) else { return 0 }\n    conn.send([1]) else { return 0 }\n    n\n}\n");
+    let p = program(&dir, "net.bear", "export fn ask(n: int) -> int {\n    let conn = tcp_connect(\"192.168.1.20:502\", 1s) else { return 0 }\n    conn.send([1]) else { return 0 }\n    n\n}\n");
     let (code, _, said) = run(bearhug().arg("mcu").arg(&p).arg("-o").arg(dir.join("out")));
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("error[D089]: `tcp_connect` needs the network of an operating system, and a microcontroller has none") && said.contains("error[D089]: `send` needs the network"), "{said}");
@@ -794,7 +794,7 @@ impl Device {
 
     /// The program with the port in the place of `PORT`, built.
     fn build(&self, dir: &Path, name: &str, text: &str, more: &[&str]) -> (PathBuf, PathBuf) {
-        let p = program(dir, &format!("{name}.dy"), &text.replace("PORT", &self.port));
+        let p = program(dir, &format!("{name}.bear"), &text.replace("PORT", &self.port));
         let exe = dir.join(name);
         let (code, _, said) = run(bearhug().arg("build").arg(&p).args(more).arg("-o").arg(&exe));
         assert_eq!(code, 0, "{said}");
@@ -811,7 +811,7 @@ impl Drop for Device {
     }
 }
 
-/// What tests/io/port.dy prints with the device at `port`.
+/// What tests/io/port.bear prints with the device at `port`.
 #[cfg(unix)]
 fn port_says(port: &str) -> String {
     format!(
@@ -827,7 +827,7 @@ fn port_says(port: &str) -> String {
 fn a_serial_port() {
     let dir = room("serial");
     let dev = Device::new(&dir, "");
-    let text = std::fs::read_to_string(here().join("port.dy")).unwrap();
+    let text = std::fs::read_to_string(here().join("port.bear")).unwrap();
     let (p, exe) = dev.build(&dir, "port", &text, &[]);
     // twice, as the second run finds the port as the first one left it
     for _ in 0..2 {
@@ -970,7 +970,7 @@ fn recorded_serial() {
     let rec = dir.join("run.rec");
     let dev = Device::new(&dir, "");
     let port = dev.port.clone();
-    let text = std::fs::read_to_string(here().join("port.dy")).unwrap();
+    let text = std::fs::read_to_string(here().join("port.bear")).unwrap();
     let (p, exe) = dev.build(&dir, "port", &text, &["--record"]);
     let (code, out, err) = run(Command::new(&exe).env("BEARHUG_RECORD", &rec).current_dir(&dir));
     assert_eq!((code, out.as_str()), (0, port_says(&port).as_str()), "{err}");
@@ -988,13 +988,13 @@ fn recorded_serial() {
         assert!(text.contains(from));
         program(&dir, name, &text.replace(from, to))
     };
-    let (code, _, said) = replay(&changed("speed.dy", "\", 115200)?", "\", 9600)?"), &rec, &dir);
+    let (code, _, said) = replay(&changed("speed.bear", "\", 115200)?", "\", 9600)?"), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run gave `serial_open` \"115200\", and this program gives it \"9600\""), "{said}");
-    let (code, _, said) = replay(&changed("bytes.dy", "port.send(\"x\")?", "port.send(\"z\")?"), &rec, &dir);
+    let (code, _, said) = replay(&changed("bytes.bear", "port.send(\"x\")?", "port.send(\"z\")?"), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run gave `send` \"x\", and this program gives it \"z\""), "{said}");
-    let (code, _, said) = replay(&changed("kept.dy", "    port.clear()\n", ""), &rec, &dir);
+    let (code, _, said) = replay(&changed("kept.bear", "    port.clear()\n", ""), &rec, &dir);
     assert_eq!(code, 1);
     assert!(said.ends_with("the recorded run called `clear`, and this program calls `send`"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -1005,7 +1005,7 @@ fn recorded_serial() {
 #[test]
 fn no_serial_port_there() {
     let dir = room("noserial");
-    let p = program(&dir, "bus.dy", "fn main() ! str {\n    let port = serial_open(\"/dev/ttyUSB0\", 115200)?\n    port.send([1])?\n}\n\ntest \"a stand-in\" {\n    given serial(\"COM3\") = fn(sent) { sent.copy() }\n    let port = serial_open(\"COM3\", 9600) else panic(\"no port\")\n    port.send([1]) else panic(\"no\")\n    assert sent_to(\"COM3\") == [1]\n}\n");
+    let p = program(&dir, "bus.bear", "fn main() ! str {\n    let port = serial_open(\"/dev/ttyUSB0\", 115200)?\n    port.send([1])?\n}\n\ntest \"a stand-in\" {\n    given serial(\"COM3\") = fn(sent) { sent.copy() }\n    let port = serial_open(\"COM3\", 9600) else panic(\"no port\")\n    port.send([1]) else panic(\"no\")\n    assert sent_to(\"COM3\") == [1]\n}\n");
     for command in ["build", "run", "lib"] {
         // CC only says what it is built for, no compiler runs before the mistake
         let (code, _, said) = run(bearhug().arg(command).arg(&p).arg("-o").arg(dir.join("out")).env("CC", "x86_64-w64-mingw32-gcc"));
@@ -1035,11 +1035,11 @@ fn no_serial_port_there() {
 #[test]
 fn closed_and_used() {
     let dir = room("closed");
-    let p = program(&dir, "late.dy", "fn main() ! str {\n    let sock = udp_open(0)?\n    sock.close()\n    print(sock.port)\n}\n");
+    let p = program(&dir, "late.bear", "fn main() ! str {\n    let sock = udp_open(0)?\n    sock.close()\n    print(sock.port)\n}\n");
     let (code, _, said) = run(bearhug().arg("check").arg(&p));
     assert_eq!(code, 1, "{said}");
     assert!(said.contains("error[D040]: `sock` was given away earlier") && said.contains("= fix: a `Udp` can't be copied") && !said.contains(".copy()"), "{said}");
-    let p = program(&dir, "list.dy", "fn main() {\n    let xs = [1, 2]\n    let ys = xs\n    print(xs)\n}\n");
+    let p = program(&dir, "list.bear", "fn main() {\n    let xs = [1, 2]\n    let ys = xs\n    print(xs)\n}\n");
     let (_, _, said) = run(bearhug().arg("check").arg(&p));
     assert!(said.contains("= fix: use `xs.copy()` where it is given away"), "{said}");
 }

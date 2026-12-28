@@ -1,4 +1,4 @@
-"""Calls the library of places.dy the way a Python program does."""
+"""Calls the library of places.bear the way a Python program does."""
 import sys
 
 sys.path.insert(0, sys.argv[1])

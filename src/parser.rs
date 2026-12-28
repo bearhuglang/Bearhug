@@ -330,7 +330,7 @@ impl<'a> Parser<'a> {
                         format!("expected a declaration, found `{k}`"),
                         match k.as_str() {
                             "class" => "a `struct` holds the values, and its functions stand outside: `fn Arm.stop(mut self) { ... }`",
-                            "import" | "include" | "from" => "`use hw` brings in `hw.dy` from the same folder. What is built in, such as `sin` and `sqrt`, needs no line",
+                            "import" | "include" | "from" => "`use hw` brings in `hw.bear` from the same folder. What is built in, such as `sin` and `sqrt`, needs no line",
                             "def" | "func" | "function" | "void" => "a function starts with `fn`: `fn main() { ... }`",
                             _ => "code goes inside a function, for example `fn main() { ... }`",
                         },

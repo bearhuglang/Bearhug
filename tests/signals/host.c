@@ -1,4 +1,4 @@
-// A program around the library of tests/signals/elbow.dy. As many servers and
+// A program around the library of tests/signals/elbow.bear. As many servers and
 // robot frameworks do, it keeps signals away from the thread that does the work
 // and leaves them to its first thread. The argument says what happens:
 //   stuck   the thread that calls the library hangs

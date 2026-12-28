@@ -334,33 +334,33 @@ fn mistakes() {
     let good = "fn main() {\n    let gap = 3m\n    let late = gap / 1s\n    print(\"{late to m/s}\")\n}\n";
     let bad = good.replace("gap / 1s", "gap + 1s");
     // the file on the disk is fine: it is the text in the editor that counts
-    e.save("a.dy", good);
-    e.open("a.dy", &bad);
-    let list = e.mistakes("a.dy").unwrap();
+    e.save("a.bear", good);
+    e.open("a.bear", &bad);
+    let list = e.mistakes("a.bear").unwrap();
     assert!(list.starts_with(&format!("[{{{},\"severity\":1,\"source\":\"bearhug\",", range(&bad, "gap + 1s", 0, "gap + 1s"))), "{list}");
     assert!(list.contains("\"code\":\"D011\"") && list.contains("needs the same unit on both sides"), "{list}");
-    e.change("a.dy", good);
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
+    e.change("a.bear", good);
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
     // the fix is in the message
-    e.change("a.dy", &good.replace("gap / 1s", "gap / 1m\n    let late: m/s = late"));
-    let list = e.mistakes("a.dy").unwrap();
+    e.change("a.bear", &good.replace("gap / 1s", "gap / 1m\n    let late: m/s = late"));
+    let list = e.mistakes("a.bear").unwrap();
     assert!(list.contains("\"message\":\"expected `m/s`, found `float`\\na plain number has no unit. Write one, for example `1m/s`\""), "{list}");
     // and so are the notes, with a place in them as a line number
     let moved = "fn main() {\n    let a = [1]\n    let b = a\n    print(a)\n    print(b)\n}\n";
-    e.change("a.dy", moved);
-    let list = e.mistakes("a.dy").unwrap();
-    assert!(list.contains("\"code\":\"D040\"") && list.contains("a.dy:3"), "{list}");
+    e.change("a.bear", moved);
+    let list = e.mistakes("a.bear").unwrap();
+    assert!(list.contains("\"code\":\"D040\"") && list.contains("a.bear:3"), "{list}");
     // a mistake in the grammar
-    e.change("a.dy", "fn main( {\n}\n");
-    let list = e.mistakes("a.dy").unwrap();
+    e.change("a.bear", "fn main( {\n}\n");
+    let list = e.mistakes("a.bear").unwrap();
     assert!(list.contains("\"code\":\"D003\"") && list.contains("\"start\":{\"line\":0,\"character\":9}"), "{list}");
     // one that takes the whole program to find
     let lock = "machine Airlock {\n    inner: bool = false\n    outer: bool = false\n    on open_inner when !outer { inner = true }\n    on open_outer { outer = true }\n    never inner && outer\n}\nfn main() {}\n";
-    e.change("a.dy", lock);
-    let list = e.mistakes("a.dy").unwrap();
+    e.change("a.bear", lock);
+    let list = e.mistakes("a.bear").unwrap();
     assert!(list.contains("\"code\":\"D030\"") && list.contains("2. open_outer -> outer = true"), "{list}");
-    e.change("a.dy", good);
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
+    e.change("a.bear", good);
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
     assert_eq!(e.end(), 0);
 }
 
@@ -368,35 +368,35 @@ fn mistakes() {
 fn used_file() {
     let mut e = Editor::start("used");
     let bad = LIMITS.replace("gap / 2s", "gap / 2m");
-    e.save("limits.dy", &bad);
-    e.save("drive.dy", DRIVE);
-    e.open("drive.dy", DRIVE);
+    e.save("limits.bear", &bad);
+    e.save("drive.bear", DRIVE);
+    e.open("drive.bear", DRIVE);
     // the mistake is shown in the file it is in, which isn't open
-    assert_eq!(e.mistakes("drive.dy").unwrap(), "[]");
-    let list = e.mistakes("limits.dy").unwrap();
+    assert_eq!(e.mistakes("drive.bear").unwrap(), "[]");
+    let list = e.mistakes("limits.bear").unwrap();
     assert!(list.contains("\"code\":\"D011\"") && list.contains(&range(&bad, "gap / 2m", 0, "gap / 2m")), "{list}");
     // mended in the editor and not saved
-    e.open("limits.dy", LIMITS);
-    assert_eq!(e.mistakes("limits.dy").unwrap(), "[]");
-    assert!(e.hover("drive.dy", DRIVE, "let v", 4).contains("v: m/s"));
+    e.open("limits.bear", LIMITS);
+    assert_eq!(e.mistakes("limits.bear").unwrap(), "[]");
+    assert!(e.hover("drive.bear", DRIVE, "let v", 4).contains("v: m/s"));
     // broken in another way, which shows in the file that uses it too
-    e.change("limits.dy", &LIMITS.replace("fn safe(gap: m)", "fn safe(gap: s)"));
-    assert!(e.mistakes("limits.dy").unwrap().contains("D011"));
-    let list = e.mistakes("drive.dy").unwrap();
+    e.change("limits.bear", &LIMITS.replace("fn safe(gap: m)", "fn safe(gap: s)"));
+    assert!(e.mistakes("limits.bear").unwrap().contains("D011"));
+    let list = e.mistakes("drive.bear").unwrap();
     assert!(list.contains("\"code\":\"D011\"") && list.contains(&range(DRIVE, "safe(gap)", 5, "gap")), "{list}");
-    e.change("limits.dy", LIMITS);
-    assert_eq!(e.mistakes("limits.dy").unwrap(), "[]");
-    assert_eq!(e.mistakes("drive.dy").unwrap(), "[]");
+    e.change("limits.bear", LIMITS);
+    assert_eq!(e.mistakes("limits.bear").unwrap(), "[]");
+    assert_eq!(e.mistakes("drive.bear").unwrap(), "[]");
     // closed: what is on the disk counts again
-    e.close("limits.dy");
-    assert!(e.mistakes("limits.dy").unwrap().contains("D011"));
-    e.save("limits.dy", LIMITS);
-    e.tell("textDocument/didSave", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}}}}", e.uri("drive.dy")));
-    assert_eq!(e.mistakes("limits.dy").unwrap(), "[]");
+    e.close("limits.bear");
+    assert!(e.mistakes("limits.bear").unwrap().contains("D011"));
+    e.save("limits.bear", LIMITS);
+    e.tell("textDocument/didSave", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}}}}", e.uri("drive.bear")));
+    assert_eq!(e.mistakes("limits.bear").unwrap(), "[]");
     // a file that isn't there is a mistake in the line that asks for it
     let lost = DRIVE.replace("use limits", "use nothing_here");
-    e.change("drive.dy", &lost);
-    let list = e.mistakes("drive.dy").unwrap();
+    e.change("drive.bear", &lost);
+    let list = e.mistakes("drive.bear").unwrap();
     assert!(list.contains("can't read") && list.contains(&range(&lost, "use nothing_here", 0, "use nothing_here")), "{list}");
     assert_eq!(e.end(), 0);
 }
@@ -404,10 +404,10 @@ fn used_file() {
 #[test]
 fn hover() {
     let mut e = Editor::start("hover");
-    e.save("limits.dy", LIMITS);
-    e.open("drive.dy", DRIVE);
+    e.save("limits.bear", LIMITS);
+    e.open("drive.bear", DRIVE);
     let mut says = |word: &str, skip: usize, want: &str| {
-        let got = e.hover("drive.dy", DRIVE, word, skip);
+        let got = e.hover("drive.bear", DRIVE, word, skip);
         assert!(got.contains(want), "`{word}` + {skip} says {got}\nand not {want}");
         got
     };
@@ -435,10 +435,10 @@ fn hover() {
     says("Camera.point", 0, "frame Camera\\n");
     says("turn: 2rad/s", 0, "turn: rad/s\\n");
     // a loop's variable, one that hides it, and what a pattern takes out
-    e.open("shapes.dy", SHAPES);
-    assert_eq!(e.mistakes("shapes.dy").unwrap(), "[]");
+    e.open("shapes.bear", SHAPES);
+    assert_eq!(e.mistakes("shapes.bear").unwrap(), "[]");
     let mut says = |word: &str, skip: usize, want: &str| {
-        let got = e.hover("shapes.dy", SHAPES, word, skip);
+        let got = e.hover("shapes.bear", SHAPES, word, skip);
         assert!(got.contains(want), "`{word}` + {skip} says {got}\nand not {want}");
     };
     says("for g in gaps", 4, "g: m\\n");
@@ -465,83 +465,83 @@ fn hover() {
     says("pushes += 1", 0, "pushes: Count\\n");
     says("{door.open}", 6, "open: bool\\n");
     says("on pull", 3, "```bearhug\\non pull\\n```");
-    assert_eq!(e.hover("shapes.dy", SHAPES, "use limits", 4), "\"result\":null");
+    assert_eq!(e.hover("shapes.bear", SHAPES, "use limits", 4), "\"result\":null");
     // nothing in a comment, in the words of a text, or on a keyword
     for (word, skip) in [("let gap", 0), ("print(\"{v", 6)] {
-        assert_eq!(e.hover("drive.dy", DRIVE, word, skip), "\"result\":null", "`{word}` + {skip}");
+        assert_eq!(e.hover("drive.bear", DRIVE, word, skip), "\"result\":null", "`{word}` + {skip}");
     }
-    e.open("limits.dy", LIMITS);
-    assert_eq!(e.hover("limits.dy", LIMITS, "What the wheels", 6), "\"result\":null");
-    assert!(e.hover("limits.dy", LIMITS, "min(TOP", 4).contains("const TOP = 1.5m/s\\n```\\n\\n`m/s`"));
-    assert!(e.hover("limits.dy", LIMITS, "cruise)", 0).contains("setting cruise: Speed = 1m/s\\n```\\n\\n`Speed`"));
+    e.open("limits.bear", LIMITS);
+    assert_eq!(e.hover("limits.bear", LIMITS, "What the wheels", 6), "\"result\":null");
+    assert!(e.hover("limits.bear", LIMITS, "min(TOP", 4).contains("const TOP = 1.5m/s\\n```\\n\\n`m/s`"));
+    assert!(e.hover("limits.bear", LIMITS, "cruise)", 0).contains("setting cruise: Speed = 1m/s\\n```\\n\\n`Speed`"));
     // one of a group, named by its case or picked by a value, is the group
-    e.open("joints.dy", JOINTS);
+    e.open("joints.bear", JOINTS);
     for word in ["speed(Joint.Pan", "speed(each", "angle(each"] {
-        let got = e.hover("joints.dy", JOINTS, word, 0);
+        let got = e.hover("joints.bear", JOINTS, word, 0);
         let want = if word.starts_with("speed") { "motor fn speed(j: Joint, v: Speed)\\n    when v == 0rad/s || abs(angle(j)) < 1.5rad\\n    off 0rad/s\\n```\\n\\nTurns one joint." } else { "sensor fn angle(j: Joint) -> rad? fresh 300ms" };
         assert!(got.contains(want), "`{word}` says {got}");
     }
-    assert!(e.hover("joints.dy", JOINTS, "angle(j)", 0).contains("sensor fn angle(j: Joint) -> rad? fresh 300ms"));
-    assert!(e.hover("limits.dy", LIMITS, "self.turn * self.size", 5).contains("turn: rad/s\\n"));
+    assert!(e.hover("joints.bear", JOINTS, "angle(j)", 0).contains("sensor fn angle(j: Joint) -> rad? fresh 300ms"));
+    assert!(e.hover("limits.bear", LIMITS, "self.turn * self.size", 5).contains("turn: rad/s\\n"));
     // on a sign, what the two sides make together
-    let got = e.hover("limits.dy", LIMITS, "gap / 2s", 4);
+    let got = e.hover("limits.bear", LIMITS, "gap / 2s", 4);
     assert!(got.contains("```bearhug\\nm/s\\n```") && got.contains(&range(LIMITS, "gap / 2s", 4, "/")), "{got}");
     // a mistake in one function leaves the others alone, and the one it is in up to there
     let half = DRIVE.replace("let p = Camera.point(1m, 0m, 0m)", "let p = Camera.point(1m, 0m, 0s)") + "\nfn other(n: m) -> m {\n    n * 2.0\n}\n";
-    e.change("drive.dy", &half);
-    assert!(e.mistakes("drive.dy").unwrap().contains("\"code\""));
-    assert!(e.hover("drive.dy", &half, "n * 2.0", 0).contains("n: m\\n"));
-    assert!(e.hover("drive.dy", &half, "let v", 4).contains("v: m/s\\n"));
-    assert_eq!(e.hover("drive.dy", &half, "let push", 4), "\"result\":null");
+    e.change("drive.bear", &half);
+    assert!(e.mistakes("drive.bear").unwrap().contains("\"code\""));
+    assert!(e.hover("drive.bear", &half, "n * 2.0", 0).contains("n: m\\n"));
+    assert!(e.hover("drive.bear", &half, "let v", 4).contains("v: m/s\\n"));
+    assert_eq!(e.hover("drive.bear", &half, "let push", 4), "\"result\":null");
     assert_eq!(e.end(), 0);
 }
 
 #[test]
 fn definition() {
     let mut e = Editor::start("definition");
-    e.save("limits.dy", LIMITS);
-    e.open("drive.dy", DRIVE);
+    e.save("limits.bear", LIMITS);
+    e.open("drive.bear", DRIVE);
     // in the file: a variable where it is used, and where it is declared
-    e.goes("drive.dy", DRIVE, "safe(gap)", 5, "drive.dy", DRIVE, "let gap", 4, "gap");
-    e.goes("drive.dy", DRIVE, "{v to m/s}", 1, "drive.dy", DRIVE, "let v", 4, "v");
-    e.goes("drive.dy", DRIVE, "let w", 4, "drive.dy", DRIVE, "let w", 4, "w");
+    e.goes("drive.bear", DRIVE, "safe(gap)", 5, "drive.bear", DRIVE, "let gap", 4, "gap");
+    e.goes("drive.bear", DRIVE, "{v to m/s}", 1, "drive.bear", DRIVE, "let v", 4, "v");
+    e.goes("drive.bear", DRIVE, "let w", 4, "drive.bear", DRIVE, "let w", 4, "w");
     // into the file that is used: a function, a method, a type, a constant, a frame, a field
-    e.goes("drive.dy", DRIVE, "safe(gap)", 0, "limits.dy", LIMITS, "fn safe", 3, "safe");
-    e.goes("drive.dy", DRIVE, "w.over_ground()", 2, "limits.dy", LIMITS, "fn Wheel.over_ground", 9, "over_ground");
-    e.goes("drive.dy", DRIVE, "Wheel {", 0, "limits.dy", LIMITS, "struct Wheel", 7, "Wheel");
-    e.goes("drive.dy", DRIVE, "Speed.clamp", 0, "limits.dy", LIMITS, "type Speed", 5, "Speed");
-    e.goes("drive.dy", DRIVE, "Camera.point", 0, "limits.dy", LIMITS, "frame Camera", 6, "Camera");
-    e.goes("drive.dy", DRIVE, "size: 10cm", 0, "limits.dy", LIMITS, "size: m", 0, "size");
+    e.goes("drive.bear", DRIVE, "safe(gap)", 0, "limits.bear", LIMITS, "fn safe", 3, "safe");
+    e.goes("drive.bear", DRIVE, "w.over_ground()", 2, "limits.bear", LIMITS, "fn Wheel.over_ground", 9, "over_ground");
+    e.goes("drive.bear", DRIVE, "Wheel {", 0, "limits.bear", LIMITS, "struct Wheel", 7, "Wheel");
+    e.goes("drive.bear", DRIVE, "Speed.clamp", 0, "limits.bear", LIMITS, "type Speed", 5, "Speed");
+    e.goes("drive.bear", DRIVE, "Camera.point", 0, "limits.bear", LIMITS, "frame Camera", 6, "Camera");
+    e.goes("drive.bear", DRIVE, "size: 10cm", 0, "limits.bear", LIMITS, "size: m", 0, "size");
     // and in that file, when it is the one that is open
-    e.open("limits.dy", LIMITS);
-    e.goes("limits.dy", LIMITS, "min(TOP", 4, "limits.dy", LIMITS, "const TOP", 6, "TOP");
-    e.goes("limits.dy", LIMITS, "cruise), gap", 9, "limits.dy", LIMITS, "fn safe(gap", 8, "gap");
-    e.goes("limits.dy", LIMITS, "cruise), gap", 0, "limits.dy", LIMITS, "setting cruise", 8, "cruise");
-    e.goes("limits.dy", LIMITS, "self.turn", 0, "limits.dy", LIMITS, "over_ground(self", 12, "self");
-    e.goes("limits.dy", LIMITS, "self.turn", 5, "limits.dy", LIMITS, "turn: rad/s", 0, "turn");
-    e.goes("limits.dy", LIMITS, "self.turn * self.size", 17, "limits.dy", LIMITS, "size: m", 0, "size");
+    e.open("limits.bear", LIMITS);
+    e.goes("limits.bear", LIMITS, "min(TOP", 4, "limits.bear", LIMITS, "const TOP", 6, "TOP");
+    e.goes("limits.bear", LIMITS, "cruise), gap", 9, "limits.bear", LIMITS, "fn safe(gap", 8, "gap");
+    e.goes("limits.bear", LIMITS, "cruise), gap", 0, "limits.bear", LIMITS, "setting cruise", 8, "cruise");
+    e.goes("limits.bear", LIMITS, "self.turn", 0, "limits.bear", LIMITS, "over_ground(self", 12, "self");
+    e.goes("limits.bear", LIMITS, "self.turn", 5, "limits.bear", LIMITS, "turn: rad/s", 0, "turn");
+    e.goes("limits.bear", LIMITS, "self.turn * self.size", 17, "limits.bear", LIMITS, "size: m", 0, "size");
     // a loop's variable, one that hides it, and what a pattern takes out
-    e.open("shapes.dy", SHAPES);
-    e.goes("shapes.dy", SHAPES, "let g = g * 2.0", 8, "shapes.dy", SHAPES, "for g in gaps", 4, "g");
-    e.goes("shapes.dy", SHAPES, "print(g)", 6, "shapes.dy", SHAPES, "let g = g * 2.0", 4, "g");
-    e.goes("shapes.dy", SHAPES, "for g in gaps", 4, "shapes.dy", SHAPES, "for g in gaps", 4, "g");
-    e.goes("shapes.dy", SHAPES, "print(near)", 6, "shapes.dy", SHAPES, "if let near", 7, "near");
-    e.goes("shapes.dy", SHAPES, "max(w, h)", 7, "shapes.dy", SHAPES, "Shape.Box(w, h) =>", 13, "h");
-    e.goes("shapes.dy", SHAPES, "found\n", 0, "shapes.dy", SHAPES, "let found", 4, "found");
+    e.open("shapes.bear", SHAPES);
+    e.goes("shapes.bear", SHAPES, "let g = g * 2.0", 8, "shapes.bear", SHAPES, "for g in gaps", 4, "g");
+    e.goes("shapes.bear", SHAPES, "print(g)", 6, "shapes.bear", SHAPES, "let g = g * 2.0", 4, "g");
+    e.goes("shapes.bear", SHAPES, "for g in gaps", 4, "shapes.bear", SHAPES, "for g in gaps", 4, "g");
+    e.goes("shapes.bear", SHAPES, "print(near)", 6, "shapes.bear", SHAPES, "if let near", 7, "near");
+    e.goes("shapes.bear", SHAPES, "max(w, h)", 7, "shapes.bear", SHAPES, "Shape.Box(w, h) =>", 13, "h");
+    e.goes("shapes.bear", SHAPES, "found\n", 0, "shapes.bear", SHAPES, "let found", 4, "found");
     // a variant, a machine, its fields and its actions
-    e.goes("shapes.dy", SHAPES, "Shape.Round(r) =>", 6, "shapes.dy", SHAPES, "Round(m)", 0, "Round");
-    e.goes("shapes.dy", SHAPES, "Shape.Box(float", 0, "shapes.dy", SHAPES, "enum Shape", 5, "Shape");
-    e.goes("shapes.dy", SHAPES, "var door = Door()", 11, "shapes.dy", SHAPES, "machine Door", 8, "Door");
-    e.goes("shapes.dy", SHAPES, "door.push()", 5, "shapes.dy", SHAPES, "on push", 3, "push");
-    e.goes("shapes.dy", SHAPES, "open = true", 0, "shapes.dy", SHAPES, "open: bool", 0, "open");
-    e.goes("shapes.dy", SHAPES, "{door.open}", 6, "shapes.dy", SHAPES, "open: bool", 0, "open");
-    e.goes("shapes.dy", SHAPES, "pushes < 3", 0, "shapes.dy", SHAPES, "pushes: Count", 0, "pushes");
+    e.goes("shapes.bear", SHAPES, "Shape.Round(r) =>", 6, "shapes.bear", SHAPES, "Round(m)", 0, "Round");
+    e.goes("shapes.bear", SHAPES, "Shape.Box(float", 0, "shapes.bear", SHAPES, "enum Shape", 5, "Shape");
+    e.goes("shapes.bear", SHAPES, "var door = Door()", 11, "shapes.bear", SHAPES, "machine Door", 8, "Door");
+    e.goes("shapes.bear", SHAPES, "door.push()", 5, "shapes.bear", SHAPES, "on push", 3, "push");
+    e.goes("shapes.bear", SHAPES, "open = true", 0, "shapes.bear", SHAPES, "open: bool", 0, "open");
+    e.goes("shapes.bear", SHAPES, "{door.open}", 6, "shapes.bear", SHAPES, "open: bool", 0, "open");
+    e.goes("shapes.bear", SHAPES, "pushes < 3", 0, "shapes.bear", SHAPES, "pushes: Count", 0, "pushes");
     // the name of a file that is used is the start of that file
-    let got = e.at("textDocument/definition", "shapes.dy", SHAPES, "use limits", 4);
-    assert!(got.ends_with("/limits.dy\",\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}}"), "{got}");
+    let got = e.at("textDocument/definition", "shapes.bear", SHAPES, "use limits", 4);
+    assert!(got.ends_with("/limits.bear\",\"range\":{\"start\":{\"line\":0,\"character\":0},\"end\":{\"line\":0,\"character\":0}}}"), "{got}");
     // a unit and a function that comes with the language are declared nowhere
     for (word, skip) in [("min(TOP", 0), ("gap: m)", 5), ("Speed.clamp(v)", 6)] {
-        let (name, text) = if word.starts_with("Speed") { ("drive.dy", DRIVE) } else { ("limits.dy", LIMITS) };
+        let (name, text) = if word.starts_with("Speed") { ("drive.bear", DRIVE) } else { ("limits.bear", LIMITS) };
         assert_eq!(e.at("textDocument/definition", name, text, word, skip), "\"result\":null", "`{word}` + {skip}");
     }
     assert_eq!(e.end(), 0);
@@ -550,11 +550,11 @@ fn definition() {
 #[test]
 fn function_values() {
     let mut e = Editor::start("values");
-    e.save("limits.dy", LIMITS);
-    e.open("values.dy", VALUES);
-    assert_eq!(e.mistakes("values.dy").unwrap(), "[]");
+    e.save("limits.bear", LIMITS);
+    e.open("values.bear", VALUES);
+    assert_eq!(e.mistakes("values.bear").unwrap(), "[]");
     let mut says = |word: &str, skip: usize, want: &str| {
-        let got = e.hover("values.dy", VALUES, word, skip);
+        let got = e.hover("values.bear", VALUES, word, skip);
         assert!(got.contains(want), "`{word}` + {skip} says {got}\nand not {want}");
     };
     // a variable that holds a function, and the function it was made from
@@ -576,21 +576,21 @@ fn function_values() {
     says("let slow", 4, "slow: [m/s]\\n");
     // a field that holds one, where it is called
     says("c.ok(", 2, "ok: fn(m) -> bool\\n");
-    e.goes("values.dy", VALUES, "= double", 2, "values.dy", VALUES, "fn double", 3, "double");
-    e.goes("values.dy", VALUES, "grow(1m)", 0, "values.dy", VALUES, "let grow", 4, "grow");
-    e.goes("values.dy", VALUES, "d < reach", 0, "values.dy", VALUES, "fn(d: m)", 3, "d");
-    e.goes("values.dy", VALUES, "d < reach", 4, "values.dy", VALUES, "let reach", 4, "reach");
-    e.goes("values.dy", VALUES, "!near(g)", 1, "values.dy", VALUES, "let near", 4, "near");
-    e.goes("values.dy", VALUES, "!near(g)", 6, "values.dy", VALUES, "fn(g) {", 3, "g");
-    e.goes("values.dy", VALUES, "safe(w)", 0, "limits.dy", LIMITS, "fn safe", 3, "safe");
-    e.goes("values.dy", VALUES, "safe(w)", 5, "values.dy", VALUES, "fn(w) {", 3, "w");
-    e.goes("values.dy", VALUES, "c.ok(", 2, "values.dy", VALUES, "ok: fn(m)", 0, "ok");
+    e.goes("values.bear", VALUES, "= double", 2, "values.bear", VALUES, "fn double", 3, "double");
+    e.goes("values.bear", VALUES, "grow(1m)", 0, "values.bear", VALUES, "let grow", 4, "grow");
+    e.goes("values.bear", VALUES, "d < reach", 0, "values.bear", VALUES, "fn(d: m)", 3, "d");
+    e.goes("values.bear", VALUES, "d < reach", 4, "values.bear", VALUES, "let reach", 4, "reach");
+    e.goes("values.bear", VALUES, "!near(g)", 1, "values.bear", VALUES, "let near", 4, "near");
+    e.goes("values.bear", VALUES, "!near(g)", 6, "values.bear", VALUES, "fn(g) {", 3, "g");
+    e.goes("values.bear", VALUES, "safe(w)", 0, "limits.bear", LIMITS, "fn safe", 3, "safe");
+    e.goes("values.bear", VALUES, "safe(w)", 5, "values.bear", VALUES, "fn(w) {", 3, "w");
+    e.goes("values.bear", VALUES, "c.ok(", 2, "values.bear", VALUES, "ok: fn(m)", 0, "ok");
     // a helper that comes with the language is declared nowhere
-    assert_eq!(e.at("textDocument/definition", "values.dy", VALUES, "gaps.filter", 5), "\"result\":null");
+    assert_eq!(e.at("textDocument/definition", "values.bear", VALUES, "gaps.filter", 5), "\"result\":null");
     // a mistake with a function value is shown where it is
     let wrong = VALUES.replace("let grow = double", "let grow = double == double");
-    e.change("values.dy", &wrong);
-    let list = e.mistakes("values.dy").unwrap();
+    e.change("values.bear", &wrong);
+    let list = e.mistakes("values.bear").unwrap();
     assert!(list.contains("\"code\":\"D079\"") && list.contains("function values can't be compared"), "{list}");
     assert_eq!(e.end(), 0);
 }
@@ -600,30 +600,30 @@ fn not_ascii() {
     let mut e = Editor::start("not_ascii");
     // é is one unit for the editor and two bytes, 🙂 is two units and four bytes
     let good = "fn main() {\n    let gap = 3m\n    print(\"très vite 🙂 é {gap to m}\") // aé 🙂 gap\n}\n";
-    e.open("a.dy", good);
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
+    e.open("a.bear", good);
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
     // `gap` in the text is at 27: counted in bytes it would be at 33, in characters at 26
     assert_eq!(place(good, "{gap to m}", 1), (2, 27));
-    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":2,\"character\":28}}}}", e.uri("a.dy")));
+    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":2,\"character\":28}}}}", e.uri("a.bear")));
     assert!(got.contains("gap: m\\n") && got.contains("\"range\":{\"start\":{\"line\":2,\"character\":27},\"end\":{\"line\":2,\"character\":30}}"), "{got}");
     // the brace before it is nothing, and neither is the `gap` in the comment
-    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":2,\"character\":26}}}}", e.uri("a.dy")));
+    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":2,\"character\":26}}}}", e.uri("a.bear")));
     assert_eq!(got, "\"result\":null");
-    assert_eq!(e.hover("a.dy", good, "🙂 gap", "🙂 ".len()), "\"result\":null");
-    e.goes("a.dy", good, "{gap to m}", 2, "a.dy", good, "let gap", 4, "gap");
+    assert_eq!(e.hover("a.bear", good, "🙂 gap", "🙂 ".len()), "\"result\":null");
+    e.goes("a.bear", good, "{gap to m}", 2, "a.bear", good, "let gap", 4, "gap");
     // a mistake behind such text is underlined where the editor counts it
     let bad = good.replace("{gap to m}", "{gap to s}");
-    e.change("a.dy", &bad);
-    let list = e.mistakes("a.dy").unwrap();
+    e.change("a.bear", &bad);
+    let list = e.mistakes("a.bear").unwrap();
     assert!(list.contains("\"range\":{\"start\":{\"line\":2,\"character\":27},\"end\":{\"line\":2,\"character\":35}}"), "{list}");
     // the same text with the characters written as numbers, the way some editors send them
     let numbers = quote(good).replace("🙂", "\\ud83d\\ude42").replace('è', "\\u00e8");
-    e.tell("textDocument/didChange", &format!("{{\"textDocument\":{{\"uri\":\"{}\",\"version\":3}},\"contentChanges\":[{{\"text\":{numbers}}}]}}", e.uri("a.dy")));
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
-    assert!(e.hover("a.dy", good, "{gap to m}", 1).contains("gap: m\\n"));
+    e.tell("textDocument/didChange", &format!("{{\"textDocument\":{{\"uri\":\"{}\",\"version\":3}},\"contentChanges\":[{{\"text\":{numbers}}}]}}", e.uri("a.bear")));
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
+    assert!(e.hover("a.bear", good, "{gap to m}", 1).contains("gap: m\\n"));
     // a file whose name isn't ASCII, and has a space in it
-    e.save("mètre 1.dy", LIMITS);
-    let name = format!("{}/m%C3%A8tre%201.dy", uri(&e.dir));
+    e.save("mètre 1.bear", LIMITS);
+    let name = format!("{}/m%C3%A8tre%201.bear", uri(&e.dir));
     e.tell("textDocument/didOpen", &format!("{{\"textDocument\":{{\"uri\":\"{name}\",\"languageId\":\"bearhug\",\"version\":1,\"text\":{}}}}}", quote(&LIMITS.replace("gap / 2s", "gap / 2m"))));
     e.ask("bearhug/nothing", "{}");
     assert!(e.lists[&name].contains("D011"), "{:?}", e.lists);
@@ -634,7 +634,7 @@ fn not_ascii() {
 fn garbage() {
     let mut e = Editor::start("garbage");
     let text = "fn main() {\n    let gap = 3m\n    print(\"{gap to m}\")\n}\n";
-    e.open("a.dy", text);
+    e.open("a.bear", text);
     // lines that are no header, a body that is no JSON, a length that is no number
     e.bytes(b"hello\r\n\r\nContent-Length: 5\r\n\r\n{{{{{Content-Length: many\r\n\r\n");
     while !e.next().contains("\"error\":{\"code\":-32700") {}
@@ -647,31 +647,31 @@ fn garbage() {
     // questions with no file, a file that isn't open, a place outside the text
     assert_eq!(e.ask("textDocument/hover", "{}"), "\"result\":null");
     assert_eq!(e.ask("textDocument/hover", "null"), "\"result\":null");
-    assert_eq!(e.ask("textDocument/definition", "{\"textDocument\":{\"uri\":\"file:///nowhere/at/all.dy\"},\"position\":{\"line\":0,\"character\":0}}"), "\"result\":null");
-    assert_eq!(e.ask("textDocument/hover", "{\"textDocument\":{\"uri\":\"http://example.com/a.dy\"},\"position\":{\"line\":0,\"character\":0}}"), "\"result\":null");
+    assert_eq!(e.ask("textDocument/definition", "{\"textDocument\":{\"uri\":\"file:///nowhere/at/all.bear\"},\"position\":{\"line\":0,\"character\":0}}"), "\"result\":null");
+    assert_eq!(e.ask("textDocument/hover", "{\"textDocument\":{\"uri\":\"http://example.com/a.bear\"},\"position\":{\"line\":0,\"character\":0}}"), "\"result\":null");
     for place in ["{\"line\":99999,\"character\":99999}", "{\"line\":-3,\"character\":-1}", "{\"line\":\"one\"}", "{\"line\":1e300,\"character\":0.5}"] {
-        let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{place}}}", e.uri("a.dy")));
+        let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{place}}}", e.uri("a.bear")));
         assert_eq!(got, "\"result\":null", "{place}");
     }
     // behind the end of a line is the end of the line
-    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":1,\"character\":99999}}}}", e.uri("a.dy")));
+    let got = e.ask("textDocument/hover", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"position\":{{\"line\":1,\"character\":99999}}}}", e.uri("a.bear")));
     assert!(got.contains("```bearhug\\nm\\n```"), "{got}");
     // changes to a file that was never opened, with no text, and a text that is not a program at all
-    e.change("b.dy", "fn main() {}\n");
-    e.tell("textDocument/didChange", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"contentChanges\":[]}}", e.uri("a.dy")));
+    e.change("b.bear", "fn main() {}\n");
+    e.tell("textDocument/didChange", &format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"contentChanges\":[]}}", e.uri("a.bear")));
     e.tell("textDocument/didOpen", "{\"textDocument\":{\"uri\":7}}");
-    e.close("b.dy");
-    assert_eq!(e.mistakes("b.dy"), None);
-    e.change("a.dy", "\u{0}\u{1}}}}} \"never closed\n\t🙂 fn fn fn (((");
-    assert!(e.mistakes("a.dy").unwrap().contains("\"code\""));
-    e.change("a.dy", &"(".repeat(20000));
-    assert!(e.mistakes("a.dy").unwrap().contains("\"code\""));
-    e.change("a.dy", "");
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
+    e.close("b.bear");
+    assert_eq!(e.mistakes("b.bear"), None);
+    e.change("a.bear", "\u{0}\u{1}}}}} \"never closed\n\t🙂 fn fn fn (((");
+    assert!(e.mistakes("a.bear").unwrap().contains("\"code\""));
+    e.change("a.bear", &"(".repeat(20000));
+    assert!(e.mistakes("a.bear").unwrap().contains("\"code\""));
+    e.change("a.bear", "");
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
     // after all of that it still answers
-    e.change("a.dy", text);
-    assert_eq!(e.mistakes("a.dy").unwrap(), "[]");
-    assert!(e.hover("a.dy", text, "{gap to m}", 1).contains("gap: m\\n"));
+    e.change("a.bear", text);
+    assert_eq!(e.mistakes("a.bear").unwrap(), "[]");
+    assert!(e.hover("a.bear", text, "{gap to m}", 1).contains("gap: m\\n"));
     assert_eq!(e.end(), 0);
 }
 

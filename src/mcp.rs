@@ -16,7 +16,7 @@ const VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
 const TOOLS: [&str; 7] = ["check", "test", "faults", "safety", "fmt", "guide", "replay"];
 
 /// The name a program gets in the folder of its call when it came as text.
-const SOURCE: &str = "source.dy";
+const SOURCE: &str = "source.bear";
 
 /// The most that a tool gives back of what `bearhug` printed.
 const KEEP: usize = 60_000;
@@ -38,7 +38,7 @@ fn tool(name: &str, about: &str, takes: &[(&str, &str)], needs: &[&str]) -> J {
 /// The list that a client shows to its model. The model may never have seen
 /// Bearhug, so each tool says what Bearhug is and when the tool is the one to call.
 fn tools() -> J {
-    let path = "A `.dy` file, by its full path or from the folder the server was started in. What it brings in with `use` is read from the folder it is in.";
+    let path = "A `.bear` file, by its full path or from the folder the server was started in. What it brings in with `use` is read from the folder it is in.";
     let source = "The program as text, in place of `path`. It stands alone: a `use` line finds no file.";
     let names: Vec<&str> = sections().iter().map(|s| s.0).collect();
     let section = format!("The name of one section, case ignored: {}. Without it the answer is the whole guide. With a name that is not in this list the answer is the list.", names.join("; "));
@@ -109,7 +109,7 @@ fn tools() -> J {
              The answer is what the program printed, a line that says whether this was the same run and how it ended, \
              and a last line with the exit code, 0 for the same run and 1 when the program does something else now. \
              A replay opens no file and no socket, and the C code of the robot doesn't run in it. It needs a C compiler, and is stopped after 60 seconds.",
-            &[("path", "The program, a `.dy` file."), ("recording", "The file that the run was written to, such as `run-20261225-140312.rec`.")],
+            &[("path", "The program, a `.bear` file."), ("recording", "The file that the run was written to, such as `run-20261225-140312.rec`.")],
             &["path", "recording"],
         ),
     ])
@@ -251,11 +251,11 @@ fn file(args: &J, key: &str) -> Result<String, String> {
     Ok(if path.starts_with('-') { format!("./{path}") } else { path.to_string() })
 }
 
-/// The program that a tool got by its path. Only a `.dy` file is one, so no
+/// The program that a tool got by its path. Only a `.bear` file is one, so no
 /// tool shows a line of a file that is something else.
 fn program(args: &J) -> Result<String, String> {
     match args.get("path").str() {
-        Some(path) if !path.ends_with(".dy") => Err(format!("`path` is a `.dy` file, and {path} is not one")),
+        Some(path) if !path.ends_with(".bear") => Err(format!("`path` is a `.bear` file, and {path} is not one")),
         _ => file(args, "path"),
     }
 }
@@ -318,7 +318,7 @@ fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
             std::fs::write(&at, source).map_err(|e| format!("can't write {}: {e}", at.display()))?;
             (SOURCE.to_string(), true)
         }
-        _ => return Err(format!("`{name}` takes one of these two: `path`, a `.dy` file, or `source`, the program as text")),
+        _ => return Err(format!("`{name}` takes one of these two: `path`, a `.bear` file, or `source`, the program as text")),
     };
     if name == "faults" {
         let ran = run(&["test", "--faults", &program], dir, inside, 60)?;

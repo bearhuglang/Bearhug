@@ -53,7 +53,7 @@ args = ["lsp"]
 [[language]]
 name = "bearhug"
 scope = "source.bearhug"
-file-types = ["dy"]
+file-types = ["bear"]
 roots = []
 comment-token = "//"
 indent = { tab-width = 4, unit = "    " }
@@ -70,7 +70,7 @@ from a few lines of settings, and nobody has written one for Bearhug.
 
 ## Any other editor
 
-The command is `bearhug lsp`, with nothing after it, for files that end in `.dy`.
+The command is `bearhug lsp`, with nothing after it, for files that end in `.bear`.
 It wants the whole text with each change, and says so when the editor asks
 what it can do. Places are counted in UTF-16, which is what editors expect
 unless they say otherwise.

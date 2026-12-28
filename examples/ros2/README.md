@@ -1,6 +1,6 @@
 # A Bearhug program as a ROS 2 node
 
-`base.dy` is a base that drives towards a wall. It may only drive forward while
+`base.bear` is a base that drives towards a wall. It may only drive forward while
 the wall is more than half a metre away, and a reading of the range sensor is
 good for 300 ms. `bearhug ros2` writes a ROS 2 package around it, and its sensor,
 its motor and the function it exports are the topics of the node:
@@ -21,7 +21,7 @@ You need ROS 2 (this is tried with Humble and Jazzy) and `bearhug`.
 ```sh
 source /opt/ros/jazzy/setup.bash    # or humble
 mkdir -p ws/src
-bearhug ros2 base.dy -o ws/src/base
+bearhug ros2 base.bear -o ws/src/base
 cd ws
 colcon build
 source install/setup.bash
@@ -39,7 +39,7 @@ ros2 topic pub -1 /go std_msgs/msg/Float64 "{data: 0.3}"
 
 ## What is in the package
 
-- `src/base.dy.c` and `src/base.h` are the program as C, the same that
+- `src/base.bear.c` and `src/base.h` are the program as C, the same that
   `bearhug lib` builds.
 - `src/base_node.cpp` is the node. Read its first lines for the topics. One
   thread makes every call into the program: `go` when a message has come, and
@@ -66,7 +66,7 @@ ros2 topic pub -1 /go std_msgs/msg/Float64 "{data: 0.3}"
 ## Tests
 
 ```sh
-bearhug test base.dy
+bearhug test base.bear
 python3 test/topics.py ws/install/base/lib/base/base_node
 ```
 

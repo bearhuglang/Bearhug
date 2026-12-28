@@ -881,7 +881,7 @@ ok    lid
 1 passed, 0 failed
 
 no test made these rules stop their motor:
-  case.dy:6  when p == 0 || hw_distance() > 1m
+  case.bear:6  when p == 0 || hw_distance() > 1m
 === rules that were all tried are not listed
 type Power = 0..=100
 sensor fn hw_lid() -> bool

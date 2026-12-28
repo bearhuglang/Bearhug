@@ -105,7 +105,7 @@ def check(out, base):
     took = out.motor_at[seen] - out.last_reading
     if out.motor[seen] != 0.0:
         fail("the motor got something else than its off value when the readings stopped")
-    # `fresh 300ms` in base.dy
+    # `fresh 300ms` in base.bear
     if took < 0.3:
         fail(f"the motor was stopped {took * 1000:.0f} ms after the last reading, and a reading is good for 300 ms")
     print(f"range_ahead went quiet: the motor got its off value {took * 1000:.0f} ms after the last reading")

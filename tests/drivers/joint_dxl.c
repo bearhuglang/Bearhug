@@ -1,4 +1,4 @@
-// One joint on a Dynamixel servo, for joint.dy and probe.c.
+// One joint on a Dynamixel servo, for joint.bear and probe.c.
 #include "../../drivers/dxl.h"
 
 static dxl_bus bus;

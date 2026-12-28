@@ -11,7 +11,7 @@ fn room(name: &str) -> PathBuf {
 }
 
 fn bearhug(cmd: &str, dir: &std::path::Path, program: &str) -> (Option<i32>, String, String) {
-    let file = dir.join("it.dy");
+    let file = dir.join("it.bear");
     std::fs::write(&file, program).unwrap();
     let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg(cmd).arg(&file).output().unwrap();
     let text = |b: &[u8]| String::from_utf8_lossy(b).replace("\r\n", "\n");

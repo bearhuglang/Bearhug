@@ -1,4 +1,4 @@
-// Calls the library made from pump.dy. The first argument says what goes wrong.
+// Calls the library made from pump.bear. The first argument says what goes wrong.
 // It is written so that a C++ compiler takes it too.
 #include "pump.h"
 #include <stdio.h>

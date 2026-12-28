@@ -1,6 +1,6 @@
 # A TurtleBot3 that stops before a wall
 
-`wall.dy` drives a TurtleBot3 Burger forward and stops it half a metre before
+`wall.bear` drives a TurtleBot3 Burger forward and stops it half a metre before
 whatever is ahead. The program only asks for a speed. What stops the robot is
 the rule of its motor:
 
@@ -18,7 +18,7 @@ from the `LaserScan` on `/scan`, and the speed goes out in the `Twist` on
 `/cmd_vel`. `bearhug ros2` writes the node around the program. Nothing of the
 robot's own software changes.
 
-The rules run without a robot and without ROS: `bearhug test wall.dy`.
+The rules run without a robot and without ROS: `bearhug test wall.bear`.
 
 ## In Gazebo
 
@@ -38,7 +38,7 @@ In a second terminal:
 ```sh
 source /opt/ros/humble/setup.bash
 mkdir -p ws/src
-bearhug ros2 wall.dy -o ws/src/wall
+bearhug ros2 wall.bear -o ws/src/wall
 cd ws
 colcon build
 source install/setup.bash
@@ -73,6 +73,6 @@ with Gazebo 11:
   clock agrees with the computer's, `stamped` counts from when the scan was
   taken.
 - A scanner that keeps sending the same reading is not noticed.
-  `bearhug test wall.dy --faults` marks those runs.
+  `bearhug test wall.bear --faults` marks those runs.
 - Tried with ROS 2 Humble and Gazebo 11, the one that is called Classic now.
   Not with Jazzy and the newer Gazebo.

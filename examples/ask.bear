@@ -1,11 +1,11 @@
-// Talks to `echo.dy` on another computer and says how long the answers took:
+// Talks to `echo.bear` on another computer and says how long the answers took:
 // packets of three sizes, lines over a connection, a megabyte there and back,
 // and then what goes wrong, a port that is closed and an address and a name
 // that nobody has.
 //
-//   bearhug run ask.dy -- other=192.168.1.20 its_name=robot.local
+//   bearhug run ask.bear -- other=192.168.1.20 its_name=robot.local
 
-setting other = "192.168.1.20"          // the computer that runs echo.dy
+setting other = "192.168.1.20"          // the computer that runs echo.bear
 setting its_name = "robot.local"        // and its name in the network
 setting nobody = "192.168.1.251"        // an address in that network that no computer has
 

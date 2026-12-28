@@ -2,8 +2,8 @@
 
 Pincer1 is a legged robot with an arm. Its computer is a Raspberry Pi 5 with
 ROS 2 Humble, and the nodes that came with it drive its bus servos. This
-example moves the arm. `pincer1.dy` turns one joint of it, the pan joint, a
-quarter of a radian to each side and back. `arm.dy` moves all four joints at
+example moves the arm. `pincer1.bear` turns one joint of it, the pan joint, a
+quarter of a radian to each side and back. `arm.bear` moves all four joints at
 the same time, through four poses.
 
 It ran on the robot on two days. On 25 December 2026 the one joint: from a
@@ -33,36 +33,36 @@ stays where it is. Where the servo really is comes from the board that drives
 it, because the topic of the robot's controller only says back where the servo
 was sent.
 
-`arm.dy` has the same three rules for each of its four joints, with a window
+`arm.bear` has the same three rules for each of its four joints, with a window
 for each: 0.35 rad to each side for the pan joint, 0.2 rad for the shoulder,
 0.3 rad for the tilt joint, and 0.33 rad one way for the elbow, which rests
 near its end.
 
 ## What is here
 
-- `look.dy` only asks where the servo is, for five seconds. It is the first
+- `look.bear` only asks where the servo is, for five seconds. It is the first
   thing to run on the robot.
-- `pincer1.dy` has the rules, `turn_to`, the three moves and the tests.
+- `pincer1.bear` has the rules, `turn_to`, the three moves and the tests.
 - `pincer1_hw.c` is the C side. It reaches the robot through the rosbridge
   websocket, so it runs on any computer in the robot's network.
-- `arm.dy` has the four joints: the rules, `move_to`, the four poses and the
+- `arm.bear` has the four joints: the rules, `move_to`, the four poses and the
   tests. `arm_hw.c` is its C side, and `rosbridge.h` the websocket that both
   C sides use.
-- `servos.py` is for `arm.dy` as a ROS 2 node. `bearhug ros2 arm.dy` writes a
+- `servos.py` is for `arm.bear` as a ROS 2 node. `bearhug ros2 arm.bear` writes a
   node with plain topics, and this stands between them and the robot's own
   nodes.
 - `standin.py` plays the robot: made-up servos behind the same websocket.
 - `ros2` has the pan joint as a ROS 2 node that is written by hand. Its rules
-  are in `pan.dy`, a library that `bearhug lib` makes.
+  are in `pan.bear`, a library that `bearhug lib` makes.
 
 ## Without the robot
 
 ```sh
-bearhug test pincer1.dy
-bearhug test arm.dy
+bearhug test pincer1.bear
+bearhug test arm.bear
 python3 standin.py --port 9191
-PINCER_URL=ws://127.0.0.1:9191 bearhug run pincer1.dy pincer1_hw.c
-PINCER_URL=ws://127.0.0.1:9191 bearhug run arm.dy arm_hw.c
+PINCER_URL=ws://127.0.0.1:9191 bearhug run pincer1.bear pincer1_hw.c
+PINCER_URL=ws://127.0.0.1:9191 bearhug run arm.bear arm_hw.c
 ```
 
 The stand-in goes into a terminal of its own, and is started again for each
@@ -70,7 +70,7 @@ run. `standin.py --wall 530` puts something in the pan servo's way, and with
 `--servo 22` in the tilt servo's. `--quiet-after 2.5` lets the board stop
 answering, and `--hang-up-after 2` closes the link. `tests/pincer1.rs` runs
 both programs against the stand-in after every push, and `tests/ros2.rs` runs
-`arm.dy` as a node with made-up topics.
+`arm.bear` as a node with made-up topics.
 
 ## On the robot
 
@@ -78,9 +78,9 @@ Keep a hand on the power switch, and nothing else may be driving the servos.
 `ROBOT` is the robot's address.
 
 ```sh
-PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 bearhug run look.dy pincer1_hw.c
-PINCER_URL=ws://ROBOT:9090 bearhug run pincer1.dy pincer1_hw.c
-PINCER_URL=ws://ROBOT:9090 bearhug run arm.dy arm_hw.c
+PINCER_URL=ws://ROBOT:9090 PINCER_LOOK_ONLY=1 bearhug run look.bear pincer1_hw.c
+PINCER_URL=ws://ROBOT:9090 bearhug run pincer1.bear pincer1_hw.c
+PINCER_URL=ws://ROBOT:9090 bearhug run arm.bear arm_hw.c
 ```
 
 With `PINCER_LOOK_ONLY` set, nothing is ever sent to a servo. The C sides have
@@ -88,7 +88,7 @@ limits of their own, whatever the Bearhug program says. For the one joint: 130
 counts (0.54 rad) from where the servo started, and 30 counts in one move. For
 the four joints: counts for each joint that it is never sent past, between
 0.035 and 0.2 rad outside the window of its rules, and 30 counts in one move.
-`arm.dy` starts from where the arm rests with the camera up, and `arm_hw.c`
+`arm.bear` starts from where the arm rests with the camera up, and `arm_hw.c`
 moves nothing when a joint starts outside its limits.
 
 ## One joint, 25 December
@@ -104,7 +104,7 @@ There the program was the one from the v0.1.0 download for Linux on ARM.
 | asked for 0.6 rad, refused at | 0.41 rad | 0.42 rad |
 
 The window of the rules ends at 0.35 rad. The joint got further than that
-because a reading may be old when the rule looks at it. `pincer1.dy` says how
+because a reading may be old when the rule looks at it. `pincer1.bear` says how
 much room that needs, at the top.
 
 The program was also ended in the middle of a move, three ways each time:
@@ -121,7 +121,7 @@ the same computer. Of its 24,001 turns two came more than 5 ms late, the worst
 
 ## Four joints, 26 December
 
-`arm.dy` got to all four poses, on the robot's computer and over Wi-Fi, ten
+`arm.bear` got to all four poses, on the robot's computer and over Wi-Fi, ten
 runs in a row each: 40 of 40 poses both times. On the robot the program was
 built by the `bearhug` of the v0.4.0 download for Linux on ARM.
 
@@ -148,8 +148,8 @@ What the second day showed:
 
 - Over Wi-Fi a servo that moved could look held. How far a servo is behind was
   taken against where it is sent now, and over Wi-Fi the board's answer can be
-  300 ms old by then. Two of ten runs of `arm.dy` and one of four of
-  `pincer1.dy` were refused in the middle of a move by the rule for a blocked
+  300 ms old by then. Two of ten runs of `arm.bear` and one of four of
+  `pincer1.bear` were refused in the middle of a move by the rule for a blocked
   servo, with nothing in the way. On the robot's computer that never happened.
   Now both C sides take it against where the servo had been sent when the
   question went out. After that, ten of ten runs of each program got to all
@@ -161,7 +161,7 @@ What the second day showed:
 ## The node that `bearhug ros2` writes
 
 ```sh
-bearhug ros2 arm.dy -o ws/src/pincer_arm     # on any computer
+bearhug ros2 arm.bear -o ws/src/pincer_arm     # on any computer
 cd ws && colcon build                     # on the robot
 python3 servos.py --ros-args -r __ns:=/arm
 ros2 run pincer_arm pincer_arm_node --ros-args -r __ns:=/arm
@@ -192,7 +192,7 @@ What the robot showed that the tests had not:
 - Topics are quiet when a node starts. The first version asked its sensors at
   once, found no reading and moved nothing. The second waited for the four
   angles only, and one start was refused at its first move, because the topics
-  that say how far a servo is behind had not spoken yet. Now `arm.dy` waits
+  that say how far a servo is behind had not spoken yet. Now `arm.bear` waits
   for a reading of every sensor before it moves.
 - The controller heard `servos.py` between 6 ms and 1.3 s after it started,
   in ten starts. It tells the servos to stay where they are until the

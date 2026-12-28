@@ -115,10 +115,10 @@ const file = (name, text) => {
     fs.writeFileSync(path.join(dir, name), text);
     return path.join(dir, name);
 };
-const good = file('good.dy', 'fn main() {\n    print(1m + 20cm)\n}\n');
-const bad = file('bad.dy', 'fn main() {\n    let d = 5m + 3s\n}\n');
-file('hw.dy', 'fn far() -> m {\n    2s\n}\n');
-const uses = file('uses.dy', 'use hw\nfn main() {\n    print(far())\n}\n');
+const good = file('good.bear', 'fn main() {\n    print(1m + 20cm)\n}\n');
+const bad = file('bad.bear', 'fn main() {\n    let d = 5m + 3s\n}\n');
+file('hw.bear', 'fn far() -> m {\n    2s\n}\n');
+const uses = file('uses.bear', 'use hw\nfn main() {\n    print(far())\n}\n');
 
 const { mistakes } = require('./mistakes');
 const says = (f) => {
@@ -135,9 +135,9 @@ assert.strictEqual(m.file, bad);
 assert.strictEqual(m.code, 'D011');
 assert.deepStrictEqual([m.start, m.end], [{ line: 1, col: 12 }, { line: 1, col: 19 }]);
 assert.ok(m.text.includes('left is in `m`, right is in `s`'));
-assert.ok(mistakes(says(file('hint.dy', 'fn main() {\n    let d: m = 2.5\n}\n')))[0].text.includes('\n'), 'the way to fix it is on a line of its own');
+assert.ok(mistakes(says(file('hint.bear', 'fn main() {\n    let d: m = 2.5\n}\n')))[0].text.includes('\n'), 'the way to fix it is on a line of its own');
 // what an older bearhug prints, without the end
-assert.deepStrictEqual(mistakes('{"code":"D1","message":"x","file":"a.dy","line":3,"col":5,"fix":null,"notes":[]}\nnot json\n')[0].end, { line: 2, col: 5 });
+assert.deepStrictEqual(mistakes('{"code":"D1","message":"x","file":"a.bear","line":3,"col":5,"fix":null,"notes":[]}\nnot json\n')[0].end, { line: 2, col: 5 });
 
 // ---- the extension, with the editor stood in for ----
 
@@ -228,7 +228,7 @@ const start = (program) => {
     shown.clear();
     extension.activate({ subscriptions: [] });
 };
-const hw = path.join(dir, 'hw.dy');
+const hw = path.join(dir, 'hw.bear');
 
 (async () => {
     // ---- with `bearhug lsp` ----
@@ -290,7 +290,7 @@ const hw = path.join(dir, 'hw.dy');
     where = await calls.definition(u, at(u, 'far()'));
     assert.strictEqual(where.uri.fsPath, hw);
     assert.deepStrictEqual({ ...where.range }, { a: 0, b: 3, c: 0, d: 6 });
-    file('hw.dy', 'fn far() -> m {\n    2m\n}\n');
+    file('hw.bear', 'fn far() -> m {\n    2m\n}\n');
     calls.save(u);
     await soon(() => shown.get(hw).length === 0);
 
@@ -343,12 +343,12 @@ const hw = path.join(dir, 'hw.dy');
     assert.strictEqual(await calls.definition(b, at(b, 'let d', 4)), null);
 
     // the mistake is in the file that this one uses, and goes away when that is mended
-    file('hw.dy', 'fn far() -> m {\n    2s\n}\n');
+    file('hw.bear', 'fn far() -> m {\n    2s\n}\n');
     calls.open(doc(uses));
     await soon(() => shown.has(hw));
     assert.strictEqual(shown.get(hw).length, 1);
     assert.deepStrictEqual(shown.get(uses), []);
-    file('hw.dy', 'fn far() -> m {\n    2m\n}\n');
+    file('hw.bear', 'fn far() -> m {\n    2m\n}\n');
     calls.save(doc(uses));
     await soon(() => !shown.has(hw));
 

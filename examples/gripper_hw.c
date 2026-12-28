@@ -1,4 +1,4 @@
-// Made-up hardware for gripper.dy, so that it runs on a desk.
+// Made-up hardware for gripper.bear, so that it runs on a desk.
 #include <stdbool.h>
 #include <stdio.h>
 

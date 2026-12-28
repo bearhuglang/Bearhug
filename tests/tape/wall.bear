@@ -1,7 +1,7 @@
 // A cart whose range sensor goes quiet on the way to a wall. wall.rec is a run
 // of it:
 //
-//   BEARHUG_RECORD=tests/tape/wall.rec bearhug run tests/tape/wall.dy tests/tape/wall.c --record
+//   BEARHUG_RECORD=tests/tape/wall.rec bearhug run tests/tape/wall.bear tests/tape/wall.c --record
 
 type Speed = -1m/s..=1m/s
 

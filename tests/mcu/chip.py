@@ -39,7 +39,7 @@ def cases():
 
 def run(i, name, code, kind, want, tmp):
     word, _, arg = kind.partition(" ")
-    src = tmp / f"case{i}.dy"
+    src = tmp / f"case{i}.bear"
     src.write_text(code)
     made = subprocess.run([bearhug, "mcu", src, "-o", tmp / f"case{i}"], capture_output=True, text=True)
     if made.returncode:

@@ -504,12 +504,12 @@ pub fn same(a: &str, b: &str) -> bool {
 }
 
 const USAGE: &str = "\
-bearhug fmt file.dy [more.dy]    put each file into the standard layout, and name the ones that changed
-bearhug fmt --check file.dy      change nothing: name the files that would change, and exit 1 if there are any
+bearhug fmt file.bear [more.bear]    put each file into the standard layout, and name the ones that changed
+bearhug fmt --check file.bear      change nothing: name the files that would change, and exit 1 if there are any
 bearhug fmt -                    read a program on stdin and print it laid out
 ";
 
-/// `bearhug fmt [--check] file.dy ...`, and `-` for a program on stdin.
+/// `bearhug fmt [--check] file.bear ...`, and `-` for a program on stdin.
 pub fn main(args: &[String]) -> ! {
     use std::process::exit;
     if args.iter().any(|a| a == "-h" || a == "--help") {
@@ -580,7 +580,7 @@ mod tests {
             for f in std::fs::read_dir(&d).unwrap().map(|f| f.unwrap().path()) {
                 if f.is_dir() {
                     dirs.push(f);
-                } else if f.extension().is_some_and(|e| e == "dy") {
+                } else if f.extension().is_some_and(|e| e == "bear") {
                     all.push((f.display().to_string(), std::fs::read_to_string(&f).unwrap()));
                 } else if f.parent().is_some_and(|p| p.ends_with("tests/cases")) {
                     let text = std::fs::read_to_string(&f).unwrap();

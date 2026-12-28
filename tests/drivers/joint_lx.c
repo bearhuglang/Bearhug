@@ -1,4 +1,4 @@
-// One joint on a Hiwonder servo, for joint.dy and probe.c.
+// One joint on a Hiwonder servo, for joint.bear and probe.c.
 #include "../../drivers/lx.h"
 
 static lx_bus bus;

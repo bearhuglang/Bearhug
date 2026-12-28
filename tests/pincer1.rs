@@ -94,10 +94,10 @@ fn twice(python: &str, exe: &Path, robot_args: &[&str], good: impl Fn(&Run) -> b
 #[test]
 fn pincer1() {
     let Some(python) = python() else { return };
-    tests_pass("pincer1.dy");
-    tests_pass("ros2/pan.dy");
+    tests_pass("pincer1.bear");
+    tests_pass("ros2/pan.bear");
     let dir = std::env::temp_dir().join(format!("bearhug-pincer1-{}", std::process::id()));
-    let exe = built("pincer1.dy", "pincer1_hw.c", &dir);
+    let exe = built("pincer1.bear", "pincer1_hw.c", &dir);
 
     // what the stand-in is told, what the program says about each goal, and
     // between which counts the servo has to end
@@ -119,9 +119,9 @@ fn pincer1() {
 #[test]
 fn arm() {
     let Some(python) = python() else { return };
-    tests_pass("arm.dy");
+    tests_pass("arm.bear");
     let dir = std::env::temp_dir().join(format!("bearhug-pincer1-arm-{}", std::process::id()));
-    let exe = built("arm.dy", "arm_hw.c", &dir);
+    let exe = built("arm.bear", "arm_hw.c", &dir);
 
     // the four servos: where each rests, and the counts the driver never sends it past
     let servos = [(19, 500, 370, 630), (20, 500, 440, 560), (21, 125, 110, 215), (22, 600, 520, 680)];

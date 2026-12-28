@@ -2,8 +2,8 @@
 // stopping it means that it stays where it is. servo.c turns the speed into the
 // next place to go.
 //
-//   bearhug test examples/servo.dy
-//   bearhug run examples/servo.dy examples/servo.c
+//   bearhug test examples/servo.bear
+//   bearhug run examples/servo.bear examples/servo.c
 
 type Speed = -1rad/s..=1rad/s
 

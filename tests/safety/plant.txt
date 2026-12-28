@@ -1,11 +1,11 @@
-set_pump(power: Power)  tests/safety/plant.dy:14
+set_pump(power: Power)  tests/safety/plant.bear:14
     range   0..=100
     off     0, also when the program ends, fails or crashes
     rule    power == 0 || (lid_closed() && water_level() > 5cm)
             asks lid_closed, water_level
             without a reading of water_level: holds only while power == 0
 
-hoist(v: Speed)  tests/safety/plant.dy:18
+hoist(v: Speed)  tests/safety/plant.bear:18
     range   -0.5m/s..=0.5m/s
     off     0m/s, also when the program ends, fails or crashes
     rule 1  v == 0m/s || door_closed()
@@ -17,7 +17,7 @@ hoist(v: Speed)  tests/safety/plant.dy:18
             asks height
             without a reading of height: takes 1m
 
-swing(j: Joint, v: Rate)  tests/safety/plant.dy:24
+swing(j: Joint, v: Rate)  tests/safety/plant.bear:24
     one for each of Joint.Pan, Joint.Tilt
     range   -0.5rad/s..=0.5rad/s
     off     0rad/s, also when the program ends, fails or crashes
@@ -25,17 +25,17 @@ swing(j: Joint, v: Rate)  tests/safety/plant.dy:24
             asks angle(j)
             without a reading of angle(j): holds only while v == 0rad/s
 
-set_brake(on: bool)  tests/safety/plant.dy:28
+set_brake(on: bool)  tests/safety/plant.bear:28
     off     true, also when the program fails or crashes
     rule    none: `when true`
 
-set_speed(v: Speed)  tests/safety/plant.dy:29
+set_speed(v: Speed)  tests/safety/plant.bear:29
     range   -0.5m/s..=0.5m/s
     off     0m/s, also when the program ends, fails or crashes
     rule    v == 0m/s || !sent(set_brake)
             asks what set_brake was sent
 
-lamp(l: Power)  tests/safety/plant.dy:33
+lamp(l: Power)  tests/safety/plant.bear:33
     range   0..=100
     off     0, also when the program ends, fails or crashes
     rule 1  l == 0 || (lid_closed() && water_level() > 5cm) || l == 1
@@ -51,26 +51,26 @@ lamp(l: Power)  tests/safety/plant.dy:33
             asks lid_closed
 
 sensors
-    lid_closed() -> bool  tests/safety/plant.dy:7
+    lid_closed() -> bool  tests/safety/plant.bear:7
         always answers
         asked for set_pump
         asked for lamp, rules 1 and 4
-    water_level() -> cm?  tests/safety/plant.dy:8
+    water_level() -> cm?  tests/safety/plant.bear:8
         fresh 500ms
         asked for set_pump
         asked for lamp, rule 1
-    door_closed() -> bool  tests/safety/plant.dy:9
+    door_closed() -> bool  tests/safety/plant.bear:9
         always answers
         asked for hoist, rule 1
-    height() -> m?  tests/safety/plant.dy:10
+    height() -> m?  tests/safety/plant.bear:10
         fresh 300ms
         asked for hoist, rules 2 and 3
         asked for lamp, rules 2 and 3
-    angle(j: Joint) -> rad?  tests/safety/plant.dy:11
+    angle(j: Joint) -> rad?  tests/safety/plant.bear:11
         one for each of Joint.Pan, Joint.Tilt
         fresh 600ms
         asked for swing
-    spare() -> m?  tests/safety/plant.dy:12
+    spare() -> m?  tests/safety/plant.bear:12
         fresh 1s
 
 A reading runs out when it is as old as `fresh` says, and a rule that asks it is
@@ -79,14 +79,14 @@ then without one. The rules of a motor that is on are looked at every 5 ms.
 the motors get their `off` values in this order: set_pump, hoist, swing, set_brake, set_speed, lamp
 
 worth a look
-    tests/safety/plant.dy:7  `lid_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
-    tests/safety/plant.dy:9  `door_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
-    tests/safety/plant.dy:12  no rule asks `spare`
-    tests/safety/plant.dy:21  rule 3 of `hoist` goes on without a reading of `height`: it takes `1m` then
-    tests/safety/plant.dy:28  `set_brake` has no rule. Only the program stops it, and the end of the program
-    tests/safety/plant.dy:28  `set_brake` gets its `off` value only when the program fails or crashes. It keeps what it has when `main` ends
-    tests/safety/plant.dy:35  rule 2 of `lamp` asks `height` through `low`, and `low` says what a missing reading means
-    tests/safety/plant.dy:36  rule 3 of `lamp` asks `height` inside an `if` or a `match`, so this page can't say in one line what a missing reading leaves of it
+    tests/safety/plant.bear:7  `lid_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
+    tests/safety/plant.bear:9  `door_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
+    tests/safety/plant.bear:12  no rule asks `spare`
+    tests/safety/plant.bear:21  rule 3 of `hoist` goes on without a reading of `height`: it takes `1m` then
+    tests/safety/plant.bear:28  `set_brake` has no rule. Only the program stops it, and the end of the program
+    tests/safety/plant.bear:28  `set_brake` gets its `off` value only when the program fails or crashes. It keeps what it has when `main` ends
+    tests/safety/plant.bear:35  rule 2 of `lamp` asks `height` through `low`, and `low` says what a missing reading means
+    tests/safety/plant.bear:36  rule 3 of `lamp` asks `height` inside an `if` or a `match`, so this page can't say in one line what a missing reading leaves of it
 
 This page is read off the declarations. It doesn't say that the rules are the
 right ones for the robot, or that the C code does what it is told.

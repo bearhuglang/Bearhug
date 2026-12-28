@@ -14,7 +14,7 @@ here = pathlib.Path(__file__).resolve().parent
 bearhug = here.parent / "target/release/bearhug"
 args = sys.argv[1:]
 rounds = int(args.pop(0)) if args and args[0].isdigit() else 7
-names = args or sorted(p.parent.name for p in here.glob("*/a.dy"))
+names = args or sorted(p.parent.name for p in here.glob("*/a.bear"))
 out = pathlib.Path(tempfile.mkdtemp())
 
 
@@ -24,7 +24,7 @@ def build(job):
     cmd = {
         ".c": ["cc", "-O3", src, "-lm", "-o", exe],
         ".rs": ["rustc", "--edition=2021", "-Copt-level=3", "-Cpanic=abort", "-Awarnings", src, "-o", exe],
-        ".dy": [bearhug, "build", "--release", src, "-o", exe],
+        ".bear": [bearhug, "build", "--release", src, "-o", exe],
     }[src.suffix]
     subprocess.run(cmd, check=True)
     return exe
@@ -48,4 +48,4 @@ for n in names:
     ms = {s.name: best[(m, s)] * 1000 for m, s in jobs if m == n}
     cell = lambda k: f"{ms[k]:6.0f}ms" if k in ms else " " * 8
     fastest = min(ms["a.c"], ms.get("tuned.c", 1e9))
-    print(f"{n:10} {cell('a.c')} {cell('tuned.c')} {cell('a.rs')} {cell('a.dy')} {ms['a.dy'] / fastest:7.2f} {ms['a.dy'] / ms['a.rs']:9.2f}")
+    print(f"{n:10} {cell('a.c')} {cell('tuned.c')} {cell('a.rs')} {cell('a.bear')} {ms['a.bear'] / fastest:7.2f} {ms['a.bear'] / ms['a.rs']:9.2f}")

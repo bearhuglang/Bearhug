@@ -2915,7 +2915,7 @@ impl Checker {
                         _ => None,
                     };
                     let Some(path) = path else {
-                        return err_hint("D064", span, "`given recorded` takes the file of one recording", "write `given recorded(\"run.rec\")`. A recording is made with `bearhug run file.dy hw.c --record`");
+                        return err_hint("D064", span, "`given recorded` takes the file of one recording", "write `given recorded(\"run.rec\")`. A recording is made with `bearhug run file.bear hw.c --record`");
                     };
                     let at = match self.files.get(span.file as usize) {
                         Some(f) => std::path::Path::new(f).with_file_name(&path).to_string_lossy().into_owned(),

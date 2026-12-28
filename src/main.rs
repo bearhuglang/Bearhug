@@ -30,23 +30,23 @@ const GUIDE: &str = include_str!("../docs/guide.md");
 const HELP: &str = "\
 bearhug 0.5.0
 
-  bearhug run file.dy            build a program and run it. Its settings come
-                              after `--`: bearhug run file.dy -- speed=0.2m/s
-  bearhug build file.dy          build a program
-  bearhug test file.dy           run the tests in a file
-  bearhug check file.dy          look for mistakes without building
-  bearhug safety file.dy         every motor with its rules, and what is left of
+  bearhug run file.bear            build a program and run it. Its settings come
+                              after `--`: bearhug run file.bear -- speed=0.2m/s
+  bearhug build file.bear          build a program
+  bearhug test file.bear           run the tests in a file
+  bearhug check file.bear          look for mistakes without building
+  bearhug safety file.bear         every motor with its rules, and what is left of
                               them while a sensor is quiet
-  bearhug replay file.dy run.rec play a recorded run again, without the robot
-  bearhug emit file.dy           print the C code
-  bearhug hw file.dy             write a C file to start from, file_hw.c, with a
+  bearhug replay file.bear run.rec play a recorded run again, without the robot
+  bearhug emit file.bear           print the C code
+  bearhug hw file.bear             write a C file to start from, file_hw.c, with a
                               function for every motor and sensor
-  bearhug lib file.dy            build a library for C and C++ from its `export fn`
-  bearhug mcu file.dy            write C code for a microcontroller: file.c and file.h
-  bearhug ros2 file.dy           write a ROS 2 package with the program as a node
-  bearhug sim file.dy            build the program for a simulator: a Python module
+  bearhug lib file.bear            build a library for C and C++ from its `export fn`
+  bearhug mcu file.bear            write C code for a microcontroller: file.c and file.h
+  bearhug ros2 file.bear           write a ROS 2 package with the program as a node
+  bearhug sim file.bear            build the program for a simulator: a Python module
                               that takes its motors, sensors and clock from Python
-  bearhug fmt file.dy            put a file into the standard layout
+  bearhug fmt file.bear            put a file into the standard layout
   bearhug lsp                    for an editor: mistakes as you type, types, declarations
   bearhug mcp                    for an AI agent: check, test, faults, safety, fmt,
                               replay and guide
@@ -102,7 +102,7 @@ fn load(path: &Path, src: &mut Sources, units: &mut parser::Units, out: &mut Pro
         if let Some(n) = line.strip_prefix("use ") {
             let n = n.split("//").next().unwrap().trim();
             if !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
-                load(&path.with_file_name(format!("{n}.dy")), src, units, out, seen)?;
+                load(&path.with_file_name(format!("{n}.bear")), src, units, out, seen)?;
             }
         }
     }
@@ -150,7 +150,7 @@ fn bring(from: &Path, src: &Path, own: &[String], there: &mut HashMap<String, Pa
 }
 
 /// Stops before anything is written over a file that is not from here. `arm.c`
-/// is what `bearhug mcu arm.dy` writes, and often also the C code of the robot.
+/// is what `bearhug mcu arm.bear` writes, and often also the C code of the robot.
 fn only_own(files: &[PathBuf]) {
     for f in files {
         let Ok(had) = std::fs::read(f) else { continue };
@@ -169,8 +169,8 @@ fn ros2(at: &Path, name: &str, file: &str, linked: &[String], release: bool, cod
     let write = |to: PathBuf, text: &str| std::fs::write(&to, text).unwrap_or_else(|e| fail(&format!("can't write {}: {e}", to.display())));
     let src = at.join("src");
     std::fs::create_dir_all(&src).unwrap_or_else(|e| fail(&format!("can't make the folder {}: {e}", src.display())));
-    let mut sources = format!("src/{name}_node.cpp src/{name}.dy.c");
-    let own = [format!("{name}.dy.c"), format!("{name}_node.cpp"), format!("{name}.h")];
+    let mut sources = format!("src/{name}_node.cpp src/{name}.bear.c");
+    let own = [format!("{name}.bear.c"), format!("{name}_node.cpp"), format!("{name}.h")];
     let mut there = HashMap::new();
     for l in linked {
         let to = Path::new(l).file_name().unwrap_or_else(|| fail(&format!("{l} is not a file")));
@@ -186,7 +186,7 @@ fn ros2(at: &Path, name: &str, file: &str, linked: &[String], release: bool, cod
     packages.dedup();
     let find: String = packages.iter().map(|p| format!("find_package({p} REQUIRED)\n")).collect();
     let targets: String = packages.iter().map(|p| format!(" ${{{p}_TARGETS}}")).collect();
-    write(src.join(format!("{name}.dy.c")), code);
+    write(src.join(format!("{name}.bear.c")), code);
     write(src.join(format!("{name}.h")), header);
     write(src.join(format!("{name}_node.cpp")), &node.cpp);
     write(
@@ -206,8 +206,8 @@ find_package(rclcpp REQUIRED)
 {find}find_package(Threads REQUIRED)
 
 add_executable({name}_node {sources})
-# {name}.dy.c is the program as C. Bearhug has checked it, and it counts on these flags.
-set_source_files_properties(src/{name}.dy.c PROPERTIES COMPILE_OPTIONS \"-w;-fwrapv;-fno-strict-aliasing;-ffp-contract=off{}\")
+# {name}.bear.c is the program as C. Bearhug has checked it, and it counts on these flags.
+set_source_files_properties(src/{name}.bear.c PROPERTIES COMPILE_OPTIONS \"-w;-fwrapv;-fno-strict-aliasing;-ffp-contract=off{}\")
 target_link_libraries({name}_node m Threads::Threads rclcpp::rclcpp{targets})
 
 install(TARGETS {name}_node DESTINATION lib/${{PROJECT_NAME}})
@@ -361,7 +361,7 @@ fn start() {
     }
     let [cmd, file, linked @ ..] = rest.as_slice() else {
         if let Some(cmd) = rest.first() {
-            fail(&format!("`bearhug {cmd}` needs a file: `bearhug {cmd} file.dy`"));
+            fail(&format!("`bearhug {cmd}` needs a file: `bearhug {cmd} file.bear`"));
         }
         fail(HELP);
     };
@@ -377,7 +377,7 @@ fn start() {
     let replay = cmd == "replay";
     let (recording, linked) = match (replay, linked) {
         (true, [r]) => (Some(r.clone()), &[][..]),
-        (true, _) => fail("`bearhug replay` takes the program and one recording: `bearhug replay file.dy run.rec`"),
+        (true, _) => fail("`bearhug replay` takes the program and one recording: `bearhug replay file.bear run.rec`"),
         _ => (None, linked),
     };
     let tape = match (replay, flags.contains("--record")) {
@@ -525,7 +525,7 @@ fn start() {
         "lib" if flags.contains("--python") => only_own(&[next("h"), next("py")]),
         "lib" => only_own(&[next("h")]),
         "sim" => only_own(&[next("py")]),
-        "ros2" => only_own(&[lib_at.join("CMakeLists.txt"), lib_at.join(format!("src/{lib_name}_node.cpp")), lib_at.join(format!("src/{lib_name}.h")), lib_at.join(format!("src/{lib_name}.dy.c"))]),
+        "ros2" => only_own(&[lib_at.join("CMakeLists.txt"), lib_at.join(format!("src/{lib_name}_node.cpp")), lib_at.join(format!("src/{lib_name}.h")), lib_at.join(format!("src/{lib_name}.bear.c"))]),
         _ => {}
     }
     // a shared library is complete, so the C code of the motors and sensors is in it

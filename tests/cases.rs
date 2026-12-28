@@ -105,7 +105,7 @@ fn split(kind: &str) -> (&str, &str) {
 
 /// Checks a case that must not build, or compiles it to an object file.
 fn build(c: &Case, i: usize, dir: &Path) -> Result<bool, String> {
-    let file = dir.join(format!("case{i}.dy"));
+    let file = dir.join(format!("case{i}.bear"));
     std::fs::write(&file, &c.code).unwrap();
     let (kind, arg) = split(&c.kind);
     let bearhug = || Command::new(env!("CARGO_BIN_EXE_bearhug"));
@@ -196,7 +196,7 @@ fn link(dir: &Path, name: &str, flags: &[&str], ids: &[usize]) {
 /// result is what the built program gave, or why the case can only be built.
 fn direct(c: &Case, i: usize, dir: &Path, built: &(i32, String, String)) -> Result<Option<String>, String> {
     let mut d = Command::new(env!("CARGO_BIN_EXE_bearhug"));
-    d.arg(if matches!(split(&c.kind).0, "tests" | "fails") { "test" } else { "run" }).arg(dir.join(format!("case{i}.dy"))).arg("--direct");
+    d.arg(if matches!(split(&c.kind).0, "tests" | "fails") { "test" } else { "run" }).arg(dir.join(format!("case{i}.bear"))).arg("--direct");
     let got = run_for_a_minute(&mut d, dir, &format!("{i}-direct"));
     if got.0 == 4 {
         let why = got.2.split_once(" is not run directly: ").map_or(got.2.as_str(), |w| w.1);
@@ -256,7 +256,7 @@ fn start(c: &Case, i: usize, dir: &Path) -> Result<Option<String>, String> {
         let good = match kind {
             "panic" | "exit" if name == "bare" => s == 101 && o.contains(arg) && o.starts_with(&c.want),
             "out" => s == 0 && o == c.want,
-            "tests" => s == 0 && (c.want.is_empty() || o.replace(&format!("case{i}.dy"), "case.dy") == c.want),
+            "tests" => s == 0 && (c.want.is_empty() || o.replace(&format!("case{i}.bear"), "case.bear") == c.want),
             "fails" | "exit" => s == 1 && e.contains(arg),
             "panic" => s == 101 && e.contains(arg) && (c.want.is_empty() || o == c.want),
             k => panic!("{}: unknown ending `{k}`", c.name),
@@ -347,7 +347,7 @@ fn examples() {
             let p = e.unwrap().path();
             if p.is_dir() {
                 dirs.push(p);
-            } else if p.extension().is_some_and(|e| e == "dy") && std::fs::read_to_string(&p).unwrap().contains("\ntest \"") {
+            } else if p.extension().is_some_and(|e| e == "bear") && std::fs::read_to_string(&p).unwrap().contains("\ntest \"") {
                 files.push(p);
             }
         }

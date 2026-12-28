@@ -937,7 +937,7 @@ motor fn hw_speed(v: Speed)
     when v == 0m/s || sure()
     off 0m/s
 fn main() {}
---- error D067 .dy:6, and a call through a value may reach every function of its type
+--- error D067 .bear:6, and a call through a value may reach every function of its type
 === rule: waiting in a list of functions
 type Speed = -1m/s..=1m/s
 fn checks() -> [fn() -> bool] {
@@ -1040,7 +1040,7 @@ ok    lid
 1 passed, 0 failed
 
 no test made these rules stop their motor:
-  case.dy:4  when !on || hw_lid()
+  case.bear:4  when !on || hw_lid()
 === steady: waiting in a function made before the loop
 fn main() {
     let slow = fn(x: float) -> float {
@@ -1072,7 +1072,7 @@ fn main() {
     let unused = slow
     print(run(plain))
 }
---- error D066 .dy:15, and a call through a value may reach every function of its type
+--- error D066 .bear:15, and a call through a value may reach every function of its type
 === steady: memory in a function from a struct field
 struct Filter { name: str, step: fn(float) -> [float] }
 fn main() {

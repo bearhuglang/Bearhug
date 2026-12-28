@@ -1,4 +1,4 @@
-// The clock for tests/clock/loop.dy. Nothing here waits: a look at the clock
+// The clock for tests/clock/loop.bear. Nothing here waits: a look at the clock
 // takes a microsecond of its time, and a sleep as long as was asked for.
 #include <math.h>
 #include <stdbool.h>

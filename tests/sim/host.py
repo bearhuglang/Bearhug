@@ -1,4 +1,4 @@
-# The robot of crane.dy, with physics that are made up: the rope follows the
+# The robot of crane.bear, with physics that are made up: the rope follows the
 # winch. `python host.py <folder with crane.py> <what>` tries one thing.
 import signal
 import sys

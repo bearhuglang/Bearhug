@@ -23,10 +23,10 @@ fn room(name: &str) -> PathBuf {
 }
 
 fn started(dir: &Path, program: &str) -> (PathBuf, PathBuf) {
-    let (p, c) = (dir.join("it.dy"), dir.join("it_hw.c"));
+    let (p, c) = (dir.join("it.bear"), dir.join("it_hw.c"));
     std::fs::write(&p, program).unwrap();
-    let (code, out, err) = run(bearhug().arg("hw").arg("it.dy").current_dir(dir));
-    assert!(code == 0 && out.contains("bearhug run it.dy it_hw.c"), "{code} {out}\n{err}");
+    let (code, out, err) = run(bearhug().arg("hw").arg("it.bear").current_dir(dir));
+    assert!(code == 0 && out.contains("bearhug run it.bear it_hw.c"), "{code} {out}\n{err}");
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let (code, _, err) = run(Command::new(cc).args(["-std=c11", "-Wall", "-Wextra", "-Werror", "-pedantic", "-c"]).arg(&c).arg("-o").arg(dir.join("it.o")));
     assert_eq!(code, 0, "{err}\n{}", std::fs::read_to_string(&c).unwrap());
@@ -91,14 +91,14 @@ fn stays() {
     let dir = room("stays");
     let (_, c) = started(&dir, ALL);
     std::fs::write(&c, "// mine\n").unwrap();
-    let (code, _, err) = run(bearhug().arg("hw").arg("it.dy").current_dir(&dir));
+    let (code, _, err) = run(bearhug().arg("hw").arg("it.bear").current_dir(&dir));
     assert!(code == 1 && err.contains("it_hw.c is there already"), "{code} {err}");
     assert_eq!(std::fs::read_to_string(&c).unwrap(), "// mine\n");
     // a program that needs none, and the way there from the usual mistake
-    std::fs::write(dir.join("no.dy"), "fn main() { print(1) }\n").unwrap();
-    let (code, _, err) = run(bearhug().arg("hw").arg("no.dy").current_dir(&dir));
+    std::fs::write(dir.join("no.bear"), "fn main() { print(1) }\n").unwrap();
+    let (code, _, err) = run(bearhug().arg("hw").arg("no.bear").current_dir(&dir));
     assert!(code == 1 && err.contains("needs no C file") && !dir.join("no_hw.c").exists(), "{err}");
-    let (code, _, err) = run(bearhug().arg("run").arg("it.dy").current_dir(&dir));
-    assert!(code == 3 && err.contains("`bearhug hw it.dy` writes such a file"), "{err}");
+    let (code, _, err) = run(bearhug().arg("run").arg("it.bear").current_dir(&dir));
+    assert!(code == 3 && err.contains("`bearhug hw it.bear` writes such a file"), "{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }

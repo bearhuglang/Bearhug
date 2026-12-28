@@ -1,11 +1,11 @@
 ---
 name: bearhug
-description: Write, change and check Bearhug (.dy) programs for robots. Use it before you touch a .dy file, and when the person asks about Bearhug, its motor rules or a `bearhug` command.
+description: Write, change and check Bearhug (.bear) programs for robots. Use it before you touch a .bear file, and when the person asks about Bearhug, its motor rules or a `bearhug` command.
 ---
 
 # Bearhug
 
-The `.dy` files here are Bearhug, a programming language for robots
+The `.bear` files here are Bearhug, a programming language for robots
 (https://bearhug.run). It is new, and no model was trained on it. It looks a
 little like Rust and is not: there is no `let mut`, no `&`, no `as`, no `null`
 and no `loop`. So don't write it from memory.
@@ -20,18 +20,18 @@ at https://raw.githubusercontent.com/bearhuglang/Bearhug/main/docs/guide.md.
 
 ## After every change
 
-1. `bearhug check file.dy --json` gives each mistake as one line, with its code,
+1. `bearhug check file.bear --json` gives each mistake as one line, with its code,
    its place and a `fix`. Go on until it prints nothing and ends with 0: that
    is a file with no mistake.
-2. `bearhug test file.dy` runs the tests of the file, with no robot and no C file.
+2. `bearhug test file.bear` runs the tests of the file, with no robot and no C file.
    At the end it lists the rules of a motor that no test made stop it. Write a
    test for each.
-3. `bearhug fmt file.dy` lays the file out the usual way.
+3. `bearhug fmt file.bear` lays the file out the usual way.
 
 After a change to a `motor fn` or a `sensor fn`, also:
 
-4. `bearhug safety file.dy`, and read its "worth a look" list.
-5. `bearhug test file.dy --faults` runs the tests again with one sensor quiet,
+4. `bearhug safety file.bear`, and read its "worth a look" list.
+5. `bearhug test file.bear --faults` runs the tests again with one sensor quiet,
    frozen or jumping. A marked run is a question, not a mistake: should the
    program have noticed?
 

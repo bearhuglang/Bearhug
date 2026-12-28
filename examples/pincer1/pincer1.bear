@@ -1,7 +1,7 @@
 // The first Bearhug program that moved a real robot: the pan joint of Pincer1's arm
 // looks a little to each side and comes back. Keep a hand on the power switch.
 //
-//   PINCER_URL=ws://ROBOT:9090 bearhug run pincer1.dy pincer1_hw.c
+//   PINCER_URL=ws://ROBOT:9090 bearhug run pincer1.bear pincer1_hw.c
 //
 // The servo takes positions, so the motor here is its speed and pincer1_hw.c
 // turns that into small moves. Stopped, it stays where it is.

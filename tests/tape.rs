@@ -1,4 +1,4 @@
-//! Records runs of tests/tape/cart.dy and plays them back. Each run ends in
+//! Records runs of tests/tape/cart.bear and plays them back. Each run ends in
 //! another way, and some are played with a program that has changed.
 
 use std::path::{Path, PathBuf};
@@ -28,7 +28,7 @@ fn room(name: &str) -> PathBuf {
 /// The cart, built to write its runs down.
 fn cart(dir: &Path) -> PathBuf {
     let exe = dir.join(if cfg!(windows) { "cart.exe" } else { "cart" });
-    let (code, _, err) = run(bearhug().arg("build").arg(here().join("cart.dy")).arg(here().join("cart.c")).arg("--record").arg("-o").arg(&exe));
+    let (code, _, err) = run(bearhug().arg("build").arg(here().join("cart.bear")).arg(here().join("cart.c")).arg("--record").arg("-o").arg(&exe));
     assert_eq!(code, 0, "{err}");
     exe
 }
@@ -60,7 +60,7 @@ fn replay(program: &Path, recording: &Path) -> (i32, String, String) {
 
 /// The cart's program with one piece of it changed.
 fn changed(dir: &Path, name: &str, from: &str, to: &str) -> PathBuf {
-    let text = std::fs::read_to_string(here().join("cart.dy")).unwrap();
+    let text = std::fs::read_to_string(here().join("cart.bear")).unwrap();
     assert!(text.contains(from));
     let at = dir.join(name);
     std::fs::write(&at, text.replace(from, to)).unwrap();
@@ -76,11 +76,11 @@ fn same() {
         let (c, out, err) = record_through(&exe, how, &rec);
         assert_eq!(c, code, "{err}");
         let tape = std::fs::read_to_string(&rec).unwrap();
-        assert!(tape.starts_with("bearhug recording 1\nprogram cart.dy\nsensor range_ahead() -> m?\n"), "{tape}");
+        assert!(tape.starts_with("bearhug recording 1\nprogram cart.bear\nsensor range_ahead() -> m?\n"), "{tape}");
         assert!(tape.contains("\nmotor drive(Speed)\n") && tape.contains("\nextern trim(int, float) -> float\n"));
         // a point is three numbers, and the watcher's looks at the rules are there
         assert!(tape.contains("\ns seen = 1 0.001 -1.5 3.3333333333333337e-10\n") && tape.contains("\nx trim 1 0.5 = 0.6\n") && tape.contains("\nc "), "{tape}");
-        let (c, again, said) = replay(&here().join("cart.dy"), &rec);
+        let (c, again, said) = replay(&here().join("cart.bear"), &rec);
         assert_eq!((c, again.as_str()), (0, out.as_str()), "{said}");
         assert!(said.contains("the same run again: ") && said.ends_with(&format!("It ended as it did then: {ended}")), "{said}");
         if how == "2" {
@@ -97,23 +97,23 @@ fn changed_program() {
     let rec = dir.join("run.rec");
     assert_eq!(record_through(&exe, "3", &rec).0, 0);
     // a line that prints is still the same run
-    let (c, out, said) = replay(&changed(&dir, "says.dy", "round += 1", "round += 1\n        print(\"round {round}\")"), &rec);
+    let (c, out, said) = replay(&changed(&dir, "says.bear", "round += 1", "round += 1\n        print(\"round {round}\")"), &rec);
     assert!(c == 0 && out.contains("round 2\n") && said.contains("the same run again"), "{said}");
-    let (c, _, said) = replay(&changed(&dir, "slower.dy", "far - 20cm", "far - 120cm"), &rec);
+    let (c, _, said) = replay(&changed(&dir, "slower.bear", "far - 20cm", "far - 120cm"), &rec);
     assert_eq!(c, 1);
     assert!(said.contains("not the same run: ") && said.contains("the recorded run gave `drive` 1, and this program gives it 0."), "{said}");
-    let (c, _, said) = replay(&changed(&dir, "shorter.dy", "let end = how()", "let end = how()\n        if round == 2 { return }"), &rec);
+    let (c, _, said) = replay(&changed(&dir, "shorter.bear", "let end = how()", "let end = how()\n        if round == 2 { return }"), &rec);
     assert_eq!(c, 1);
     // what the recorded run did next depends on the machine
     assert!(said.contains("not the same run: ") && said.ends_with(", and this program comes to its end"), "{said}");
-    let (c, _, said) = replay(&changed(&dir, "longer.dy", "if end == 3 { break }", "if end == 4 { break }"), &rec);
+    let (c, _, said) = replay(&changed(&dir, "longer.bear", "if end == 3 { break }", "if end == 4 { break }"), &rec);
     assert_eq!(c, 1);
     assert!(said.contains("not the same run: ") && said.ends_with(", and this program looks at the clock"), "{said}");
-    let (c, _, said) = replay(&changed(&dir, "asks.dy", "trim(round, 0.5)", "trim(round + 1, 0.5)"), &rec);
+    let (c, _, said) = replay(&changed(&dir, "asks.bear", "trim(round, 0.5)", "trim(round + 1, 0.5)"), &rec);
     assert_eq!(c, 1);
     assert!(said.contains("the recorded run asked `trim` with 1, and this program asks it with 2"), "{said}");
     // a sensor that gives something else now: the numbers would mean something else
-    let (c, _, said) = replay(&changed(&dir, "other.dy", "extern fn how() -> int", "extern fn how() -> i32"), &rec);
+    let (c, _, said) = replay(&changed(&dir, "other.bear", "extern fn how() -> int", "extern fn how() -> i32"), &rec);
     assert_eq!(c, 1);
     assert!(said.contains("was made with another program: there it is `extern how() -> int`, and in "), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -122,7 +122,7 @@ fn changed_program() {
 #[test]
 fn refused() {
     let dir = room("refused");
-    let cart = here().join("cart.dy");
+    let cart = here().join("cart.bear");
     let (c, _, said) = run(bearhug().arg("test").arg(&cart).arg("--record"));
     assert!(c == 1 && said.contains("`--record` goes with `run` and `build`"), "{said}");
     let (c, _, said) = run(bearhug().arg("build").arg(&cart).arg("--record").arg("--host-clock"));
@@ -153,7 +153,7 @@ fn stopped() {
             break;
         }
     }
-    let (c, _, said) = replay(&here().join("cart.dy"), &rec);
+    let (c, _, said) = replay(&here().join("cart.bear"), &rec);
     assert!(c == 0 && said.ends_with("it was stuck for a tenth of a second with a motor on, and `hang` had not come back"), "{said}");
 
     for (signal, last) in [("-INT", "\nstop outside "), ("-KILL", "")] {
@@ -184,7 +184,7 @@ fn stopped() {
         };
         assert!(tape.contains(last) && tape.lines().count() > 200, "{tape}");
         assert_eq!(tape.ends_with("m drive 0\nend\n"), signal == "-INT");
-        let (c, _, said) = replay(&here().join("cart.dy"), &rec);
+        let (c, _, said) = replay(&here().join("cart.bear"), &rec);
         let ended = if signal == "-INT" { "It ended as it did then: it was stopped from outside" } else { "The recording was cut off there" };
         assert!(c == 0 && said.contains("the same run again: ") && said.ends_with(ended), "{said}");
     }
@@ -195,20 +195,20 @@ fn stopped() {
 #[test]
 fn in_a_test() {
     let dir = room("test");
-    let (c, out, said) = run(bearhug().arg("test").arg(here().join("wall.dy")));
+    let (c, out, said) = run(bearhug().arg("test").arg(here().join("wall.bear")));
     assert!(c == 0 && out.ends_with("3 passed, 0 failed"), "{out}\n{said}");
-    let text = std::fs::read_to_string(here().join("wall.dy")).unwrap();
+    let text = std::fs::read_to_string(here().join("wall.bear")).unwrap();
     std::fs::copy(here().join("wall.rec"), dir.join("wall.rec")).unwrap();
     // the lid gives something else here than in the run
     let other = text.replace("sensor fn lid_closed() -> bool", "sensor fn lid_closed() -> int").replace("(lid_closed() && ", "(lid_closed() == 1 && ").replace("lid_closed() = true", "lid_closed() = 1").replace("lid_closed() = false", "lid_closed() = 0");
-    std::fs::write(dir.join("other.dy"), other).unwrap();
-    let (c, _, said) = run(bearhug().arg("test").arg(dir.join("other.dy")));
+    std::fs::write(dir.join("other.bear"), other).unwrap();
+    let (c, _, said) = run(bearhug().arg("test").arg(dir.join("other.bear")));
     assert!(c == 1 && said.contains("was made with another program: there it is `sensor lid_closed() -> bool`, and here it is `sensor lid_closed() -> int`"), "{said}");
-    std::fs::write(dir.join("lost.dy"), text.replace("wall.rec", "lost.rec")).unwrap();
-    let (c, _, said) = run(bearhug().arg("test").arg(dir.join("lost.dy")));
+    std::fs::write(dir.join("lost.bear"), text.replace("wall.rec", "lost.rec")).unwrap();
+    let (c, _, said) = run(bearhug().arg("test").arg(dir.join("lost.bear")));
     assert!(c == 1 && said.contains("error[D064]: can't read the recording ") && said.contains("given recorded(\"lost.rec\")"), "{said}");
     // built to run, the program doesn't need the recording
-    let (c, _, said) = run(bearhug().arg("check").arg(dir.join("lost.dy")));
+    let (c, _, said) = run(bearhug().arg("check").arg(dir.join("lost.bear")));
     assert_eq!(c, 0, "{said}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -221,7 +221,7 @@ fn signal_in_a_write() {
     use std::os::unix::process::ExitStatusExt;
     let dir = room("late");
     let exe = dir.join("late");
-    let (code, _, err) = run(bearhug().arg("build").arg(here().join("late.dy")).arg(here().join("late.c")).arg("--record").arg("-o").arg(&exe));
+    let (code, _, err) = run(bearhug().arg("build").arg(here().join("late.bear")).arg(here().join("late.c")).arg("--record").arg("-o").arg(&exe));
     assert_eq!(code, 0, "{err}");
     for name in ["QUIT", "TSTP"] {
         let rec = dir.join(format!("{name}.rec"));
@@ -238,7 +238,7 @@ fn signal_in_a_write() {
         }
         let text = std::fs::read_to_string(&rec).unwrap();
         assert_eq!((text.matches("\nstop outside ").count(), text.matches("\nend\n").count()), (1, 1), "{name}");
-        let (code, _, said) = replay(&here().join("late.dy"), &rec);
+        let (code, _, said) = replay(&here().join("late.bear"), &rec);
         assert!(code == 0 && said.contains("It ended as it did then: it was stopped from outside"), "{name}: {code}\n{said}");
     }
     let _ = std::fs::remove_dir_all(&dir);

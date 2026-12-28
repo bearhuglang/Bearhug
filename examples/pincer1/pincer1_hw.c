@@ -1,4 +1,4 @@
-// The C side of pincer1.dy: the pan joint of Pincer1's arm, reached through the
+// The C side of pincer1.bear: the pan joint of Pincer1's arm, reached through the
 // rosbridge websocket that runs on the robot.
 //
 // The servo takes a position and a time to get there. Bearhug sends a speed, and a

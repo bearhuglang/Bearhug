@@ -220,7 +220,7 @@ fn main() { print(1) }
 === an import
 import math
 fn main() { print(sin(1rad)) }
---- error D003 `use hw` brings in `hw.dy`
+--- error D003 `use hw` brings in `hw.bear`
 
 === a function from another language
 def turn() { print(1) }

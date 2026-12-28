@@ -573,7 +573,7 @@ static void dy_tape_begin(void) {
     const char *from = getenv("BEARHUG_REPLAY");
     dy_tape = from ? fopen(from, "rb") : NULL;
     if (!dy_tape) {
-        fprintf(stderr, "can't read the recording. `bearhug replay program.dy run.rec` plays one\n");
+        fprintf(stderr, "can't read the recording. `bearhug replay program.bear run.rec` plays one\n");
         exit(2);
     }
     dy_tape_mine = true;

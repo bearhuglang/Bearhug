@@ -14,13 +14,13 @@ find_package(Threads REQUIRED)
 # If bearhug is not on the PATH: colcon build --cmake-args -DBEARHUG=/path/to/bearhug
 find_program(BEARHUG bearhug REQUIRED)
 
-# pan.dy becomes pan.h and libpan.a in the build folder
+# pan.bear becomes pan.h and libpan.a in the build folder
 set(PAN_H ${CMAKE_CURRENT_BINARY_DIR}/pan.h)
 set(PAN_A ${CMAKE_CURRENT_BINARY_DIR}/libpan.a)
 add_custom_command(
   OUTPUT ${PAN_H} ${PAN_A}
-  COMMAND ${BEARHUG} lib ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy -o ${CMAKE_CURRENT_BINARY_DIR}/pan
-  DEPENDS pan.dy
+  COMMAND ${BEARHUG} lib ${CMAKE_CURRENT_SOURCE_DIR}/pan.bear -o ${CMAKE_CURRENT_BINARY_DIR}/pan
+  DEPENDS pan.bear
   VERBATIM)
 
 add_executable(pan_node src/pan_node.cpp ${PAN_H})
@@ -32,7 +32,7 @@ install(TARGETS pan_node DESTINATION lib/${PROJECT_NAME})
 
 include(CTest)
 if(BUILD_TESTING)
-  add_test(NAME rules COMMAND ${BEARHUG} test ${CMAKE_CURRENT_SOURCE_DIR}/pan.dy)
+  add_test(NAME rules COMMAND ${BEARHUG} test ${CMAKE_CURRENT_SOURCE_DIR}/pan.bear)
 endif()
 
 ament_package()

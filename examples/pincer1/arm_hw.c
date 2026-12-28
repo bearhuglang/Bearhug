@@ -1,4 +1,4 @@
-// The C side of arm.dy: the four joints of Pincer1's arm, reached through the
+// The C side of arm.bear: the four joints of Pincer1's arm, reached through the
 // rosbridge websocket that runs on the robot.
 //
 // A servo takes a position and a time to get there. Bearhug sends a speed for each

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stands between the node that `bearhug ros2 arm.dy` writes and Pincer1's own nodes.
+"""Stands between the node that `bearhug ros2 arm.bear` writes and Pincer1's own nodes.
 
 The written node has plain topics: it listens for an angle and a `behind` of
 each joint, and says a speed for each. The robot's servos take positions, and

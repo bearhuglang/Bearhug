@@ -22,7 +22,7 @@ pub fn read(path: &str) -> Result<Recording, String> {
     let text = String::from_utf8_lossy(&text);
     let mut lines = text.lines();
     if lines.next().map(str::trim) != Some(FIRST) {
-        return Err(format!("{path} is not a recording that this bearhug can read. One is made with `bearhug run file.dy hw.c --record`"));
+        return Err(format!("{path} is not a recording that this bearhug can read. One is made with `bearhug run file.bear hw.c --record`"));
     }
     let mut r = Recording { path: path.to_string(), head: vec![], readings: HashMap::new(), settings: vec![] };
     let mut maybe: HashMap<String, bool> = HashMap::new();

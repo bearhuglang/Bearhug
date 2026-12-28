@@ -90,7 +90,7 @@ async function main() {
     });
 
     const shows = {
-        'pump.dy': {
+        'pump.bear': {
             code: 0,
             all: text(
                 'ok    the pump stops when the lid opens',
@@ -100,18 +100,18 @@ async function main() {
                 '3 passed, 0 failed',
             ),
         },
-        'units.dy': {
+        'units.bear': {
             code: 1,
             all: text(
                 'error[D011]: expected `N`, found `float`',
-                ' --> units.dy:9:10',
+                ' --> units.bear:9:10',
                 '  |',
                 '9 |     burn(4.45, 1s)',
                 '  |          ^^^^',
                 '  = fix: a plain number has no unit. Write one, for example `1N`',
                 '',
                 'error[D020]: 400deg is outside `Elbow`, which goes from -90deg to 90deg',
-                '  --> units.dy:21:10',
+                '  --> units.bear:21:10',
                 '   |',
                 '21 |     turn(400deg)',
                 '   |          ^^^^^^',
@@ -119,11 +119,11 @@ async function main() {
                 '2 mistakes',
             ),
         },
-        'airlock.dy': {
+        'airlock.bear': {
             code: 1,
             all: text(
                 'error[D030]: `never inner && outer` can happen in `Airlock`',
-                '  --> airlock.dy:16:11',
+                '  --> airlock.bear:16:11',
                 '   |',
                 '16 |     never inner && outer',
                 '   |           ^^^^^^^^^^^^^^',
@@ -135,15 +135,15 @@ async function main() {
                 '1 mistake',
             ),
         },
-        'lift.dy': {
+        'lift.bear': {
             code: 0,
             all: text('ok    it gets there, and stops', 'ok    the rule stops it at the top', '', '2 passed, 0 failed'),
         },
-        'maps.dy': {
+        'maps.bear': {
             code: 0,
             all: text('left: 3', 'up: 1', '["left": 3, "up": 1] 2 0', 'double(4) = 8', 'add5(4) = 9', '[20, 30]'),
         },
-        'hello.dy': {
+        'hello.bear': {
             code: 0,
             all: text('the arm reaches 0.405 m'),
         },
@@ -165,15 +165,15 @@ async function main() {
     }
 
     // the comments in two of them say how to fix the program, and what to press then
-    await it('units.dy: fixed as its comments say, it runs', async () => {
-        const fixed = example('units.dy').replace('burn(4.45, 1s)', 'burn(4.45N, 1s)').replace('turn(400deg)', 'turn(Elbow.clamp(400deg))');
-        const r = await bearhug(['run', 'units.dy'], { 'units.dy': fixed });
+    await it('units.bear: fixed as its comments say, it runs', async () => {
+        const fixed = example('units.bear').replace('burn(4.45, 1s)', 'burn(4.45N, 1s)').replace('turn(400deg)', 'turn(Elbow.clamp(400deg))');
+        const r = await bearhug(['run', 'units.bear'], { 'units.bear': fixed });
         assert.deepStrictEqual([r.all, r.code], [text('a push of 4.45 newton seconds', 'turning to 90.0 degrees'), 0]);
     });
-    await it('airlock.dy: fixed as its comment says, it runs', async () => {
-        const fixed = example('airlock.dy').replace('on open_outer { outer = true }', 'on open_outer when !inner { outer = true }');
-        assert.notStrictEqual(fixed, example('airlock.dy'));
-        const r = await bearhug(['run', 'airlock.dy'], { 'airlock.dy': fixed });
+    await it('airlock.bear: fixed as its comment says, it runs', async () => {
+        const fixed = example('airlock.bear').replace('on open_outer { outer = true }', 'on open_outer when !inner { outer = true }');
+        assert.notStrictEqual(fixed, example('airlock.bear'));
+        const r = await bearhug(['run', 'airlock.bear'], { 'airlock.bear': fixed });
         assert.deepStrictEqual([r.all, r.code], [text('inner true, outer false, the outer door opened: false'), 0]);
     });
 
@@ -223,11 +223,11 @@ async function main() {
                 '    assert set_pump(60)',
                 '}',
             );
-        const r = await bearhug(['test', 'pump.dy'], { 'pump.dy': program });
+        const r = await bearhug(['test', 'pump.bear'], { 'pump.bear': program });
         assert.strictEqual(
             r.all,
             text(
-                '  pump.dy:17: assert sent(set_pump) == 60',
+                '  pump.bear:17: assert sent(set_pump) == 60',
                 '    left:  0',
                 '    right: 60',
                 'FAIL  the pump keeps running with the lid open',
@@ -238,7 +238,7 @@ async function main() {
                 '1 passed, 2 failed',
                 '',
                 'no test made these rules stop their motor:',
-                '  pump.dy:8  when power == 0 || water_level() > 5cm',
+                '  pump.bear:8  when power == 0 || water_level() > 5cm',
             ),
         );
         assert.strictEqual(r.code, 1);
@@ -246,48 +246,48 @@ async function main() {
 
     await it('a panic, after what was printed before it', async () => {
         const program = text('fn main() {', '    let xs = [1, 2, 3]', '    var i = 0', '    while i < 5 {', '        print(xs[i])', '        i += 1', '    }', '}');
-        const r = await bearhug(['run', 'list.dy'], { 'list.dy': program });
-        assert.strictEqual(r.all, text('1', '2', '3', 'panic at list.dy:5: index 3 is outside a list of 3'));
+        const r = await bearhug(['run', 'list.bear'], { 'list.bear': program });
+        assert.strictEqual(r.all, text('1', '2', '3', 'panic at list.bear:5: index 3 is outside a list of 3'));
         assert.strictEqual(r.out, text('1', '2', '3'));
         assert.strictEqual(r.code, 101);
     });
 
     await it('a program that needs C code is told so, by `run` and by `test`', async () => {
         const program = pump + text('extern fn checksum(n: int) -> int', '', 'fn main() {', '    if !set_pump(60) { print("the pump may not run") }', '}', '', 'test "the sum" {', '    assert checksum(2) == 4', '}');
-        const run = await bearhug(['run', 'pump.dy'], { 'pump.dy': program });
-        assert.deepStrictEqual([run.all, run.code, run.note], [text('pump.dy is not run directly: `lid_closed` is C code'), 4, null]);
-        const test = await bearhug(['test', 'pump.dy'], { 'pump.dy': program });
-        assert.deepStrictEqual([test.all, test.code, test.note], [text('pump.dy is not run directly: `checksum` is an `extern fn`, which is C code'), 4, null]);
+        const run = await bearhug(['run', 'pump.bear'], { 'pump.bear': program });
+        assert.deepStrictEqual([run.all, run.code, run.note], [text('pump.bear is not run directly: `lid_closed` is C code'), 4, null]);
+        const test = await bearhug(['test', 'pump.bear'], { 'pump.bear': program });
+        assert.deepStrictEqual([test.all, test.code, test.note], [text('pump.bear is not run directly: `checksum` is an `extern fn`, which is C code'), 4, null]);
         // and nothing here can build
-        const build = await bearhug(['build', 'pump.dy'], { 'pump.dy': program });
+        const build = await bearhug(['build', 'pump.bear'], { 'pump.bear': program });
         assert.match(build.err, /^`bearhug build` gives the program to a C compiler, and as WebAssembly `bearhug` can't start one/);
         assert.strictEqual(build.code, 1);
     });
 
     await it('a loop that never ends is ended from outside, with what it printed', async () => {
         const program = text('fn main() {', '    print("going round")', '    var n = 0', '    while true { n += 1 }', '}');
-        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
+        const r = await bearhug(['run', 'round.bear'], { 'round.bear': program }, { seconds: 1 });
         assert.deepStrictEqual([r.all, r.code, r.stopped], [text('going round'), null, 'time']);
         assert.match(r.note, /^stopped after 1 seconds without an end/);
     });
 
     await it('so is an `every` that is never left, which takes no time to wait here', async () => {
         const program = text('fn main() {', '    var n = 0', '    every 10ms { n += 1 }', '}');
-        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { seconds: 1 });
+        const r = await bearhug(['run', 'round.bear'], { 'round.bear': program }, { seconds: 1 });
         assert.deepStrictEqual([r.all, r.code, r.stopped], ['', null, 'time']);
     });
 
     await it('the stop button ends a run', async () => {
         const program = text('fn main() {', '    while true {}', '}');
         const before = Date.now();
-        const r = await bearhug(['run', 'round.dy'], { 'round.dy': program }, { stopAfter: 300 });
+        const r = await bearhug(['run', 'round.bear'], { 'round.bear': program }, { stopAfter: 300 });
         assert.deepStrictEqual([r.code, r.stopped, r.note], [null, 'button', 'stopped']);
         assert.ok(Date.now() - before < 3000);
     });
 
     await it('a program that prints without end is ended when the page has enough', async () => {
         const program = text('fn main() {', '    var n = 0', '    while true {', '        print("line {n}")', '        n += 1', '    }', '}');
-        const r = await bearhug(['run', 'lines.dy'], { 'lines.dy': program }, { most: 20000 });
+        const r = await bearhug(['run', 'lines.bear'], { 'lines.bear': program }, { most: 20000 });
         assert.deepStrictEqual([r.code, r.stopped, r.note], [null, 'output', 'stopped: it printed more than this page keeps']);
         assert.ok(r.out.startsWith(text('line 0', 'line 1', 'line 2')));
         assert.ok(r.out.length > 20000 && r.out.length < 21000, `${r.out.length} bytes`);
@@ -295,7 +295,7 @@ async function main() {
 
     await it('a program that asks for memory without end is ended at the limit of bearhug.wasm', async () => {
         const program = text('fn main() {', '    print("more and more")', '    var xs = [0]', '    while true { xs.push(1) }', '}');
-        const r = await bearhug(['run', 'more.dy'], { 'more.dy': program }, { seconds: 30 });
+        const r = await bearhug(['run', 'more.bear'], { 'more.bear': program }, { seconds: 30 });
         // what Rust says about it is left out, and the page says it
         assert.deepStrictEqual([r.code, r.stopped, r.all], [null, 'memory', text('more and more')]);
         assert.match(r.note, /^stopped: it asked for more memory than a program gets on this page/);
@@ -304,7 +304,7 @@ async function main() {
     // the stack that bearhug.wasm is built with has room for it, and the usual one has not
     await it('a sum of six hundred numbers in one line', async () => {
         const program = text('fn main() {', `    print(${'1 + '.repeat(599)}1)`, '}');
-        const r = await bearhug(['run', 'sum.dy'], { 'sum.dy': program });
+        const r = await bearhug(['run', 'sum.bear'], { 'sum.bear': program });
         assert.deepStrictEqual([r.all, r.code], [text('600'), 0]);
     });
 
@@ -323,15 +323,15 @@ async function main() {
             '}',
         );
         const before = Date.now();
-        const r = await bearhug(['run', 'hour.dy'], { 'hour.dy': program });
+        const r = await bearhug(['run', 'hour.bear'], { 'hour.bear': program });
         assert.deepStrictEqual([r.all, r.code], [text('101 rounds, and true'), 0]);
         assert.ok(Date.now() - before < 3000);
     });
 
     await it('a function that never stops calling itself gets the panic, and the next test still runs', async () => {
         const program = text('fn down(n: int) -> int {', '    down(n + 1) + 1', '}', '', 'test "down" {', '    assert down(1) > 0', '}', '', 'test "after it" {', '    assert 1 + 1 == 2', '}');
-        const r = await bearhug(['test', 'down.dy'], { 'down.dy': program });
-        assert.strictEqual(r.all, text('  down.dy:2: `down` called itself too deeply, the stack is full', 'FAIL  down', 'ok    after it', '', '1 passed, 1 failed'));
+        const r = await bearhug(['test', 'down.bear'], { 'down.bear': program });
+        assert.strictEqual(r.all, text('  down.bear:2: `down` called itself too deeply, the stack is full', 'FAIL  down', 'ok    after it', '', '1 passed, 1 failed'));
         assert.strictEqual(r.code, 1);
     });
 
@@ -349,33 +349,33 @@ async function main() {
             '    print(chain(200000) == chain(200000))',
             '}',
         );
-        const r = await bearhug(['run', 'chain.dy'], { 'chain.dy': program });
+        const r = await bearhug(['run', 'chain.bear'], { 'chain.bear': program });
         assert.deepStrictEqual([r.all, r.code, r.stopped], ['', null, 'stack']);
         assert.match(r.note, /^stopped: the browser's stack is full/);
     });
 
     await it('letters that are not ASCII, in a text, a comment and the name of the file', async () => {
         const program = text('// größer als 3 µm, 角度', 'fn main() {', '    let name = "Zoë, 日本語, 🤖"', '    print("{name}: {name.len} bytes")', '    print(4.5um)', '}');
-        const r = await bearhug(['run', 'größe.dy'], { 'größe.dy': program });
+        const r = await bearhug(['run', 'größe.bear'], { 'größe.bear': program });
         assert.deepStrictEqual([r.all, r.code], [text('Zoë, 日本語, 🤖: 21 bytes', '4.5e-06 m'), 0]);
         // a mistake behind such letters points at the right column
         const wrong = text('fn main() {', '    let name = "日本語"; let n: int = "🤖"', '}');
-        const bad = await bearhug(['check', 'größe.dy'], { 'größe.dy': wrong });
+        const bad = await bearhug(['check', 'größe.bear'], { 'größe.bear': wrong });
         assert.strictEqual(bad.code, 1);
-        assert.match(bad.err, / --> größe\.dy:2:/);
+        assert.match(bad.err, / --> größe\.bear:2:/);
     });
 
     await it('an empty program', async () => {
-        const check = await bearhug(['check', 'empty.dy'], { 'empty.dy': '' });
+        const check = await bearhug(['check', 'empty.bear'], { 'empty.bear': '' });
         assert.deepStrictEqual([check.all, check.code, check.note], ['', 0, 'no mistakes']);
-        const run = await bearhug(['run', 'empty.dy'], { 'empty.dy': '' });
-        assert.deepStrictEqual([run.all, run.code, run.note], [text('empty.dy has no `fn main()`'), 1, null]);
-        const test = await bearhug(['test', 'empty.dy'], { 'empty.dy': '' });
-        assert.deepStrictEqual([test.all, test.code, test.note], [text('empty.dy has no tests'), 0, null]);
+        const run = await bearhug(['run', 'empty.bear'], { 'empty.bear': '' });
+        assert.deepStrictEqual([run.all, run.code, run.note], [text('empty.bear has no `fn main()`'), 1, null]);
+        const test = await bearhug(['test', 'empty.bear'], { 'empty.bear': '' });
+        assert.deepStrictEqual([test.all, test.code, test.note], [text('empty.bear has no tests'), 0, null]);
     });
 
     await it('a program that ends without a word gets one from the page', async () => {
-        const r = await bearhug(['run', 'quiet.dy'], { 'quiet.dy': text('fn main() {', '    let n = 1 + 1', '}') });
+        const r = await bearhug(['run', 'quiet.bear'], { 'quiet.bear': text('fn main() {', '    let n = 1 + 1', '}') });
         assert.deepStrictEqual([r.all, r.code, r.note], ['', 0, 'it came to its end and printed nothing']);
     });
 
@@ -383,22 +383,22 @@ async function main() {
         const lines = [];
         for (let i = 0; i < 1000; i++) lines.push(`fn add${i}(x: int) -> int {`, `    x + ${i}`, '}', `test "add${i}" { assert add${i}(1) == ${i + 1} }`);
         lines.push('fn main() {', '    var sum = 0', ...Array.from({ length: 1000 }, (_, i) => `    sum += add${i}(0)`), '    print(sum)', '}');
-        const files = { 'long.dy': text(...lines) };
-        const run = await bearhug(['run', 'long.dy'], files);
+        const files = { 'long.bear': text(...lines) };
+        const run = await bearhug(['run', 'long.bear'], files);
         assert.deepStrictEqual([run.all, run.code], [text('499500'), 0]);
-        const test = await bearhug(['test', 'long.dy'], files);
+        const test = await bearhug(['test', 'long.bear'], files);
         assert.ok(test.out.endsWith(text('ok    add999', '', '1000 passed, 0 failed')), test.all.slice(-200));
         // a mistake on its last line is found there
-        const bad = await bearhug(['check', 'long.dy'], { 'long.dy': files['long.dy'] + 'fn last() -> int { 1m }\n' });
-        assert.match(bad.err, / --> long\.dy:5005:/);
+        const bad = await bearhug(['check', 'long.bear'], { 'long.bear': files['long.bear'] + 'fn last() -> int { 1m }\n' });
+        assert.match(bad.err, / --> long\.bear:5005:/);
     });
 
     await it('a file that another one uses', async () => {
-        const files = { 'main.dy': text('use hw', 'fn main() {', '    print(reach() + 1cm)', '}'), 'hw.dy': text('fn reach() -> cm { 40cm }') };
-        const r = await bearhug(['run', 'main.dy'], files);
+        const files = { 'main.bear': text('use hw', 'fn main() {', '    print(reach() + 1cm)', '}'), 'hw.bear': text('fn reach() -> cm { 40cm }') };
+        const r = await bearhug(['run', 'main.bear'], files);
         assert.deepStrictEqual([r.all, r.code], [text('0.41000000000000003 m'), 0]);
-        const missing = await bearhug(['run', 'main.dy'], { 'main.dy': files['main.dy'] });
-        assert.deepStrictEqual([missing.all, missing.code], [text("can't read hw.dy: No such file or directory (os error 44)"), 1]);
+        const missing = await bearhug(['run', 'main.bear'], { 'main.bear': files['main.bear'] });
+        assert.deepStrictEqual([missing.all, missing.code], [text("can't read hw.bear: No such file or directory (os error 44)"), 1]);
     });
 
     await it('a program on stdin, for `bearhug fmt -`', async () => {
@@ -407,8 +407,8 @@ async function main() {
     });
 
     await it('nothing is written: the files are only read', async () => {
-        const r = await bearhug(['fmt', 'messy.dy'], { 'messy.dy': 'fn main(){\nprint( 1+1 )\n}\n' });
-        assert.match(r.err, /^can't write messy\.dy: /);
+        const r = await bearhug(['fmt', 'messy.bear'], { 'messy.bear': 'fn main(){\nprint( 1+1 )\n}\n' });
+        assert.match(r.err, /^can't write messy\.bear: /);
         assert.strictEqual(r.code, 2);
     });
 
@@ -444,17 +444,17 @@ async function main() {
             '    assert (c.receive(4, 1s) else []) == [3]',
             '}',
         );
-        const files = { 'net.dy': program, 'limits.txt': 'max 40' };
-        const r = await bearhug(['run', 'net.dy'], files);
+        const files = { 'net.bear': program, 'limits.txt': 'max 40' };
+        const r = await bearhug(['run', 'net.bear'], files);
         assert.deepStrictEqual([r.all, r.code], [text('max 40', "can't write log.txt: not allowed", "can't open port 0: no network here", "can't connect to robot.local:502: no network here"), 0]);
-        const t = await bearhug(['test', 'net.dy'], files);
+        const t = await bearhug(['test', 'net.bear'], files);
         assert.deepStrictEqual([t.out, t.code], [text('ok    with stand-ins', '', '1 passed, 0 failed'), 0]);
     });
 
     await it('the guide is in there, and `bearhug emit` prints C code', async () => {
         const guide = await bearhug(['guide'], {});
         assert.deepStrictEqual([guide.out, guide.code], [readFileSync(new URL('../docs/guide.md', import.meta.url), 'utf8'), 0]);
-        const c = await bearhug(['emit', 'one.dy'], { 'one.dy': text('fn main() {', '    print(1)', '}') });
+        const c = await bearhug(['emit', 'one.bear'], { 'one.bear': text('fn main() {', '    print(1)', '}') });
         assert.ok(c.code === 0 && c.out.includes('#include <stdio.h>') && c.out.includes('int main('), c.all.slice(0, 300));
     });
 
@@ -479,15 +479,15 @@ async function main() {
         const outside = ['io: files:', 'io: net:', 'io: serial:'];
         const one = async (c) => {
             const [kind, arg] = cut(c.kind, ' ');
-            const files = { 'case.dy': c.code };
+            const files = { 'case.bear': c.code };
             if (kind === 'error') {
                 const [code, said] = cut(arg, ' ');
-                const r = await bearhug(['check', 'case.dy'], files);
+                const r = await bearhug(['check', 'case.bear'], files);
                 if (r.code === 1 && r.err.includes(`error[${code}]`) && r.err.includes(said)) ways['as the case says']++;
                 else wrong.push([c, r]);
                 return;
             }
-            const r = await bearhug([kind === 'tests' || kind === 'fails' ? 'test' : 'run', 'case.dy'], files, { seconds: 60, most: 1 << 24 });
+            const r = await bearhug([kind === 'tests' || kind === 'fails' ? 'test' : 'run', 'case.bear'], files, { seconds: 60, most: 1 << 24 });
             const [out, err] = [r.out.trimEnd(), r.err.trimEnd()];
             const good = {
                 out: r.code === 0 && out === c.want,

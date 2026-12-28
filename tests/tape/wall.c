@@ -1,4 +1,4 @@
-// The cart of tests/tape/wall.dy: the wall comes nearer, and after a quarter of
+// The cart of tests/tape/wall.bear: the wall comes nearer, and after a quarter of
 // a second the range sensor says nothing more.
 #include <stdbool.h>
 

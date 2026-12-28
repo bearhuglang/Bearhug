@@ -22,7 +22,7 @@ fn room(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("bearhug-age-{name}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
-    for f in ["far.dy", "far.c"] {
+    for f in ["far.bear", "far.c"] {
         std::fs::copy(here().join(f), dir.join(f)).unwrap();
     }
     dir
@@ -37,7 +37,7 @@ none";
 #[test]
 fn driver() {
     let dir = room("driver");
-    let (code, out, err) = run(bearhug().current_dir(&dir).args(["run", "far.dy", "far.c"]));
+    let (code, out, err) = run(bearhug().current_dir(&dir).args(["run", "far.bear", "far.c"]));
     assert_eq!((code, out.as_str()), (0, RAN), "{err}");
 }
 
@@ -46,17 +46,17 @@ fn driver() {
 #[test]
 fn recorded() {
     let dir = room("recorded");
-    let (code, out, err) = run(bearhug().current_dir(&dir).env("BEARHUG_RECORD", "far.rec").args(["run", "far.dy", "far.c", "--record"]));
+    let (code, out, err) = run(bearhug().current_dir(&dir).env("BEARHUG_RECORD", "far.rec").args(["run", "far.bear", "far.c", "--record"]));
     assert_eq!((code, out.as_str()), (0, RAN), "{err}");
     let tape = std::fs::read_to_string(dir.join("far.rec")).unwrap();
     let ages: Vec<&str> = tape.lines().filter(|l| l.starts_with("age ")).collect();
     assert_eq!(ages, ["age 0.2", "age 0.7", "age 0.7"], "{tape}");
 
-    let (code, out, err) = run(bearhug().current_dir(&dir).args(["replay", "far.dy", "far.rec"]));
+    let (code, out, err) = run(bearhug().current_dir(&dir).args(["replay", "far.bear", "far.rec"]));
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(out.starts_with(RAN) && err.contains("the same run again"), "{out}\n{err}");
 
-    let (code, out, err) = run(bearhug().current_dir(&dir).args(["test", "far.dy"]));
+    let (code, out, err) = run(bearhug().current_dir(&dir).args(["test", "far.bear"]));
     assert_eq!(code, 0, "{out}\n{err}");
     assert!(out.contains("1 passed, 0 failed"), "{out}\n{err}");
 }
@@ -65,7 +65,7 @@ fn recorded() {
 #[test]
 fn header() {
     let dir = room("header");
-    let (code, _, err) = run(bearhug().current_dir(&dir).args(["lib", "far.dy", "-o", "far"]));
+    let (code, _, err) = run(bearhug().current_dir(&dir).args(["lib", "far.bear", "-o", "far"]));
     assert_eq!(code, 0, "{err}");
     let header = std::fs::read_to_string(dir.join("far.h")).unwrap();
     assert!(header.contains("void far_bearhug_taken(double seconds_ago);"), "{header}");

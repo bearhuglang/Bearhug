@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""A stand-in for Pincer1's rosbridge, for trying pincer1.dy and arm.dy without
+"""A stand-in for Pincer1's rosbridge, for trying pincer1.bear and arm.bear without
 the robot.
 
 It speaks as much of the websocket and of rosbridge as the C side uses: it

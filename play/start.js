@@ -6,8 +6,8 @@
 
     //   worker    makes the worker: () => new Worker('worker.js')
     //   module    bearhug.wasm, compiled
-    //   args      ['test', 'pump.dy']
-    //   files     { 'pump.dy': 'the program' }
+    //   args      ['test', 'pump.bear']
+    //   files     { 'pump.bear': 'the program' }
     //   seconds   how long it may run
     //   most      how many bytes it may print
     //   write     called with 1 or 2 and a text, for what is printed

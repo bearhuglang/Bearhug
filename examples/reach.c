@@ -1,4 +1,4 @@
-// A hand and a camera made of numbers, so that reach.dy runs without a robot.
+// A hand and a camera made of numbers, so that reach.bear runs without a robot.
 // A point comes and goes as three numbers, x, y and z in metres.
 #include <stdbool.h>
 

@@ -566,7 +566,7 @@ fn search(n: int) -> int {
 fn plan(n: int) -> int { search(n) + 1 }
 fn main() { every 1ms steady { let p = plan(9)
     break } }
---- error D066 .dy:3, in `search`
+--- error D066 .bear:3, in `search`
 === steady: a function that calls itself
 fn deep(n: int) -> int { if n < 2 { 1 } else { deep(n - 1) + deep(n - 2) } }
 fn main() { every 1ms steady { let d = deep(5)

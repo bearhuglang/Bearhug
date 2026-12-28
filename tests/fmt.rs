@@ -440,7 +440,7 @@ fn main() {
 #[test]
 fn check() {
     let dir = folder("check");
-    let (ugly, fine) = (dir.join("ugly.dy"), dir.join("fine.dy"));
+    let (ugly, fine) = (dir.join("ugly.bear"), dir.join("fine.bear"));
     std::fs::write(&ugly, "fn main(){print( 1 )}\n").unwrap();
     std::fs::write(&fine, "fn main() { print(1) }\n").unwrap();
     let run = |args: &[&str]| {
@@ -449,20 +449,20 @@ fn check() {
     };
 
     // `--check` names the file that would change, and leaves it
-    assert_eq!(run(&["--check", "ugly.dy", "fine.dy"]), ("ugly.dy\n".to_string(), String::new(), 1));
+    assert_eq!(run(&["--check", "ugly.bear", "fine.bear"]), ("ugly.bear\n".to_string(), String::new(), 1));
     assert_eq!(std::fs::read_to_string(&ugly).unwrap(), "fn main(){print( 1 )}\n");
     assert_eq!(fmt("fn main(){}\n", &["--check"]), ("<stdin>\n".to_string(), String::new(), 1));
     assert_eq!(fmt("fn main() {}\n", &["--check"]), (String::new(), String::new(), 0));
 
     // without it the file is rewritten, and named
-    assert_eq!(run(&["ugly.dy", "fine.dy"]), ("ugly.dy\n".to_string(), String::new(), 0));
+    assert_eq!(run(&["ugly.bear", "fine.bear"]), ("ugly.bear\n".to_string(), String::new(), 0));
     assert_eq!(std::fs::read_to_string(&ugly).unwrap(), "fn main() { print(1) }\n");
-    assert_eq!(run(&["--check", "ugly.dy", "fine.dy"]), (String::new(), String::new(), 0));
-    assert_eq!(run(&["ugly.dy", "fine.dy"]), (String::new(), String::new(), 0));
+    assert_eq!(run(&["--check", "ugly.bear", "fine.bear"]), (String::new(), String::new(), 0));
+    assert_eq!(run(&["ugly.bear", "fine.bear"]), (String::new(), String::new(), 0));
 
     let (out, err, code) = run(&[]);
     assert!(code == 2 && out.is_empty() && err.contains("bearhug fmt --check"), "{code}\n{err}");
-    let (_, err, code) = run(&["--chek", "ugly.dy"]);
+    let (_, err, code) = run(&["--chek", "ugly.bear"]);
     assert!(code == 2 && err.contains("unknown option --chek"), "{code}\n{err}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -483,15 +483,15 @@ fn version() {
 fn not_a_program() {
     let dir = folder("broken");
     let broken = "fn main(){ let s = \"never closed }\n";
-    std::fs::write(dir.join("broken.dy"), broken).unwrap();
-    std::fs::write(dir.join("ugly.dy"), "fn main(){}\n").unwrap();
-    let o = bearhug().current_dir(&dir).args(["fmt", "broken.dy", "gone.dy", "ugly.dy"]).output().unwrap();
+    std::fs::write(dir.join("broken.bear"), broken).unwrap();
+    std::fs::write(dir.join("ugly.bear"), "fn main(){}\n").unwrap();
+    let o = bearhug().current_dir(&dir).args(["fmt", "broken.bear", "gone.bear", "ugly.bear"]).output().unwrap();
     let err = String::from_utf8(o.stderr).unwrap();
     assert_eq!(o.status.code(), Some(2), "{err}");
-    assert!(err.contains("error[D002]") && err.contains("broken.dy:1") && err.contains("can't read gone.dy"), "{err}");
-    assert_eq!(String::from_utf8(o.stdout).unwrap(), "ugly.dy\n");
-    assert_eq!(std::fs::read_to_string(dir.join("broken.dy")).unwrap(), broken);
-    assert_eq!(std::fs::read_to_string(dir.join("ugly.dy")).unwrap(), "fn main() {}\n");
+    assert!(err.contains("error[D002]") && err.contains("broken.bear:1") && err.contains("can't read gone.bear"), "{err}");
+    assert_eq!(String::from_utf8(o.stdout).unwrap(), "ugly.bear\n");
+    assert_eq!(std::fs::read_to_string(dir.join("broken.bear")).unwrap(), broken);
+    assert_eq!(std::fs::read_to_string(dir.join("ugly.bear")).unwrap(), "fn main() {}\n");
 
     let (out, err, code) = fmt(broken, &[]);
     assert!(code == 2 && out.is_empty() && err.contains("<stdin>:1"), "{code}\n{out}\n{err}");
@@ -507,7 +507,7 @@ fn examples() {
         for f in std::fs::read_dir(&d).unwrap().map(|f| f.unwrap().path()) {
             if f.is_dir() {
                 dirs.push(f);
-            } else if f.extension().is_some_and(|e| e == "dy") {
+            } else if f.extension().is_some_and(|e| e == "bear") {
                 files.push(f);
             }
         }

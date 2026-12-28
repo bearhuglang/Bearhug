@@ -33,7 +33,7 @@ const LEAVES: &str = "extern fn _exit(code: i32)\nextern fn alarm(seconds: u32) 
 #[test]
 fn from_the_system() {
     let dir = room("system");
-    let p = file(&dir, "leaves.dy", LEAVES);
+    let p = file(&dir, "leaves.bear", LEAVES);
     let out = dir.join("leaves");
     let (code, _, said) = run(bearhug().arg("build").arg(&p).arg("-o").arg(&out));
     assert_eq!(code, 3, "{said}");
@@ -42,7 +42,7 @@ fn from_the_system() {
     let (code, _, said) = run(bearhug().arg("run").arg(&p));
     assert_eq!(code, 3, "{said}");
     // a test build is a program too
-    let t = file(&dir, "tested.dy", "extern fn raise(sig: i32) -> i32\ntest \"t\" { assert raise(0) == 0 }\nfn main() {}\n");
+    let t = file(&dir, "tested.bear", "extern fn raise(sig: i32) -> i32\ntest \"t\" { assert raise(0) == 0 }\nfn main() {}\n");
     let (code, _, said) = run(bearhug().arg("test").arg(&t));
     assert!(code == 3 && said.contains("`raise` is declared with `extern fn`, but no C code given here has it"), "{said}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -52,7 +52,7 @@ fn from_the_system() {
 fn written_by_someone() {
     let dir = room("own");
     // names that the system has too, as C code of the program's own
-    let p = file(&dir, "own.dy", "extern fn alarm(seconds: u32) -> u32\nextern fn ualarm(a: u32, b: u32) -> u32\nfn main() {\n    if alarm(0) + ualarm(0, 0) == 0 { print(\"here\") }\n}\n");
+    let p = file(&dir, "own.bear", "extern fn alarm(seconds: u32) -> u32\nextern fn ualarm(a: u32, b: u32) -> u32\nfn main() {\n    if alarm(0) + ualarm(0, 0) == 0 { print(\"here\") }\n}\n");
     let c = file(&dir, "own.c", "#include <stdint.h>\nuint32_t alarm(uint32_t s) { return s; }\nuint32_t ualarm(uint32_t a, uint32_t b) { return a + b; }\n");
     let (code, out, said) = run(bearhug().arg("run").arg(&p).arg(&c));
     assert!(code == 0 && out == "here", "{code} {out} {said}");
@@ -73,7 +73,7 @@ fn written_by_someone() {
 #[test]
 fn math_needs_no_file() {
     let dir = room("math");
-    let p = file(&dir, "math.dy", "extern fn pow(a: float, b: float) -> float\nextern fn fmax(a: m, b: m) -> m\nextern fn powf(a: f32, b: f32) -> f32\nfn main() { print(\"{pow(2.0, 10.0)} {fmax(3m, 40cm)}\") }\n");
+    let p = file(&dir, "math.bear", "extern fn pow(a: float, b: float) -> float\nextern fn fmax(a: m, b: m) -> m\nextern fn powf(a: f32, b: f32) -> f32\nfn main() { print(\"{pow(2.0, 10.0)} {fmax(3m, 40cm)}\") }\n");
     let (code, out, said) = run(bearhug().arg("run").arg(&p));
     assert!(code == 0 && out == "1024.0 3 m", "{code} {out} {said}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -87,7 +87,7 @@ fn scratch_folder() {
     let tmp = dir.join("tmp");
     std::fs::create_dir(&tmp).unwrap();
     // the program says what is in the temporary folder while it runs
-    let p = file(&dir, "look.dy", "extern fn look()\nfn main() { look() }\n");
+    let p = file(&dir, "look.bear", "extern fn look()\nfn main() { look() }\n");
     let c = file(
         &dir,
         "look.c",
@@ -129,7 +129,7 @@ fn scratch_folder() {
 #[test]
 fn files_of_others() {
     let dir = room("others");
-    let p = file(&dir, "arm.dy", "type P = 0..=9\nmotor fn go(p: P)\n    when true\n    off 0\nexport fn start() { go(3) }\n");
+    let p = file(&dir, "arm.bear", "type P = 0..=9\nmotor fn go(p: P)\n    when true\n    off 0\nexport fn start() { go(3) }\n");
     let hw = file(&dir, "hw.c", "#include <stdint.h>\nvoid go(int64_t p) { (void)p; }\n");
     let mine = "// my own\n";
     let (arm, hw, p) = (dir.join("arm"), hw.to_str().unwrap().to_string(), p.to_str().unwrap().to_string());
@@ -158,7 +158,7 @@ fn files_of_others() {
 #[test]
 fn package_of_others() {
     let dir = room("package");
-    let p = file(&dir, "arm.dy", "type P = 0..=9\nmotor fn go(p: P)\n    when true\n    off 0\nexport fn start() { go(3) }\n");
+    let p = file(&dir, "arm.bear", "type P = 0..=9\nmotor fn go(p: P)\n    when true\n    off 0\nexport fn start() { go(3) }\n");
     std::fs::create_dir_all(dir.join("arm")).unwrap();
     let at = file(&dir.join("arm"), "CMakeLists.txt", "project(mine)\n");
     let (code, _, said) = run(bearhug().arg("ros2").arg(&p).arg("-o").arg(dir.join("arm")));

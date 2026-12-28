@@ -1,4 +1,4 @@
-# The robot of odd.dy: `python odd.py <folder with odd.py>`.
+# The robot of odd.bear: `python odd.py <folder with odd.py>`.
 import sys
 
 sys.path.insert(0, sys.argv[1])

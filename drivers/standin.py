@@ -10,7 +10,7 @@ shares no code with them, and it has never been compared with a real servo.
 
 The first line it prints names the port. Give that to the program:
 
-  STS_PORT=/dev/ttys004 bearhug run arm.dy hw.c sts.c
+  STS_PORT=/dev/ttys004 bearhug run arm.bear hw.c sts.c
 
 Every packet is looked at byte by byte: header, id, length, instruction,
 checksum, and whether the servo has that register. One that is wrong is

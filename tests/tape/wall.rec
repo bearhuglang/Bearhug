@@ -1,5 +1,5 @@
 bearhug recording 1
-program wall.dy
+program wall.bear
 sensor range_ahead() -> m?
 sensor lid_closed() -> bool
 motor drive(Speed)

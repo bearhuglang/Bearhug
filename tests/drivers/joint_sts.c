@@ -1,4 +1,4 @@
-// One joint on a Feetech servo, for joint.dy and probe.c.
+// One joint on a Feetech servo, for joint.bear and probe.c.
 #include "../../drivers/sts.h"
 
 static sts_bus bus;

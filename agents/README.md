@@ -1,6 +1,6 @@
 # For a coding agent
 
-No model was trained on Bearhug. An agent that works in a project with `.dy`
+No model was trained on Bearhug. An agent that works in a project with `.bear`
 files has to be told where the language is written down and how to check what
 it wrote, and these files tell it. All three have the same text.
 

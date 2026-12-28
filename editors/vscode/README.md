@@ -1,6 +1,6 @@
 # Bearhug for VS Code
 
-Colours for `.dy` files, and what the compiler says about a file while you
+Colours for `.bear` files, and what the compiler says about a file while you
 type, underlined where the mistake is. The line that says how to fix it comes
 with it.
 

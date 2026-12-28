@@ -38,7 +38,7 @@ fn room(name: &str) -> PathBuf {
 fn built(dir: &Path, name: &str, more: &[&str]) -> PathBuf {
     let exe = dir.join(name).with_extension(if windows() { "exe" } else { "" });
     let mut d = bearhug();
-    d.arg("build").arg(here().join(format!("{name}.dy")));
+    d.arg("build").arg(here().join(format!("{name}.bear")));
     if !more.contains(&"--record") {
         d.arg("--release");
     }
@@ -99,13 +99,13 @@ fn values() {
     for (given, code, out, err) in all {
         let got = run(&mut start(&exe, &given));
         assert_eq!(got, (code, out, err), "the built program with {given:?}");
-        let inside = run(bearhug().arg("run").arg("--direct").arg(here().join("plain.dy")).arg("--").args(&given));
+        let inside = run(bearhug().arg("run").arg("--direct").arg(here().join("plain.bear")).arg("--").args(&given));
         assert_eq!(inside, got, "run inside bearhug with {given:?}");
     }
     // `bearhug run` passes on what comes after `--`
-    let (code, out, _) = run(bearhug().arg("run").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
+    let (code, out, _) = run(bearhug().arg("run").arg(here().join("plain.bear")).args(["--", "rounds=8"]));
     assert_eq!((code, out), (0, nothing.replace("rounds 3", "rounds 8")));
-    let (code, _, err) = run(bearhug().arg("check").arg(here().join("plain.dy")).args(["--", "rounds=8"]));
+    let (code, _, err) = run(bearhug().arg("check").arg(here().join("plain.bear")).args(["--", "rounds=8"]));
     assert_eq!(code, 1);
     assert!(err.contains("is given to the program that `bearhug run` starts"), "{err}");
 }
@@ -124,15 +124,15 @@ fn recorded() {
     let text = std::fs::read_to_string(&rec).unwrap();
     assert!(text.contains("setting speed 0.25rad/s\nsetting name left\nsetting rounds 2\n"), "{text}");
 
-    let (code, out, err) = run(bearhug().arg("replay").arg(here().join("arm.dy")).arg(&rec));
+    let (code, out, err) = run(bearhug().arg("replay").arg(here().join("arm.bear")).arg(&rec));
     assert_eq!(code, 0, "{err}");
     assert_eq!(out, "left 0: true\nleft 1: true");
     assert!(err.contains("the same run again"), "{err}");
 
     // a test that plays the recording starts with what that run was started with
     let test = "\ntest \"as it was started\" {\n    given recorded(\"run.rec\")\n    assert speed == 0.25rad/s && name == \"left\" && rounds == 2\n    assert step()\n    assert sent(turn) == 0.25rad/s\n}\n";
-    let arm = std::fs::read_to_string(here().join("arm.dy")).unwrap();
-    let played = dir.join("played.dy");
+    let arm = std::fs::read_to_string(here().join("arm.bear")).unwrap();
+    let played = dir.join("played.bear");
     std::fs::write(&played, format!("{arm}{test}")).unwrap();
     let (code, out, err) = run(bearhug().arg("test").arg(&played));
     assert_eq!(code, 0, "{out}{err}");
@@ -142,8 +142,8 @@ fn recorded() {
     assert!(err.contains("error[D064]") && err.contains("was made with `speed=0.25rad/s`, and the program doesn't take that: it is outside `Speed`"), "{err}");
 
     // the program has changed, and no longer goes that fast
-    let changed = dir.join("arm.dy");
-    std::fs::write(&changed, std::fs::read_to_string(here().join("arm.dy")).unwrap().replace("type Speed = -0.3rad/s..=0.3rad/s", "type Speed = -0.2rad/s..=0.2rad/s")).unwrap();
+    let changed = dir.join("arm.bear");
+    std::fs::write(&changed, std::fs::read_to_string(here().join("arm.bear")).unwrap().replace("type Speed = -0.3rad/s..=0.3rad/s", "type Speed = -0.2rad/s..=0.2rad/s")).unwrap();
     let (code, _, err) = run(bearhug().arg("replay").arg(&changed).arg(&rec));
     assert_eq!(code, 1);
     assert!(err.contains("the recording was made with `speed=0.25rad/s`, and the program doesn't take that: it is outside `Speed`"), "{err}");
@@ -153,7 +153,7 @@ fn recorded() {
 #[test]
 fn library() {
     let dir = room("library");
-    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.dy")).arg("-o").arg(dir.join("arm")));
+    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.bear")).arg("-o").arg(dir.join("arm")));
     assert_eq!(code, 0, "{err}");
     let exe = dir.join("host").with_extension(if windows() { "exe" } else { "" });
     let mut c = Command::new(cc());
@@ -190,7 +190,7 @@ fn from_python() {
         return;
     };
     let dir = room("python");
-    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.dy")).arg(here().join("arm.c")).arg("--python").arg("-o").arg(dir.join("arm")));
+    let (code, _, err) = run(bearhug().arg("lib").arg(here().join("arm.bear")).arg(here().join("arm.c")).arg("--python").arg("-o").arg(dir.join("arm")));
     assert_eq!(code, 0, "{err}");
     let (code, out, err) = run(Command::new(py).arg(here().join("host.py")).arg(&dir));
     assert_eq!(code, 0, "{err}");

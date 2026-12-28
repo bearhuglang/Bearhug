@@ -20,7 +20,7 @@ The tests on GitHub do this after every push, and keep the file as `bearhug-wasm
   `bearhug build` and `bearhug lib` hand the program to a C compiler, and say that
   they can't. `check`, `emit`, `fmt -` and `guide` work as everywhere.
 - The files are the ones the page gives it, in memory. Nothing is written, so
-  `bearhug fmt file.dy`, `bearhug mcu` and `bearhug ros2` end with "can't write". A
+  `bearhug fmt file.bear`, `bearhug mcu` and `bearhug ros2` end with "can't write". A
   program is told the same: `write_file` gives the error `not allowed`.
 - There is no network and no serial port. `udp_open`, `tcp_listen` and
   `tcp_connect` give the error `no network here`. A test whose files, addresses

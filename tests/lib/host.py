@@ -1,4 +1,4 @@
-# Calls the library made from pump.dy through its Python module. The first
+# Calls the library made from pump.bear through its Python module. The first
 # argument is the folder with the module, the second says what goes wrong.
 import atexit
 import os

@@ -170,25 +170,25 @@ fn safety() {
 fn check() {
     let mut c = Client::start("check");
     let (said, failed) = c.source("check", BAD);
-    assert!(said.starts_with("{\"code\":\"D011\",") && said.contains("\"file\":\"source.dy\",\"line\":1,\"col\":24,"), "{said}");
+    assert!(said.starts_with("{\"code\":\"D011\",") && said.contains("\"file\":\"source.bear\",\"line\":1,\"col\":24,"), "{said}");
     assert!(!failed && said.lines().count() == 1, "{said}");
     assert_eq!(c.source("check", GOOD), ("no mistakes".to_string(), false));
-    let bad = c.save("bad.dy", BAD);
+    let bad = c.save("bad.bear", BAD);
     let (said, failed) = c.call("check", &format!("{{\"path\":{}}}", path(&bad)));
-    assert!(!failed && said.starts_with("{\"code\":\"D011\",") && said.contains("bad.dy\",\"line\":1,"), "{said}");
-    let good = c.save("good.dy", GOOD);
+    assert!(!failed && said.starts_with("{\"code\":\"D011\",") && said.contains("bad.bear\",\"line\":1,"), "{said}");
+    let good = c.save("good.bear", GOOD);
     assert_eq!(c.call("check", &format!("{{\"path\":{}}}", path(&good))), ("no mistakes".to_string(), false));
     // a file that brings in another one finds it by `path`, and not as text
-    c.save("limits.dy", "const TOP = 2m\n");
-    let both = c.save("both.dy", "use limits\n\nfn main() { let a: s = TOP }\n");
+    c.save("limits.bear", "const TOP = 2m\n");
+    let both = c.save("both.bear", "use limits\n\nfn main() { let a: s = TOP }\n");
     let (said, failed) = c.call("check", &format!("{{\"path\":{}}}", path(&both)));
     assert!(!failed && said.contains("\"code\":\"D011\"") && said.contains("\"line\":3,"), "{said}");
     let (said, failed) = c.source("check", "use limits\n\nfn main() { let a: s = TOP }\n");
-    assert!(!failed && said.starts_with("can't read limits.dy"), "{said}");
+    assert!(!failed && said.starts_with("can't read limits.bear"), "{said}");
     // what is no program gets no look at all
     for (args, why) in [
-        (format!("{{\"path\":{}}}", path(&c.dir.join("none.dy"))), "can't read "),
-        (format!("{{\"path\":{}}}", path(&c.save("notes.txt", BAD))), "`path` is a `.dy` file"),
+        (format!("{{\"path\":{}}}", path(&c.dir.join("none.bear"))), "can't read "),
+        (format!("{{\"path\":{}}}", path(&c.save("notes.txt", BAD))), "`path` is a `.bear` file"),
         (format!("{{\"path\":{},\"source\":\"\"}}", path(&bad)), "`check` takes one of these two"),
         ("{}".to_string(), "`check` takes one of these two"),
         ("{\"source\":7}".to_string(), "`check` takes one of these two"),
@@ -206,13 +206,13 @@ fn test() {
     let fails = format!("{GOOD}test \"wrong\" {{ assert 1 + 1 == 3 }}\n");
     let (said, failed) = c.source("test", &fails);
     assert!(!failed, "{said}");
-    for part in ["ok    adds\n", "FAIL  wrong\n", "source.dy:4: assert 1 + 1 == 3\n", "left:  2\n", "\n1 passed, 1 failed\n"] {
+    for part in ["ok    adds\n", "FAIL  wrong\n", "source.bear:4: assert 1 + 1 == 3\n", "left:  2\n", "\n1 passed, 1 failed\n"] {
         assert!(said.contains(part), "no {part:?} in {said}");
     }
     assert!(said.ends_with("\n`bearhug test` ended with exit code 1"), "{said}");
-    let at = c.save("fails.dy", &fails);
+    let at = c.save("fails.bear", &fails);
     let (said, failed) = c.call("test", &format!("{{\"path\":{}}}", path(&at)));
-    assert!(!failed && said.contains("fails.dy:4: assert 1 + 1 == 3\n") && said.ends_with("exit code 1"), "{said}");
+    assert!(!failed && said.contains("fails.bear:4: assert 1 + 1 == 3\n") && said.ends_with("exit code 1"), "{said}");
     // a program with a mistake has no tests to run
     let (said, failed) = c.source("test", BAD);
     assert!(!failed && said.starts_with("error[D011]") && said.ends_with("\n1 mistake\n`bearhug test` ended with exit code 1"), "{said}");
@@ -242,8 +242,8 @@ fn fmt() {
     assert_eq!(c.source("fmt", "fn main(){let a=1\n      print(a)}\n"), ("fn main() { let a = 1\n    print(a) }\n".to_string(), false));
     assert_eq!(c.source("fmt", GOOD), (GOOD.to_string(), false));
     let (said, failed) = c.source("fmt", "fn main() { let s = \"abc }\n");
-    assert!(failed && said.starts_with("error[D002]") && said.contains("--> source.dy:1:21\n"), "{said}");
-    let (said, failed) = c.call("fmt", "{\"path\":\"a.dy\"}");
+    assert!(failed && said.starts_with("error[D002]") && said.contains("--> source.bear:1:21\n"), "{said}");
+    let (said, failed) = c.call("fmt", "{\"path\":\"a.bear\"}");
     assert!(failed && said.starts_with("`fmt` takes `source`"), "{said}");
     assert_eq!(c.end(), 0);
 }
@@ -255,7 +255,7 @@ fn guide() {
     let (said, failed) = c.call("guide", "{}");
     assert!(!failed && said == whole, "{}", said.len());
     let (said, failed) = c.call("guide", "{\"section\":\"tests\"}");
-    assert!(!failed && said.starts_with("## Tests\n") && said.contains("`bearhug test file.dy` runs them."), "{said}");
+    assert!(!failed && said.starts_with("## Tests\n") && said.contains("`bearhug test file.bear` runs them."), "{said}");
     assert_eq!(said.matches("\n## ").count(), 0, "{said}");
     for name in [" COMMANDS ", "## Commands"] {
         assert_eq!(c.call("guide", &format!("{{\"section\":\"{name}\"}}")).0.lines().next(), Some("## Commands"));
@@ -268,7 +268,7 @@ fn guide() {
 #[test]
 fn replay() {
     let mut c = Client::start("replay");
-    let program = c.save("hello.dy", "fn main() {\n    let _ = now()\n    print(\"hi\")\n}\n");
+    let program = c.save("hello.bear", "fn main() {\n    let _ = now()\n    print(\"hi\")\n}\n");
     let exe = c.dir.join(if cfg!(windows) { "hello.exe" } else { "hello" });
     let built = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("build").arg(&program).arg("--record").arg("-o").arg(&exe).output().unwrap();
     assert!(built.status.success(), "{}", String::from_utf8_lossy(&built.stderr));
@@ -296,7 +296,7 @@ fn unknown() {
     let mut c = Client::start("unknown");
     // a tool that runs a program is not there
     for tool in ["run", "build", ""] {
-        let got = c.ask("tools/call", &format!("{{\"name\":\"{tool}\",\"arguments\":{{\"path\":\"a.dy\"}}}}"));
+        let got = c.ask("tools/call", &format!("{{\"name\":\"{tool}\",\"arguments\":{{\"path\":\"a.bear\"}}}}"));
         assert_eq!(got, format!("\"error\":{{\"code\":-32602,\"message\":\"unknown tool `{tool}`. The tools are check, test, faults, safety, fmt, guide, replay\"}}"));
     }
     assert_eq!(c.ask("resources/list", "{}"), "\"error\":{\"code\":-32601,\"message\":\"this server has no method `resources/list`\"}");

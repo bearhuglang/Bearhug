@@ -11,7 +11,7 @@
   "main": "./extension.js",
   "contributes": {
     "languages": [
-      { "id": "bearhug", "aliases": ["Bearhug"], "extensions": [".dy"], "configuration": "./language-configuration.json" }
+      { "id": "bearhug", "aliases": ["Bearhug"], "extensions": [".bear"], "configuration": "./language-configuration.json" }
     ],
     "grammars": [
       { "language": "bearhug", "scopeName": "source.bearhug", "path": "./syntaxes/bearhug.tmLanguage.json" }

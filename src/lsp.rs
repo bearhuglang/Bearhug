@@ -319,7 +319,7 @@ fn path_of(uri: &str) -> Option<PathBuf> {
         }
     }
     let mut s = String::from_utf8(out).ok()?;
-    // `/C:/robot/arm.dy` on Windows
+    // `/C:/robot/arm.bear` on Windows
     if cfg!(windows) && s.starts_with('/') && s.as_bytes().get(2) == Some(&b':') {
         s.remove(0);
     }
@@ -399,7 +399,7 @@ fn load(path: &Path, open: &HashMap<PathBuf, String>, src: &mut Sources, units: 
             let n = n.split("//").next().unwrap().trim();
             if !n.is_empty() && n.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
                 // a file that isn't there is a mistake in this line
-                load(&path.with_file_name(format!("{n}.dy")), open, src, units, out, seen).map_err(|e| match e {
+                load(&path.with_file_name(format!("{n}.bear")), open, src, units, out, seen).map_err(|e| match e {
                     Bad::Read(m) => Bad::Wrong(diag("", Span { file: id, lo: at as u32, hi: (at + line.trim_end().len()) as u32 }, m)),
                     wrong => wrong,
                 })?;
@@ -665,7 +665,7 @@ impl Found {
         }
         let line = text[..lo].rfind('\n').map_or(0, |p| p + 1);
         if &text[line..lo] == "use " {
-            let path = Path::new(&self.src.files[span.file as usize].0).with_file_name(format!("{word}.dy")).display().to_string();
+            let path = Path::new(&self.src.files[span.file as usize].0).with_file_name(format!("{word}.bear")).display().to_string();
             return self.src.files.iter().position(|f| f.0 == path).map(|f| Is::File(f as u32));
         }
         if let Some(name) = self.call_at(span, word) {

@@ -8,18 +8,18 @@ with the drivers: two made-up servos behind a serial port that is not there.
 
 ## What is here
 
-- `arm2.dy` has the rules, `turn_to`, five moves and the tests.
+- `arm2.bear` has the rules, `turn_to`, five moves and the tests.
 - `hw.c` is the C side: a line for each motor and each sensor.
 
 The rules: no joint goes past its end stop, and the shoulder doesn't come down
 while the elbow is bent, because the forearm would hit the table. Each rule
-ends early by 0.175 rad. `arm2.dy` says at the top where that number comes
+ends early by 0.175 rad. `arm2.bear` says at the top where that number comes
 from.
 
 ## Without servos
 
 ```sh
-bearhug test arm2.dy
+bearhug test arm2.bear
 python3 ../../drivers/standin.py sts --ids 1,2
 ```
 
@@ -27,7 +27,7 @@ The stand-in prints the name of its port, such as `port /dev/ttys004`. Give
 that to the program, in a second terminal:
 
 ```sh
-STS_PORT=/dev/ttys004 bearhug run arm2.dy hw.c ../../drivers/sts.c
+STS_PORT=/dev/ttys004 bearhug run arm2.bear hw.c ../../drivers/sts.c
 ```
 
 The program prints this, after about seven seconds:
@@ -59,12 +59,12 @@ steps a second.
 Things to try: Ctrl+C in the middle of a move. Start the stand-in with
 `--quiet-after 3` and the servos stop answering after three seconds, or with
 `--stuck` and they can't turn. Add `--record` to the run and play it again
-with `bearhug replay arm2.dy` and the name of the recording.
+with `bearhug replay arm2.bear` and the name of the recording.
 
 ## With servos
 
 This was not done. [The drivers' README](../../drivers/README.md) has what to
 check on a real servo first, and that list comes before this program: start
-with one that only asks for an angle. The end stops and the table in `arm2.dy`
+with one that only asks for an angle. The end stops and the table in `arm2.bear`
 are made up, so put in the numbers of your arm. `STS_PORT` is then the port of
 the adapter, such as `/dev/ttyUSB0`.

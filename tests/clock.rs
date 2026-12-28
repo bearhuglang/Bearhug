@@ -1,4 +1,4 @@
-//! tests/clock/loop.dy with the time from C, as on a microcontroller, and a
+//! tests/clock/loop.bear with the time from C, as on a microcontroller, and a
 //! clock that does not count as it should.
 
 use std::path::Path;
@@ -17,7 +17,7 @@ fn goes_back() {
     std::fs::create_dir_all(&dir).unwrap();
     let exe = dir.join(if cfg!(windows) { "loop.exe" } else { "loop" });
     let mut build = Command::new(env!("CARGO_BIN_EXE_bearhug"));
-    let (code, _, err) = run(build.arg("build").arg(here.join("loop.dy")).arg(here.join("clock.c")).arg("--host-clock").arg("-o").arg(&exe));
+    let (code, _, err) = run(build.arg("build").arg(here.join("loop.bear")).arg(here.join("clock.c")).arg("--host-clock").arg("-o").arg(&exe));
     assert_eq!(code, 0, "{err}");
     let with = |clock: &str| {
         let mut p = if let Ok(r) = std::env::var("RUN") { Command::new(r) } else { Command::new(&exe) };

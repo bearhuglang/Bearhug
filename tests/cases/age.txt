@@ -197,7 +197,7 @@ ok    it matches the age of the reading
 6 passed, 0 failed
 
 no test made these rules stop their motor:
-  case.dy:14  when v == 0rad/s || angle(j) > -4rad
+  case.bear:14  when v == 0rad/s || angle(j) > -4rad
 === age is for a sensor that keeps its reading
 sensor fn lid() -> bool
 fn main() {

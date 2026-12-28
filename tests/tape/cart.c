@@ -1,4 +1,4 @@
-// The cart's side of tests/tape/cart.dy. HOW says how the run ends.
+// The cart's side of tests/tape/cart.bear. HOW says how the run ends.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdlib.h>

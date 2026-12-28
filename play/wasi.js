@@ -22,7 +22,7 @@
 
     function TooMuch() {}
 
-    // "./a//b/../pump.dy" is "a/pump.dy". Nothing is above the one folder.
+    // "./a//b/../pump.bear" is "a/pump.bear". Nothing is above the one folder.
     function plain(path) {
         const parts = [];
         for (const p of path.split('/')) {
@@ -40,8 +40,8 @@
     // Runs `bearhug` once, from its start to its end.
     //
     //   module   bearhug.wasm, compiled
-    //   args     what stands after `bearhug` on a command line: ['test', 'pump.dy']
-    //   files    { 'pump.dy': 'the program' }, as texts or as bytes
+    //   args     what stands after `bearhug` on a command line: ['test', 'pump.bear']
+    //   files    { 'pump.bear': 'the program' }, as texts or as bytes
     //   stdin    a text, for `bearhug fmt -`
     //   write    called with 1 or 2 and a text for all that is printed, as it comes
     //   most     how many bytes it may print before it is stopped

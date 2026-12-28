@@ -1,5 +1,5 @@
 // A ROS 2 node that turns the pan joint of Pincer1's arm with the library that
-// `bearhug lib pan.dy` makes. It talks to the robot's own controller: small moves
+// `bearhug lib pan.bear` makes. It talks to the robot's own controller: small moves
 // go out on /servo_controller, and where the servo really is comes from the
 // service of the board that drives it.
 //

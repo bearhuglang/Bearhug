@@ -191,7 +191,7 @@ fn through(exe: &Path, test: impl Fn(&mut Node, bool) -> Result<(), &'static str
 /// The functions the program exports are topics.
 #[test]
 fn exports() {
-    through(&build("base", &["examples/ros2/base.dy"]), try_exports);
+    through(&build("base", &["examples/ros2/base.bear"]), try_exports);
 }
 
 fn try_exports(n: &mut Node, again: bool) -> Result<(), &'static str> {
@@ -234,7 +234,7 @@ fn try_exports(n: &mut Node, again: bool) -> Result<(), &'static str> {
     // stands still for a moment makes that reading old before this line.
     let last = n.told;
     let stopped = n.wait_through(&[], mark, "drive 0")?.expect("the motor kept running without readings");
-    // `fresh 300ms` in base.dy
+    // `fresh 300ms` in base.bear
     let took = stopped - last;
     if again && n.gap && took < Duration::from_millis(280) {
         return Err("a gap while timing the last reading");
@@ -255,11 +255,11 @@ fn try_exports(n: &mut Node, again: bool) -> Result<(), &'static str> {
     Ok(())
 }
 
-/// examples/pincer1/arm.dy as a node: it waits for its topics, moves its
+/// examples/pincer1/arm.bear as a node: it waits for its topics, moves its
 /// joints, and one joint that looks held ends the move of all four.
 #[test]
 fn pincer1_arm() {
-    let mut n = Node::start(&build("arm", &["examples/pincer1/arm.dy"]));
+    let mut n = Node::start(&build("arm", &["examples/pincer1/arm.bear"]));
     let angles = ["pan_angle 0", "shoulder_angle 0", "elbow_angle 0", "tilt_angle 0"];
     let behind = ["pan_behind 0", "shoulder_behind 0", "elbow_behind 0", "tilt_behind 0"];
     let moving = |l: &String| l.contains("_speed ") && !l.ends_with("_speed 0");
@@ -285,7 +285,7 @@ fn pincer1_arm() {
 /// The settings of a program are the parameters of its node.
 #[test]
 fn settings() {
-    let exe = build("pace", &["tests/ros2/pace.dy"]);
+    let exe = build("pace", &["tests/ros2/pace.bear"]);
     let mut n = Node::start(&exe);
     assert!(n.wait(LONG, FAR, 0, "drive 0.2").is_some(), "{:?}", n.since(0));
     assert!(n.since(0).contains(&"base: 3 rounds at 0.2 m/s, dry false".to_string()), "{:?}", n.since(0));
@@ -311,7 +311,7 @@ fn settings() {
 /// node has waited for as long as it was told.
 #[test]
 fn waits() {
-    let exe = build("first", &["tests/ros2/first.dy"]);
+    let exe = build("first", &["tests/ros2/first.bear"]);
     let mut n = Node::start(&exe);
     n.pass(HALF, &[]);
     assert!(n.since(0).is_empty(), "{:?}", n.since(0));
@@ -336,7 +336,7 @@ fn waits() {
 /// Twist, the joints of a group in one JointState, a Range with its stamp.
 #[test]
 fn messages() {
-    let mut n = Node::start(&build("rover", &["tests/ros2/rover.dy"]));
+    let mut n = Node::start(&build("rover", &["tests/ros2/rover.bear"]));
     let near = ["scan/front 2", "joint_states pan:0.1:: tilt:0.2::"];
     assert!(n.wait(LONG, &near, 0, "cmd_vel 0.3 0 0 0 0 0.5").is_some(), "{:?}", n.since(0));
     assert!(n.wait(LONG, &near, 0, "mast/joints stamped pan::0.2: tilt::0.2:").is_some(), "{:?}", n.since(0));
@@ -375,7 +375,7 @@ fn messages() {
 /// Each one of a group is a topic of its own.
 #[test]
 fn group() {
-    let mut n = Node::start(&build("joints", &["tests/ros2/joints.dy"]));
+    let mut n = Node::start(&build("joints", &["tests/ros2/joints.bear"]));
     let near = ["angle_pan 0", "angle_shoulder 0.2", "angle_elbow 0.4"];
     assert!(n.wait(LONG, &near, 0, "speed_elbow 0.2").is_some(), "{:?}", n.since(0));
     let moved = n.since(0);
@@ -396,7 +396,7 @@ fn group() {
 /// A program with a `main` runs as it is, and asks its topics.
 #[test]
 fn main_runs() {
-    let mut n = Node::start(&build("wall", &["tests/ros2/wall.dy"]));
+    let mut n = Node::start(&build("wall", &["tests/ros2/wall.bear"]));
     let both = &["range_ahead 2", "wanted 0.3"];
     assert!(n.wait(LONG, both, 0, "drive 0.3").is_some(), "{:?}", n.since(0));
 
@@ -417,7 +417,7 @@ fn main_runs() {
 /// `off` value before the node is gone.
 #[test]
 fn other_signals() {
-    let exe = build("ended", &["tests/ros2/wall.dy"]);
+    let exe = build("ended", &["tests/ros2/wall.bear"]);
     for s in ["HUP", "QUIT", "PIPE", "ALRM", "USR1", "USR2", "TERM"] {
         through(&exe, |n, _| {
             let both = &["range_ahead 2", "wanted 0.3"];
@@ -426,7 +426,7 @@ fn other_signals() {
         });
     }
     // the same for a node without a `main`, which only answers
-    let exe = build("answers", &["examples/ros2/base.dy"]);
+    let exe = build("answers", &["examples/ros2/base.bear"]);
     for s in ["HUP", "QUIT"] {
         through(&exe, |n, _| {
             n.pass(HALF, FAR);
@@ -451,7 +451,7 @@ fn stop_by(n: &mut Node, s: &str) -> Result<(), &'static str> {
 /// thread then does what a signal asks for, and the node still ends.
 #[test]
 fn deaf() {
-    let exe = build("deaf", &["tests/ros2/deaf.dy", "tests/ros2/deaf.c"]);
+    let exe = build("deaf", &["tests/ros2/deaf.bear", "tests/ros2/deaf.c"]);
     for s in ["HUP", "QUIT", "TERM"] {
         let mut n = Node::start(&exe);
         let both = &["range_ahead 2", "wanted 0.3"];
@@ -466,7 +466,7 @@ fn deaf() {
 /// When `main` comes back, the motors have their `off` values and the node ends.
 #[test]
 fn main_ends() {
-    let mut n = Node::start(&build("blink", &["tests/ros2/blink.dy"]));
+    let mut n = Node::start(&build("blink", &["tests/ros2/blink.bear"]));
     assert_eq!(n.ends(), 0, "said {:?}", n.said.lock().unwrap());
     assert_eq!(n.since(0), ["lamp 1", "lamp 0"]);
 }
@@ -474,7 +474,7 @@ fn main_ends() {
 /// However the program fails, the `off` value still goes out on the topic.
 #[test]
 fn failures() {
-    let exe = build("trouble", &["tests/ros2/trouble.dy", "tests/ros2/trouble.c"]);
+    let exe = build("trouble", &["tests/ros2/trouble.bear", "tests/ros2/trouble.c"]);
     let lid = &["lid_closed 1"];
     for (how, code, says) in [("hang", 101, "stuck"), ("give_up 7", 101, "gave up with 7"), ("crash", -11, "")] {
         let mut n = Node::start(&exe);
@@ -532,21 +532,21 @@ fn refused() {
         ("frame Base\nsensor fn seen() -> point in Base? fresh 1s\n    topic \"seen\" geometry_msgs/PointStamped.point\nfn main() { print(seen() == none) }", "only a number or a `bool` can be one field of a message"),
     ];
     for (program, want) in cases {
-        let file = dir.join("it.dy");
+        let file = dir.join("it.bear");
         std::fs::write(&file, program).unwrap();
         let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("ros2").arg(&file).arg("-o").arg(dir.join("it")).output().unwrap();
         let said = String::from_utf8_lossy(&out.stderr);
         assert!(!out.status.success() && said.contains(want), "{program}\nsaid: {said}");
         assert!(!dir.join("it").exists(), "{program}\nwrote a package all the same");
     }
-    let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(["ros2", "examples/ros2/base.dy", "-o"]).arg(dir.join("Base")).output().unwrap();
+    let out = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(["ros2", "examples/ros2/base.bear", "-o"]).arg(dir.join("Base")).output().unwrap();
     assert!(String::from_utf8_lossy(&out.stderr).contains("can't be the name of a ROS 2 package"));
     let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
 fn slow_interrupt() {
-    let exe = build("slow_interrupt", &["tests/ros2/wall.dy"]);
+    let exe = build("slow_interrupt", &["tests/ros2/wall.bear"]);
     let mut n = Node::start_with(&exe, &["slow_ms:=100"]);
     assert!(n.wait(LONG, &["range_ahead 2", "wanted 0.3"], 0, "publishing").is_some());
     n.ctrl_c();
@@ -556,7 +556,7 @@ fn slow_interrupt() {
 
 #[test]
 fn slow_crash() {
-    let exe = build("slow_crash", &["tests/ros2/slow.dy", "tests/ros2/trouble.c"]);
+    let exe = build("slow_crash", &["tests/ros2/slow.bear", "tests/ros2/trouble.c"]);
     let mut n = Node::start_with(&exe, &["slow_ms:=300"]);
     let code = n.ends();
     assert!(code == -11 || code == -10, "{code}");
@@ -565,7 +565,7 @@ fn slow_crash() {
 
 #[test]
 fn slow_hang() {
-    let exe = build("slow_hang", &["tests/ros2/slow.dy", "tests/ros2/trouble.c"]);
+    let exe = build("slow_hang", &["tests/ros2/slow.bear", "tests/ros2/trouble.c"]);
     let mut n = Node::start_with(&exe, &["slow_ms:=300", "hang:=true", "slow_all:=true"]);
     assert_eq!(n.ends(), 101, "{:?}", n.said.lock().unwrap());
     assert_eq!(n.since(0), ["publishing", "drive 0.3", "drive 0"]);
@@ -574,7 +574,7 @@ fn slow_hang() {
 
 #[test]
 fn slow_hang_interrupt() {
-    let exe = build("slow_hang_interrupt", &["tests/ros2/trouble.dy", "tests/ros2/trouble.c"]);
+    let exe = build("slow_hang_interrupt", &["tests/ros2/trouble.bear", "tests/ros2/trouble.c"]);
     let mut n = Node::start_with(&exe, &["slow_ms:=300"]);
     n.pass(HALF, &["lid_closed 1"]);
     n.say("start\nhang");
@@ -586,7 +586,7 @@ fn slow_hang_interrupt() {
 
 #[test]
 fn topic_names() {
-    let mut n = Node::start(&build("names", &["tests/ros2/names.dy"]));
+    let mut n = Node::start(&build("names", &["tests/ros2/names.bear"]));
     for line in ["delete 0.1", "motors 0.2", "a/b 0.3", "a_b 0.4"] {
         assert!(n.wait(LONG, &["class 1"], 0, line).is_some(), "{:?}", n.since(0));
     }
@@ -595,7 +595,7 @@ fn topic_names() {
 
 #[test]
 fn driver_trap() {
-    let mut n = Node::start(&build("trap", &["tests/ros2/trouble.dy", "tests/ros2/trouble.c"]));
+    let mut n = Node::start(&build("trap", &["tests/ros2/trouble.bear", "tests/ros2/trouble.c"]));
     n.pass(HALF, &["lid_closed 1"]);
     n.say("start");
     assert!(n.wait(LONG, &["lid_closed 1"], 0, "fan 40").is_some());
@@ -606,7 +606,7 @@ fn driver_trap() {
 }
 
 fn refused_stamp(name: &str, line: &str) {
-    let mut n = Node::start(&build(name, &["tests/ros2/stamp.dy"]));
+    let mut n = Node::start(&build(name, &["tests/ros2/stamp.bear"]));
     n.say(line);
     n.say("go");
     n.hears("said no");
@@ -625,7 +625,7 @@ fn stamp_future() {
 
 #[test]
 fn stamp_a_little_ahead() {
-    let mut n = Node::start(&build("ahead", &["tests/ros2/rover.dy"]));
+    let mut n = Node::start(&build("ahead", &["tests/ros2/rover.bear"]));
     let feed = &["scan/front 2 -0.002", "joint_states pan:0.1:: tilt:0.2::"];
     assert!(n.wait(LONG, feed, 0, "cmd_vel 0.3 0 0 0 0 0.5").is_some(), "{:?}", n.since(0));
     assert!(n.said.lock().unwrap().is_empty());
@@ -633,7 +633,7 @@ fn stamp_a_little_ahead() {
 
 #[test]
 fn stamp_limit() {
-    let exe = build("limit", &["tests/ros2/stamp.dy"]);
+    let exe = build("limit", &["tests/ros2/stamp.bear"]);
     let mut n = Node::start_with(&exe, &["freeze_clock:=true"]);
     n.pass(HALF, &["range 2 -0.101"]);
     n.say("go");
@@ -654,7 +654,7 @@ fn stamp_old() {
 
 #[test]
 fn stamp_frozen() {
-    let exe = build("frozen", &["tests/ros2/rover.dy"]);
+    let exe = build("frozen", &["tests/ros2/rover.bear"]);
     let mut n = Node::start_with(&exe, &["freeze_clock:=true"]);
     let feed = &["scan/front 2", "joint_states pan:0.1:: tilt:0.2::"];
     assert!(n.wait(LONG, feed, 0, "cmd_vel 0.3 0 0 0 0 0.5").is_some());

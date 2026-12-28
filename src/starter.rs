@@ -1,4 +1,4 @@
-//! `bearhug hw arm.dy`: the C file of a robot to start from, with a function for
+//! `bearhug hw arm.bear`: the C file of a robot to start from, with a function for
 //! every motor, sensor and `extern fn` of the program. A motor says what it
 //! gets. A sensor that can miss a reading has none, so a rule that asks it keeps
 //! its motor off. What has to answer ends the program until somebody writes it.

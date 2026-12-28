@@ -1,4 +1,4 @@
-# The robot of names.dy: `python names.py <folder with names.py>`.
+# The robot of names.bear: `python names.py <folder with names.py>`.
 import sys
 
 sys.path.insert(0, sys.argv[1])

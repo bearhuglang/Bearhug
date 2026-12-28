@@ -15,21 +15,21 @@ fn kept(name: &str) -> String {
 
 #[test]
 fn report() {
-    let (said, _, code) = bearhug(&["safety", "tests/safety/plant.dy"]);
+    let (said, _, code) = bearhug(&["safety", "tests/safety/plant.bear"]);
     assert_eq!(code, 0);
     assert_eq!(said, kept("plant.txt"));
 }
 
 #[test]
 fn json() {
-    let (said, _, code) = bearhug(&["safety", "tests/safety/plant.dy", "--json"]);
+    let (said, _, code) = bearhug(&["safety", "tests/safety/plant.bear", "--json"]);
     assert_eq!(code, 0);
     assert_eq!(said, kept("plant.json"));
 }
 
 #[test]
 fn holds() {
-    let (said, wrong, code) = bearhug(&["test", "tests/safety/plant.dy"]);
+    let (said, wrong, code) = bearhug(&["test", "tests/safety/plant.bear"]);
     assert_eq!(code, 0, "{said}{wrong}");
     assert!(said.contains("4 passed, 0 failed"), "{said}");
 }
@@ -38,7 +38,7 @@ fn holds() {
 fn mistakes() {
     let dir = std::env::temp_dir().join(format!("bearhug-safety-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("it.dy");
+    let file = dir.join("it.bear");
     std::fs::write(&file, "fn main() { let a: m = 3s }\n").unwrap();
     let (said, wrong, code) = bearhug(&["safety", file.to_str().unwrap()]);
     assert_eq!((code, said.as_str()), (1, ""));
@@ -52,18 +52,18 @@ fn mistakes() {
 /// A command that isn't there is said in two lines, and not under a page of help.
 #[test]
 fn commands() {
-    let (_, wrong, code) = bearhug(&["tests", "tests/safety/plant.dy"]);
+    let (_, wrong, code) = bearhug(&["tests", "tests/safety/plant.bear"]);
     assert_eq!((code, wrong.trim_end()), (1, "there is no command `tests`\n  = fix: did you mean `bearhug test`?\n`bearhug help` lists them"));
     let (_, wrong, code) = bearhug(&["safety"]);
-    assert_eq!((code, wrong.trim_end()), (1, "`bearhug safety` needs a file: `bearhug safety file.dy`"));
+    assert_eq!((code, wrong.trim_end()), (1, "`bearhug safety` needs a file: `bearhug safety file.bear`"));
     let (said, _, code) = bearhug(&["help"]);
-    assert!(code == 0 && said.contains("bearhug safety file.dy"), "{said}");
+    assert!(code == 0 && said.contains("bearhug safety file.bear"), "{said}");
 }
 
 #[test]
 fn negated_group() {
     for json in [false, true] {
-        let mut args = vec!["safety", "tests/safety/guard.dy"];
+        let mut args = vec!["safety", "tests/safety/guard.bear"];
         if json { args.push("--json"); }
         let (said, err, code) = bearhug(&args);
         assert_eq!(code, 0, "{err}");

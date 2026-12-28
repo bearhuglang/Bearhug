@@ -1,6 +1,6 @@
 # Writing Bearhug
 
-Everything you need to write a program, on one page. Files end in `.dy`.
+Everything you need to write a program, on one page. Files end in `.bear`.
 
 ```
 fn main() {
@@ -112,7 +112,7 @@ nothing else is said, so it has to be a plain value: a number, a measurement, a
 
 ```sh
 ./arm speed=0.1rad/s rounds=5
-bearhug run arm.dy hw.c -- speed=10deg/s dry=true
+bearhug run arm.bear hw.c -- speed=10deg/s dry=true
 ```
 
 A value is written the way it is in a program, with its unit, and any unit for
@@ -207,7 +207,7 @@ fn target() -> point in Base? {
   After 50 ms without a new one `mount()` is `none`, so a place that was worked
   out with an old way is never used: there is no way to `apply`.
 
-`reach.dy` in the examples is a hand that comes down on what a camera sees.
+`reach.bear` in the examples is a hand that comes down on what a camera sees.
 
 ## Motors and sensors
 
@@ -265,7 +265,7 @@ motor fn set_pump(power: Power)
   safe at any time: `off 0rad` would swing it to zero whenever it is stopped.
   Declare it by its speed, `motor fn turn(v: Speed) ... off 0rad/s`, with a
   sensor for its angle, and let the C side turn the speed into the next place
-  to go. Then stopping means staying where it is. `servo.dy` in the examples
+  to go. Then stopping means staying where it is. `servo.bear` in the examples
   is such a joint.
 - `fresh` belongs to a sensor that can miss a reading (`T?`). You get the last
   reading until it is that old, and `none` after that. So `none` means that you
@@ -406,8 +406,8 @@ chip are linked somewhere else, and there it is not.
 ## The C side
 
 Every `motor fn`, `sensor fn` and `extern fn` is one C function with the same
-name. Put the C file after the program: `bearhug run tank.dy tank.c`.
-`bearhug hw tank.dy` writes `tank_hw.c` to start from, with every function in it.
+name. Put the C file after the program: `bearhug run tank.bear tank.c`.
+`bearhug hw tank.bear` writes `tank_hw.c` to start from, with every function in it.
 As it is, a motor prints what it gets and a sensor with `T?` has no reading, so a
 rule that asks one keeps its motor off. A sensor that always answers ends the
 program until you have written it. A file that is there already is left alone.
@@ -503,7 +503,7 @@ export fn felt() -> N? {
 }
 ```
 
-`bearhug lib gripper.dy` writes `gripper.h` and `libgripper.a`, and the program
+`bearhug lib gripper.bear` writes `gripper.h` and `libgripper.a`, and the program
 links it like any library: `c++ main.cpp -L. -lgripper`. The header has what it
 can call, with the name of the library in front and the unit of every
 measurement, and the motors and sensors that it has to bring:
@@ -553,10 +553,10 @@ void squeeze(double force /* N */);
 - A `setting` is a function in the header, `const char *gripper_bearhug_set_reach(double
   reach /* m */)`. It gives back NULL, or says why the value can't be taken.
   Call it before anything else of the library. A text has to stay where it is.
-- The tests stay in the same file and need no C: `bearhug test gripper.dy`.
+- The tests stay in the same file and need no C: `bearhug test gripper.bear`.
 
 For Python, or anything else that loads a library when it runs,
-`bearhug lib gripper.dy hw.c --python` builds a shared library (`libgripper.so`,
+`bearhug lib gripper.bear hw.c --python` builds a shared library (`libgripper.so`,
 `libgripper.dylib` or `gripper.dll`) and `gripper.py`. Such a library has to be
 complete, so the C file with the motors and sensors comes after the program.
 `--shared` builds it without the Python file.
@@ -579,7 +579,7 @@ a thread of its own, and the calls to the library stay on one thread.
 ## A ROS 2 node
 
 ```sh
-bearhug ros2 base.dy -o ws/src/base    # a package: colcon build, then ros2 run base base_node
+bearhug ros2 base.bear -o ws/src/base    # a package: colcon build, then ros2 run base base_node
 ```
 
 `bearhug ros2` writes a ROS 2 package with the program as a node. The package is C
@@ -623,7 +623,7 @@ own: `speed_pan`, `speed_shoulder`, `angle_pan`.
 - If the process is killed outright (`kill -9`), paused with Ctrl+Z, or the
   computer dies, no message says so.
   Whatever listens to a motor's topic needs a time limit of its own.
-- C code for an `extern fn` goes after the program, `bearhug ros2 arm.dy arm.c`,
+- C code for an `extern fn` goes after the program, `bearhug ros2 arm.bear arm.c`,
   and is built with the package. A file that it includes by a path from its
   own folder, as in `#include "parts/arm.h"`, comes along. `package.xml` is
   written once and is yours after that. Everything else is written again each
@@ -695,7 +695,7 @@ and writes its `Twist`. No real robot has run with them yet.
 `examples/ros2` is a package made this way, with a test that plays the topics
 around it. It is tried in ROS 2 Humble and Jazzy, on Linux. On a real robot a
 node made this way has moved the four joints of an arm, with ROS 2 Humble:
-`arm.dy` in `examples/pincer1`.
+`arm.bear` in `examples/pincer1`.
 
 A topic is quiet when a node starts. So the node lets `main` start only when
 every topic that a sensor reads has brought a first message, or after 5 s.
@@ -717,17 +717,17 @@ real robot, with what was measured there.
 ## Against a simulator
 
 ```sh
-bearhug sim lift.dy        # writes lift.py and liblift.so, liblift.dylib or lift.dll
+bearhug sim lift.bear        # writes lift.py and liblift.so, liblift.dylib or lift.dll
 ```
 
 `bearhug sim` builds a program so that it runs against a simulator before it runs
 a robot. Its motors, its sensors and its clock are Python functions, so it
-needs no C file, and it is the file that `bearhug run lift.dy lift.c` builds for
+needs no C file, and it is the file that `bearhug run lift.bear lift.c` builds for
 the robot: nothing in it knows about the simulator. With MuJoCo:
 
 ```python
 import mujoco
-import lift                              # made by `bearhug sim lift.dy`
+import lift                              # made by `bearhug sim lift.bear`
 
 model = mujoco.MjModel.from_xml_path("lift.xml")
 data = mujoco.MjData(model)
@@ -764,8 +764,8 @@ lift.main()                              # runs `main`, and comes back when it d
 - `lift.main()` runs `main`, once. An `export fn` is called as in a library
   for Python, with `lift.bearhug_look()` and `lift.bearhug_stop()`. Call all of it
   from one thread. A function that you gave can't call back into the program.
-- C code for an `extern fn` goes after the program: `bearhug sim arm.dy arm.c`.
-- The tests are as before and need no simulator: `bearhug test lift.dy`.
+- C code for an `extern fn` goes after the program: `bearhug sim arm.bear arm.c`.
+- The tests are as before and need no simulator: `bearhug test lift.bear`.
 
 Time is the simulator's. `now()`, `sleep`, `every`, `within` and `fresh` go by
 the `now` that you gave, and while the program is at work the simulator only
@@ -831,7 +831,7 @@ microcontroller. A recording is of a run on the computer's clock, so
 
 The module is Python and `ctypes`, and nothing in it knows MuJoCo: any
 simulator with a clock and a step that Python can call should fit, and only
-MuJoCo was tried. `examples/mujoco` has `lift.dy` and the model. There the
+MuJoCo was tried. `examples/mujoco` has `lift.bear` and the model. There the
 rules stop the drive at the top and when the guard opens, and asserts look at
 every step of the run. It follows the simulator's clock and not real time: to
 watch a run at the speed of the world, wait in your `sleep`.
@@ -843,7 +843,7 @@ here first.
 
 ## On a microcontroller
 
-`bearhug mcu arm.dy` writes `arm.c` and `arm.h`: C code that needs no operating
+`bearhug mcu arm.bear` writes `arm.c` and `arm.h`: C code that needs no operating
 system. A file with one of these names that `bearhug` did not make is left alone,
 and the command says so. Build `arm.c` with your firmware, next to the C functions of the motors
 and sensors. `arm_main()` runs `main`, and every `export fn` can be called as
@@ -907,7 +907,7 @@ int main(void) {
   is a `double`. A small chip works those out in software, which is slow.
 - A list or a text that grows uses `malloc`. Apart from that the code takes
   only `memcpy` and its kind and `math.h` from the C library, and no `printf`.
-- The tests need no chip: `bearhug test arm.dy` runs on your computer as before.
+- The tests need no chip: `bearhug test arm.bear` runs on your computer as before.
 
 This part is new. The test programs give the same results as microcontroller
 code on a Cortex-M3 that QEMU plays, after every push. It has not run on a real
@@ -1472,8 +1472,8 @@ itself, at `127.0.0.1`, in a built program and inside `bearhug`, and both give t
 same. Inside `bearhug` a wait looks every millisecond, so what came in is noticed
 up to a millisecond later than in a built program.
 
-Between two computers it was tried on one day: `echo.dy` of the examples on a
-Raspberry Pi 5 and `ask.dy` on a laptop, over Wi-Fi, twice. Each time 900
+Between two computers it was tried on one day: `echo.bear` of the examples on a
+Raspberry Pi 5 and `ask.bear` on a laptop, over Wi-Fi, twice. Each time 900
 packets of 16, 1200 and 8000 bytes and 300 lines over a connection came back,
 none lost and none changed, in 5 to 11 ms in the middle and 100 ms at worst,
 and a megabyte went there and back in about a second with every byte right. A
@@ -1618,12 +1618,12 @@ mistake shows the shortest way there. To keep that exact:
 
 ## The rules on one page
 
-`bearhug safety pump.dy` reads the declarations of a program and prints what they
+`bearhug safety pump.bear` reads the declarations of a program and prints what they
 say about each motor: its range, its `off` value, every rule, the sensors a
 rule asks, and what is left of the rule while one of them has no reading.
 
 ```
-set_pump(power: Power)  pump.dy:6
+set_pump(power: Power)  pump.bear:6
     range   0..=100
     off     0, also when the program ends, fails or crashes
     rule    power == 0 || (lid_closed() && water_level() > 5cm)
@@ -1631,10 +1631,10 @@ set_pump(power: Power)  pump.dy:6
             without a reading of water_level: holds only while power == 0
 
 sensors
-    lid_closed() -> bool  pump.dy:3
+    lid_closed() -> bool  pump.bear:3
         always answers
         asked for set_pump
-    water_level() -> cm?  pump.dy:4
+    water_level() -> cm?  pump.bear:4
         fresh 500ms
         asked for set_pump
 
@@ -1642,7 +1642,7 @@ A reading runs out when it is as old as `fresh` says, and a rule that asks it is
 then without one. The rules of a motor that is on are looked at every 5 ms.
 
 worth a look
-    pump.dy:3  `lid_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
+    pump.bear:3  `lid_closed` always answers, so a rule can't tell when it has stopped measuring. With `-> bool?` and `fresh` a reading can run out
 ```
 
 A reading that is missing ends a rule with a no at the place where it is
@@ -1665,7 +1665,7 @@ it is told. Tests are for what the program does with the rules.
 
 ## Several files
 
-`use hw` at the top brings in everything from `hw.dy` in the same folder.
+`use hw` at the top brings in everything from `hw.bear` in the same folder.
 
 ## Tests
 
@@ -1675,7 +1675,7 @@ test "steps" {
 }
 ```
 
-`bearhug test file.dy` runs them. The clock in a test isn't the real one: `sleep(1h)`
+`bearhug test file.bear` runs them. The clock in a test isn't the real one: `sleep(1h)`
 is over at once, and `now()` is an hour later.
 
 A test has no robot either, so it needs no C file. `given` says what a sensor
@@ -1786,13 +1786,13 @@ any of them:
 
 ```
 no test made these rules stop their motor:
-  arm.dy:11  when v == 0deg/s || !person_in_zone()
+  arm.bear:11  when v == 0deg/s || !person_in_zone()
 ```
 
 That happens when the program looks at the same thing first and never asks the
 motor. Ask the motor itself in the test: `assert !drive(10deg/s)`.
 
-`bearhug test lift.dy --faults` runs the tests, and then every test again with
+`bearhug test lift.bear --faults` runs the tests, and then every test again with
 one sensor gone wrong. Each sensor that the test gives a reading goes wrong in
 three ways, one in each run, from the moment a motor is first on:
 
@@ -1858,7 +1858,7 @@ tests run as that program:
   an answer can differ. A frame that is turned by an angle from a reading
   uses `sin` and `cos` too
 
-`bearhug test arm.dy --built` builds in any case. `--direct` never builds: for a
+`bearhug test arm.bear --built` builds in any case. `--direct` never builds: for a
 file from this list it says what stands in the way, and ends with 4.
 
 One thing differs: how deep a function can call itself, or a value can be
@@ -1869,8 +1869,8 @@ fill the stack wants `--built`.
 ## A recording of a run
 
 ```
-bearhug run cart.dy cart.c --record        # writes run-20261225-140312.rec
-bearhug replay cart.dy run-20261225-140312.rec
+bearhug run cart.bear cart.c --record        # writes run-20261225-140312.rec
+bearhug replay cart.bear run-20261225-140312.rec
 ```
 
 `--record` builds a program that writes down everything that reaches it from
@@ -1880,7 +1880,7 @@ received from the network or a serial port, and each time it was told to look
 at the rules of its motors. What the motors got is in it too, and what the
 program wrote to a file or sent. `BEARHUG_RECORD=path` names
 the file, and without it the name has the date and the time.
-`bearhug build cart.dy cart.c --record` builds the program for the robot.
+`bearhug build cart.bear cart.c --record` builds the program for the robot.
 
 `bearhug replay` runs the program again with the recording in the place of the
 robot. It takes no C file and waits for nothing. The program takes every branch
@@ -2019,7 +2019,7 @@ test "the lid opens while it fills" {
 }
 ```
 
-It is in [examples](../examples) as `tank.dy`, with more tests and the C file.
+It is in [examples](../examples) as `tank.bear`, with more tests and the C file.
 
 ## If you know another language
 
@@ -2057,28 +2057,28 @@ It is in [examples](../examples) as `tank.dy`, with more tests and the C file.
 ## Commands
 
 ```
-bearhug check file.dy            look for mistakes, and build nothing
-bearhug test file.dy             run the tests, without a robot
-bearhug test file.dy --faults    and each test again with one sensor gone wrong
-bearhug safety file.dy           every motor with its rules, on one page
-bearhug run file.dy hw.c         build and run, with the C file of the robot
-bearhug run file.dy hw.c -- speed=0.1rad/s  the same, with a setting
-bearhug build file.dy hw.c       build a program to keep
-bearhug hw file.dy               write a C file to start from, file_hw.c
-bearhug run file.dy hw.c --record  the same, and it writes its run to a file
-bearhug replay file.dy run.rec   play that run again, without the robot
-bearhug lib file.dy              build a library for C and C++
-bearhug lib file.dy hw.c --python  a shared library and a Python module for it
-bearhug mcu file.dy              write C code for a microcontroller
-bearhug ros2 file.dy             write a ROS 2 package with the program as a node
-bearhug sim file.dy              build it for a simulator: motors, sensors and clock from Python
-bearhug fmt file.dy              put a file into the layout of this page
+bearhug check file.bear            look for mistakes, and build nothing
+bearhug test file.bear             run the tests, without a robot
+bearhug test file.bear --faults    and each test again with one sensor gone wrong
+bearhug safety file.bear           every motor with its rules, on one page
+bearhug run file.bear hw.c         build and run, with the C file of the robot
+bearhug run file.bear hw.c -- speed=0.1rad/s  the same, with a setting
+bearhug build file.bear hw.c       build a program to keep
+bearhug hw file.bear               write a C file to start from, file_hw.c
+bearhug run file.bear hw.c --record  the same, and it writes its run to a file
+bearhug replay file.bear run.rec   play that run again, without the robot
+bearhug lib file.bear              build a library for C and C++
+bearhug lib file.bear hw.c --python  a shared library and a Python module for it
+bearhug mcu file.bear              write C code for a microcontroller
+bearhug ros2 file.bear             write a ROS 2 package with the program as a node
+bearhug sim file.bear              build it for a simulator: motors, sensors and clock from Python
+bearhug fmt file.bear              put a file into the layout of this page
 bearhug lsp                      a language server, for an editor
 bearhug mcp                      tools for an AI agent: check, test, faults, safety, fmt, replay, guide
 bearhug guide                    print this page
 ```
 
-`bearhug test file.dy --built` builds the tests into a program before it runs
+`bearhug test file.bear --built` builds the tests into a program before it runs
 them, and `--direct` runs them without building or says why it can't. "Tests"
 has the rest.
 
@@ -2096,7 +2096,7 @@ quarters, and the last digit can then differ from another machine and from
 the tests. `--host-clock` takes the time from two C functions, `bearhug_now` and
 `bearhug_sleep`.
 
-`bearhug fmt arm.dy hand.dy` rewrites each file in one layout, the one on this
+`bearhug fmt arm.bear hand.bear` rewrites each file in one layout, the one on this
 page: four spaces for every bracket that is open, the `when`, `off`, `fresh`
 and `topic` lines one step under their `motor fn` or `sensor fn`, one space around `=`,
 `->`, `==` and the other operators, one after a comma and a colon, nothing at
@@ -2106,7 +2106,7 @@ means: `5m/s` stays a speed and `5m / s` stays a division, and before a file is
 written its tokens are compared with the ones it had. A file with a text that
 is never closed is left alone, with the mistake.
 
-`bearhug fmt --check arm.dy` changes nothing. It prints the files that are not in
+`bearhug fmt --check arm.bear` changes nothing. It prints the files that are not in
 the layout and exits with 1 if there are any, for a check before a commit.
 `bearhug fmt -` reads a program on stdin and prints it, for an editor.
 
@@ -2135,7 +2135,7 @@ No tool runs a program: a program can read files and open sockets, and tests
 and replays can't. Each tool starts `bearhug` again, so a test that never ends
 costs one answer. `test` and `replay` are stopped after 60 seconds, the others
 after 20. A program given as text stands alone, so a `use` line finds no file:
-give the path of a program that has more than one file. A path is a `.dy` file.
+give the path of a program that has more than one file. A path is a `.bear` file.
 The server takes one message at a time, and it was tried by hand against the
 pages of the protocol and in the tests here, not with an agent's own client.
 

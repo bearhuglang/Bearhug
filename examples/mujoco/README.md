@@ -1,6 +1,6 @@
 # A Bearhug program against MuJoCo
 
-`lift.dy` is a platform on a mast. It goes to the height that somebody asks
+`lift.bear` is a platform on a mast. It goes to the height that somebody asks
 for, and parks when nobody asks any more. Its drive may never run with the
 guard open, never up past 1 m and never down past 5 cm. `lift.xml` is a MuJoCo
 model of it: a 2 kg plate on a slide, gravity, a mast that ends at 1.1 m, and
@@ -8,15 +8,15 @@ a drive that is told how fast to go.
 
 `bearhug sim` builds the program so that its motor, its sensors and its clock are
 Python functions, and `run.py` gives it the ones of the model. No line of
-`lift.dy` knows about a simulator, and nobody writes C.
+`lift.bear` knows about a simulator, and nobody writes C.
 
 ## Run it
 
 You need `bearhug`, a C compiler, Python and `pip install mujoco`.
 
 ```sh
-bearhug test lift.dy       # the tests of the program, which need no simulator
-bearhug sim lift.dy        # writes lift.py and liblift.so (.dylib on a Mac, lift.dll on Windows)
+bearhug test lift.bear       # the tests of the program, which need no simulator
+bearhug sim lift.bear        # writes lift.py and liblift.so (.dylib on a Mac, lift.dll on Windows)
 python run.py
 ```
 

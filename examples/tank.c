@@ -1,4 +1,4 @@
-// A tank made of numbers, so that tank.dy runs without a robot. On a real one
+// A tank made of numbers, so that tank.bear runs without a robot. On a real one
 // these four functions talk to the pump driver and the sensors.
 #include <stdbool.h>
 #include <stdint.h>

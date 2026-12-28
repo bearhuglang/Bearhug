@@ -1,4 +1,4 @@
-// The made-up pump that goes into the shared library of pump.dy, for host.py.
+// The made-up pump that goes into the shared library of pump.bear, for host.py.
 #include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>

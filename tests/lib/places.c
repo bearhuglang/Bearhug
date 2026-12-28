@@ -1,4 +1,4 @@
-// Calls the library of places.dy the way a C program does.
+// Calls the library of places.bear the way a C program does.
 #include "places.h"
 #include <stdio.h>
 

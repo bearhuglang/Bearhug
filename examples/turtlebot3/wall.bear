@@ -1,7 +1,7 @@
 // A TurtleBot3 that drives up to a wall and stops half a metre before it.
-// `bearhug ros2 wall.dy` makes it a node on the topics the robot already has.
+// `bearhug ros2 wall.bear` makes it a node on the topics the robot already has.
 //
-//   bearhug test wall.dy
+//   bearhug test wall.bear
 
 // What the motors of the Burger can do.
 type Speed = -0.22m/s..=0.22m/s

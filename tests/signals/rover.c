@@ -1,4 +1,4 @@
-// The C side of tests/signals/rover.dy. HOW says what it does to signals:
+// The C side of tests/signals/rover.bear. HOW says what it does to signals:
 //   hang    the bus keeps every signal away and never comes back
 //   shut    the bus keeps every signal away, and comes back without letting them
 //           in. A kill for the program has arrived by then.

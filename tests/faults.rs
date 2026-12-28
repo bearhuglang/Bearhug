@@ -11,7 +11,7 @@ fn bearhug(args: &[&str]) -> (String, String, i32) {
 
 #[test]
 fn report() {
-    let (said, wrong, code) = bearhug(&["test", "tests/faults/lift.dy", "--faults"]);
+    let (said, wrong, code) = bearhug(&["test", "tests/faults/lift.bear", "--faults"]);
     assert_eq!((code, wrong.as_str()), (0, ""));
     assert_eq!(said, std::fs::read_to_string("tests/faults/lift.txt").unwrap().replace("\r\n", "\n"));
 }
@@ -19,7 +19,7 @@ fn report() {
 #[test]
 fn tests_alone() {
     // without the option the tests say what they said before
-    let (said, _, code) = bearhug(&["test", "tests/faults/lift.dy"]);
+    let (said, _, code) = bearhug(&["test", "tests/faults/lift.bear"]);
     assert_eq!(code, 0);
     assert!(said.contains("5 passed, 0 failed") && !said.contains("faults"), "{said}");
 }
@@ -28,7 +28,7 @@ fn tests_alone() {
 fn failing() {
     let dir = std::env::temp_dir().join(format!("bearhug-faults-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("it.dy");
+    let file = dir.join("it.bear");
     let program = "type P = 0..=9\nsensor fn near() -> bool\nmotor fn pump(p: P)\n    when p == 0 || !near()\n    off 0\n\ntest \"wrong\" {\n    given near() = false\n    assert !pump(5)\n}\n\ntest \"index\" {\n    given near() = false\n    assert pump(5)\n    let all = [1, 2]\n    let k = if near() { 5 } else { 0 }\n    assert all[k] == 1\n}\n";
     std::fs::write(&file, program).unwrap();
     let (said, _, code) = bearhug(&["test", file.to_str().unwrap(), "--faults"]);
@@ -46,7 +46,7 @@ fn failing() {
 fn long_name() {
     let dir = std::env::temp_dir().join(format!("bearhug-faults-long-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("it.dy");
+    let file = dir.join("it.bear");
     let program = "enum Joint { LeftShoulderPitch, Elbow }\nsensor fn angle(j: Joint) -> rad? fresh 100ms\nmotor fn turn(on: bool)\n    when !on || angle(Joint.LeftShoulderPitch) < 1rad\n    off false\n\ntest \"on\" {\n    given angle(Joint.LeftShoulderPitch) = 0rad\n    assert turn(true)\n}\n";
     std::fs::write(&file, program).unwrap();
     let (said, _, code) = bearhug(&["test", file.to_str().unwrap(), "--faults"]);
@@ -57,8 +57,8 @@ fn long_name() {
 
 #[test]
 fn refused() {
-    let (_, wrong, code) = bearhug(&["test", "tests/faults/lift.dy", "--faults", "--built"]);
+    let (_, wrong, code) = bearhug(&["test", "tests/faults/lift.bear", "--faults", "--built"]);
     assert!(code != 0 && wrong.contains("`--faults` goes with `bearhug test`"), "{wrong}");
-    let (_, wrong, code) = bearhug(&["check", "tests/faults/lift.dy", "--faults"]);
+    let (_, wrong, code) = bearhug(&["check", "tests/faults/lift.bear", "--faults"]);
     assert!(code != 0 && wrong.contains("`--faults` goes with `bearhug test`"), "{wrong}");
 }

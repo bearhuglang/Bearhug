@@ -3,8 +3,8 @@
 // frame of the base. The point is taken from one to the other before anything
 // is compared, and a program that forgets to doesn't build.
 //
-//   bearhug test examples/reach.dy
-//   bearhug run examples/reach.dy examples/reach.c
+//   bearhug test examples/reach.bear
+//   bearhug run examples/reach.bear examples/reach.c
 
 frame Base
 frame Camera

@@ -1,4 +1,4 @@
-//! Builds tests/lib/pump.dy as a library and calls it from C, and from C++ where
+//! Builds tests/lib/pump.bear as a library and calls it from C, and from C++ where
 //! there is a compiler for it. Each run of the host goes wrong in another way.
 
 use std::path::Path;
@@ -102,7 +102,7 @@ fn library() {
     for (build, flags) in [("checked", &[][..]), ("release", &["--release"][..])] {
         let dir = dir.join(build);
         std::fs::create_dir_all(&dir).unwrap();
-        let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.dy")).arg("-o").arg(dir.join("pump")).args(flags));
+        let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.bear")).arg("-o").arg(dir.join("pump")).args(flags));
         assert!(s == 0, "the library doesn't build\n{e}");
         check(&host(&cc(), &dir, "host", &[]).expect("no C compiler"));
         // the header has to be good for C++ too
@@ -125,7 +125,7 @@ fn interrupted_on_another_thread() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lib");
     let dir = std::env::temp_dir().join(format!("bearhug-lib-threads-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.dy")).arg("-o").arg(dir.join("pump")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.bear")).arg("-o").arg(dir.join("pump")));
     assert!(s == 0, "the library doesn't build\n{e}");
     let exe = dir.join("threads");
     let mut c = Command::new(cc());
@@ -168,7 +168,7 @@ fn two_libraries() {
     let dir = std::env::temp_dir().join(format!("bearhug-lib-two-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     for lib in ["pump", "fan"] {
-        let (s, _, e) = run(bearhug().arg("lib").arg(here.join(lib).with_extension("dy")).arg("-o").arg(dir.join(lib)));
+        let (s, _, e) = run(bearhug().arg("lib").arg(here.join(lib).with_extension("bear")).arg("-o").arg(dir.join(lib)));
         assert!(s == 0, "{lib} doesn't build\n{e}");
     }
     let end: &[&str] = if windows() { &["-static", "-lwinmm"] } else { &["-lm", "-pthread"] };
@@ -233,7 +233,7 @@ fn from_python() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lib");
     let dir = std::env::temp_dir().join(format!("bearhug-py-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.dy")).arg(here.join("driver.c")).arg("--python").arg("-o").arg(dir.join("pump")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.bear")).arg(here.join("driver.c")).arg("--python").arg("-o").arg(dir.join("pump")));
     assert!(s == 0, "the shared library doesn't build\n{e}");
     let begin = "pump 100\nasked for 250: True\npower now 100\nmissing 0.30 m\nlight 0\n";
     let plain = "pump 0\npump 0\nasked with the lid open: False\nthird is 3\npump 0";
@@ -263,7 +263,7 @@ fn from_python() {
     let (s, o, e) = run(Command::new(&py).arg(here.join("host.py")).arg(&dir).arg("blind"));
     assert!(s == 0 && o.starts_with("pump 0\nasked for 250: False\npower now 0\nno level\n"), "blind: {s}\n{o}\n{e}");
     // without the C code of the pump there is no shared library
-    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.dy")).arg("--shared").arg("-o").arg(dir.join("alone")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("pump.bear")).arg("--shared").arg("-o").arg(dir.join("alone")));
     assert!(s == 3 && e.contains("no C code has them"), "{s}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -286,8 +286,8 @@ fn keywords() {
         }
         program += &format!("motor fn motor{k}({w}: P)\n    when true\n    off 0\nexport fn ask{k}({w}: int) {{ motor{k}(P.clamp({w})) }}\n");
     }
-    std::fs::write(dir.join("words.dy"), program + "export fn go() -> int {\n    delete()\n    using(1)\n}\n").unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(dir.join("words.dy")).arg("-o").arg(dir.join("words")));
+    std::fs::write(dir.join("words.bear"), program + "export fn go() -> int {\n    delete()\n    using(1)\n}\n").unwrap();
+    let (s, _, e) = run(bearhug().arg("lib").arg(dir.join("words.bear")).arg("-o").arg(dir.join("words")));
     assert!(s == 0, "the library doesn't build\n{e}");
     std::fs::write(dir.join("host.c"), "#include \"words.h\"\nint main(void) { return words_bearhug_set_explicit(3) != 0; }\n").unwrap();
     for (compiler, more) in [(cc(), &[][..]), (cxx(), &["-x", "c++", "-std=c++17"][..])] {
@@ -306,7 +306,7 @@ fn places() {
     let here = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/lib");
     let dir = std::env::temp_dir().join(format!("bearhug-places-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("places.dy")).arg("-o").arg(dir.join("places")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(here.join("places.bear")).arg("-o").arg(dir.join("places")));
     assert!(s == 0, "the library doesn't build\n{e}");
     let want = "on the base: 0.30 0.00 0.30\nspeed: 0.15 0.00 0.10\n";
     for (compiler, more) in [(cc(), &[][..]), (cxx(), &["-x", "c++"][..])] {
@@ -323,7 +323,7 @@ fn places() {
         assert!(s == 0 && o == format!("{want}no speed in no time, and nothing written: 7\nrange: 0.20"), "{compiler}: {s}\n{o}\n{e}");
     }
     if let Some(py) = python() {
-        let (s, _, e) = run(bearhug().arg("lib").arg(here.join("places.dy")).arg("--python").arg("-o").arg(dir.join("places")));
+        let (s, _, e) = run(bearhug().arg("lib").arg(here.join("places.bear")).arg("--python").arg("-o").arg(dir.join("places")));
         assert!(s == 0, "the shared library doesn't build\n{e}");
         let (s, o, e) = run(Command::new(&py).arg(here.join("places.py")).arg(&dir));
         let rest = "no speed in no time: None\nrange: 0.20\ntwo numbers are no place: not enough values to unpack (expected 3, got 2)";
@@ -339,7 +339,7 @@ fn python_example() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples");
     let dir = std::env::temp_dir().join(format!("bearhug-egg-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(root.join("gripper.dy")).arg(root.join("gripper_hw.c")).arg("--python").arg("-o").arg(dir.join("gripper")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(root.join("gripper.bear")).arg(root.join("gripper_hw.c")).arg("--python").arg("-o").arg(dir.join("gripper")));
     assert!(s == 0, "the shared library doesn't build\n{e}");
     let (s, o, e) = run(Command::new(&py).arg("-u").arg(root.join("hold_egg.py")).env("PYTHONPATH", &dir));
     let want = "fingers: 4.0 N\nasked for 30 N: True\nthe guard opens\nfingers: 0.0 N\nstill holding: False\nasked again: False";
@@ -353,7 +353,7 @@ fn example() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"));
     let dir = std::env::temp_dir().join(format!("bearhug-gripper-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("lib").arg(root.join("examples/gripper.dy")).arg("-o").arg(dir.join("gripper")));
+    let (s, _, e) = run(bearhug().arg("lib").arg(root.join("examples/gripper.bear")).arg("-o").arg(dir.join("gripper")));
     assert!(s == 0, "the library doesn't build\n{e}");
     let exe = dir.join("gripper").with_extension(if windows() { "exe" } else { "bin" });
     let mut c = Command::new(cxx());
@@ -374,7 +374,7 @@ fn example() {
 fn nothing_to_export() {
     let dir = std::env::temp_dir().join(format!("bearhug-nolib-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let file = dir.join("plain.dy");
+    let file = dir.join("plain.bear");
     std::fs::write(&file, "fn main() {}\n").unwrap();
     let (s, _, e) = run(bearhug().arg("lib").arg(&file).arg("-o").arg(dir.join("plain")));
     assert!(s == 1 && e.contains("exports nothing"), "{s}\n{e}");

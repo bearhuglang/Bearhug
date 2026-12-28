@@ -1,4 +1,4 @@
-//! Builds tests/sim/crane.dy for a simulator and runs it from Python, where the
+//! Builds tests/sim/crane.bear for a simulator and runs it from Python, where the
 //! robot is a few lines with physics that are made up. No simulator is needed.
 
 use std::path::{Path, PathBuf};
@@ -72,12 +72,12 @@ fn from_python() {
     let Some(python) = python() else { return };
     let dir = std::env::temp_dir().join(format!("bearhug-sim-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    build(&dir, "crane.dy", "crane", &[]);
-    build(&dir, "crane.dy", "other", &["--release"]);
+    build(&dir, "crane.bear", "crane", &[]);
+    build(&dir, "crane.bear", "other", &["--release"]);
     assert!(!dir.join("crane.h").exists(), "a program for a simulator has no header");
     // where the list is read, as a panic names it
-    let source = std::fs::read_to_string(here().join("crane.dy")).unwrap();
-    let at = format!("crane.dy:{}", source.lines().position(|l| l.trim() == "xs[i]").unwrap() + 1);
+    let source = std::fs::read_to_string(here().join("crane.bear")).unwrap();
+    let at = format!("crane.bear:{}", source.lines().position(|l| l.trim() == "xs[i]").unwrap() + 1);
     let all = [
         // `main` against a rope that follows the winch
         (
@@ -102,7 +102,7 @@ fn from_python() {
         ("two", "two numbers: a reading of `seen` is 3 numbers, and its function gave 2".to_string()),
         ("text", "no number: TypeError".to_string()),
         // what Python has to give
-        ("missing", "missing: the program has no function for these yet: crane.motor(\"winch\", ...)\nwrong name: crane.dy has no motor `winsh`. It has: winch, lamp, brake\nlower: True 0.3".to_string()),
+        ("missing", "missing: the program has no function for these yet: crane.motor(\"winch\", ...)\nwrong name: crane.bear has no motor `winsh`. It has: winch, lamp, brake\nlower: True 0.3".to_string()),
         ("decorated", "the door is open: False False True 20".to_string()),
         // stuck is counted on the simulator's clock, and not on the computer's
         ("away", "lower: True\n90 ms are fine: 0.3\nstuck: stopped: a motor was on, and the simulator ran for 0.3 s between two calls into the program...\nthe winch: 0.0".to_string()),
@@ -115,7 +115,7 @@ fn from_python() {
     ];
     // once more with the program optimised, where a jump back out of it is another thing
     let fast = dir.join("fast");
-    build(&fast, "crane.dy", "crane", &["--release"]);
+    build(&fast, "crane.bear", "crane", &["--release"]);
     for (what, want) in all {
         for dir in [&dir, &fast] {
             if what == "both" && dir == &fast {
@@ -134,12 +134,12 @@ fn with_c_code() {
     let Some(python) = python() else { return };
     let dir = std::env::temp_dir().join(format!("bearhug-sim-odd-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    build(&dir, "odd.dy", "odd", &["twice.c"]);
+    build(&dir, "odd.bear", "odd", &["twice.c"]);
     let (s, o, e) = run(py(&python, &here().join("odd.py")).arg(&dir));
     assert!(s == 0 && o == "twice: 96\nfailed: error: nothing more to do\ntones: [5, 0] after 0.05 s" && e.is_empty(), "{s}\n{o}\n{e}");
     // the motors and the sensors come from Python, and an `extern fn` still needs its C file
-    let (s, _, e) = run(bearhug().current_dir(here()).arg("sim").arg("odd.dy").arg("-o").arg(dir.join("alone")));
-    assert!(s == 3 && e.contains("`twice` is declared here, but no C code has it") && e.contains("`bearhug sim odd.dy hw.c`"), "{s}\n{e}");
+    let (s, _, e) = run(bearhug().current_dir(here()).arg("sim").arg("odd.bear").arg("-o").arg(dir.join("alone")));
+    assert!(s == 3 && e.contains("`twice` is declared here, but no C code has it") && e.contains("`bearhug sim odd.bear hw.c`"), "{s}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 
@@ -153,7 +153,7 @@ fn interrupted() {
     let Some(python) = python() else { return };
     let dir = std::env::temp_dir().join(format!("bearhug-sim-poke-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    build(&dir, "poke.dy", "poke", &["poke.c"]);
+    build(&dir, "poke.bear", "poke", &["poke.c"]);
     let (s, o, e) = run(py(&python, &here().join("poke.py")).arg(&dir));
     assert!(s == 0 && o == "interrupted\nthe lamp: [2, 0]\nafter it: the program is over: a function that it called raised KeyboardInterrupt()" && e.is_empty(), "{s}\n{o}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
@@ -165,12 +165,12 @@ fn names() {
     let Some(python) = python() else { return };
     let dir = std::env::temp_dir().join(format!("bearhug-sim-names-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    build(&dir, "names.dy", "names", &[]);
+    build(&dir, "names.bear", "names", &[]);
     let (s, o, e) = run(py(&python, &here().join("names.py")).arg(&dir));
     assert!(s == 0 && o == "7 True 1 0.0 3 4 True [2, 0]\nmain ran\na second main: False" && e.is_empty(), "{s}\n{o}\n{e}");
     // and in a library for Python, the names of what its module has loaded
-    std::fs::write(dir.join("short.dy"), "export fn c() -> int {\n    1\n}\n\nexport fn lib() -> int {\n    2\n}\n").unwrap();
-    let (s, _, e) = run(bearhug().current_dir(&dir).args(["lib", "short.dy", "--python"]));
+    std::fs::write(dir.join("short.bear"), "export fn c() -> int {\n    1\n}\n\nexport fn lib() -> int {\n    2\n}\n").unwrap();
+    let (s, _, e) = run(bearhug().current_dir(&dir).args(["lib", "short.bear", "--python"]));
     assert!(s == 0, "{e}");
     let (s, o, e) = run(Command::new(&python).current_dir(&dir).args(["-c", "import short; print(short.c(), short.lib())"]).env("PYTHONDONTWRITEBYTECODE", "1"));
     assert!(s == 0 && o == "1 2", "{s}\n{o}\n{e}");
@@ -183,19 +183,19 @@ fn refused() {
     std::fs::create_dir_all(&dir).unwrap();
     let out = dir.join("crane");
     // a recording is of a run on the computer's clock
-    let (s, _, e) = run(bearhug().current_dir(here()).args(["sim", "crane.dy", "--record", "-o"]).arg(&out));
+    let (s, _, e) = run(bearhug().current_dir(here()).args(["sim", "crane.bear", "--record", "-o"]).arg(&out));
     assert!(s == 1 && e.contains("a program that is built for a simulator has the simulator's"), "{s}\n{e}");
-    let empty = dir.join("empty.dy");
+    let empty = dir.join("empty.bear");
     std::fs::write(&empty, "fn helper() {}\n").unwrap();
     let (s, _, e) = run(bearhug().arg("sim").arg(&empty).arg("-o").arg(dir.join("empty")));
     assert!(s == 1 && e.contains("has no `fn main()` and exports nothing. Python needs one of them to call"), "{s}\n{e}");
-    let taken = dir.join("taken.dy");
+    let taken = dir.join("taken.bear");
     std::fs::write(&taken, "export fn bearhug_how() {}\n").unwrap();
     let (s, _, e) = run(bearhug().arg("sim").arg(&taken).arg("-o").arg(dir.join("taken")));
     assert!(s == 1 && e.contains("`bearhug_how` is a name that every library for a simulator has"), "{s}\n{e}");
     assert!(std::fs::read_dir(&dir).unwrap().count() == 2, "something was written");
     // the program as `sim` builds it
-    let (s, o, e) = run(bearhug().current_dir(here()).args(["emit", "crane.dy", "--sim"]));
+    let (s, o, e) = run(bearhug().current_dir(here()).args(["emit", "crane.bear", "--sim"]));
     assert!(s == 0 && o.starts_with("#define DY_MOTORS\n") && o.contains("#define DY_SIM\n") && o.contains("#define DY_HOST_CLOCK\n"), "{s}\n{e}");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -212,7 +212,7 @@ fn mujoco_example() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("examples/mujoco");
     let dir = std::env::temp_dir().join(format!("bearhug-sim-mujoco-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
-    let (s, _, e) = run(bearhug().arg("sim").arg(root.join("lift.dy")).arg("-o").arg(dir.join("lift")));
+    let (s, _, e) = run(bearhug().arg("sim").arg(root.join("lift.bear")).arg("-o").arg(dir.join("lift")));
     assert!(s == 0, "the example doesn't build for a simulator\n{e}");
     let (s, o, e) = run(py(&python, &root.join("run.py")).env("PYTHONPATH", &dir));
     assert!(s == 0 && o.starts_with("nobody asks any more\nparked\n") && o.contains("\nparked at 0.1"), "{s}\n{o}\n{e}");

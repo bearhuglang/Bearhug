@@ -52,7 +52,7 @@ fn python() -> Option<&'static str> {
 }
 
 /// A folder with, for one family, `probe` and `joint`: tests/drivers/probe.c and
-/// joint.dy, each built with the driver.
+/// joint.bear, each built with the driver.
 fn built(f: &Family) -> PathBuf {
     static DIRS: OnceLock<std::sync::Mutex<Vec<(&'static str, PathBuf)>>> = OnceLock::new();
     let mut dirs = DIRS.get_or_init(Default::default).lock().unwrap();
@@ -68,7 +68,7 @@ fn built(f: &Family) -> PathBuf {
     let cc = std::env::var("CC").unwrap_or_else(|_| "cc".into());
     let o = Command::new(cc).args(["-std=gnu11", "-Wall", "-Wextra", "-Werror"]).arg(here.join("probe.c")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("probe")).args(["-lm", "-pthread"]).output().unwrap();
     assert!(o.status.success(), "the driver doesn't build:\n{}", String::from_utf8_lossy(&o.stderr));
-    let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("build").arg(here.join("joint.dy")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("joint")).output().unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).arg("build").arg(here.join("joint.bear")).arg(&hw).arg(&driver).arg("-o").arg(dir.join("joint")).output().unwrap();
     assert!(o.status.success(), "{}", String::from_utf8_lossy(&o.stderr));
     dirs.push((f.name, dir.clone()));
     dir
@@ -376,7 +376,7 @@ fn other_mode(f: &Family) {
     });
 }
 
-/// tests/drivers/joint.dy while it runs, and the lines it has printed.
+/// tests/drivers/joint.bear while it runs, and the lines it has printed.
 struct Joint {
     child: Child,
     lines: Receiver<String>,
@@ -509,7 +509,7 @@ fn arm2() {
         let o = Command::new(env!("CARGO_BIN_EXE_bearhug")).args(args).output().unwrap();
         (o.status.code(), String::from_utf8_lossy(&o.stdout).to_string(), String::from_utf8_lossy(&o.stderr).to_string())
     };
-    let program = here.join("arm2.dy");
+    let program = here.join("arm2.bear");
     for command in ["test", "fmt"] {
         let (code, out, err) = bearhug(&[command.as_ref(), if command == "fmt" { "--check" } else { "--direct" }.as_ref(), program.as_ref()]);
         assert_eq!(code, Some(0), "bearhug {command}:\n{out}{err}");

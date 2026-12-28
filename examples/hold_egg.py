@@ -1,11 +1,11 @@
-# A Python program that holds an egg with gripper.dy:
+# A Python program that holds an egg with gripper.bear:
 #
 #   cd examples
-#   bearhug lib gripper.dy gripper_hw.c --python
+#   bearhug lib gripper.bear gripper_hw.c --python
 #   python3 hold_egg.py
 #
 # Whatever asks here, a person, a planner or a trained policy, the rules in
-# gripper.dy decide what the fingers get.
+# gripper.bear decide what the fingers get.
 import time
 
 import gripper

@@ -1,4 +1,4 @@
-# The robot of poke.dy: `python poke.py <folder with poke.py>`.
+# The robot of poke.bear: `python poke.py <folder with poke.py>`.
 import sys
 
 sys.path.insert(0, sys.argv[1])

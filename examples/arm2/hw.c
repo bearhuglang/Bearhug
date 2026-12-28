@@ -1,4 +1,4 @@
-// The C side of arm2.dy: a line for each motor and each sensor. The shoulder
+// The C side of arm2.bear: a line for each motor and each sensor. The shoulder
 // is the servo with id 1 and the elbow has id 2. The port is what STS_PORT says.
 #include "../../drivers/sts.h"
 
