@@ -215,7 +215,7 @@ fn test() {
     assert!(!failed && said.contains("fails.bear:4: assert 1 + 1 == 3\n") && said.ends_with("exit code 1"), "{said}");
     // a program with a mistake has no tests to run
     let (said, failed) = c.source("test", BAD);
-    assert!(!failed && said.starts_with("error[D011]") && said.ends_with("\n1 mistake\n`bearhug test` ended with exit code 1"), "{said}");
+    assert!(!failed && said.starts_with("error[D011]") && said.ends_with("\n1 mistake. `bearhug explain D011` says more\n`bearhug test` ended with exit code 1"), "{said}");
     assert_eq!(c.end(), 0);
 }
 

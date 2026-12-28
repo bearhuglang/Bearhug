@@ -497,11 +497,15 @@ fn start() {
         }
         if !flags.contains("--json") {
             let n = v.len();
-            v.push(format!("{n} mistake{}", if n == 1 { "" } else { "s" }));
+            let first = ck.errors[0].code;
+            v.push(format!("{n} mistake{}. `bearhug explain {first}` says more", if n == 1 { "" } else { "s" }));
         }
         fail(&v.join("\n"));
     }
     if cmd == "check" {
+        if !flags.contains("--json") {
+            println!("no mistakes");
+        }
         return;
     }
     if cmd == "safety" {

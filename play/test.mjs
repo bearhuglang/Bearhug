@@ -116,7 +116,7 @@ async function main() {
                 '21 |     turn(400deg)',
                 '   |          ^^^^^^',
                 '',
-                '2 mistakes',
+                '2 mistakes. `bearhug explain D011` says more',
             ),
         },
         'airlock.bear': {
@@ -132,7 +132,7 @@ async function main() {
                 '       1. open_inner -> inner = true',
                 '       2. open_outer -> outer = true',
                 '',
-                '1 mistake',
+                '1 mistake. `bearhug explain D030` says more',
             ),
         },
         'lift.bear': {
