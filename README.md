@@ -24,6 +24,9 @@ program that breaks those limits. Then it keeps checking while the robot runs.
 It's open source, it has no dependencies, and you can try all of it without
 owning a robot.
 
+Next, we're building one: [Hugbert](#meet-hugbert), a small bear on wheels. A token
+on [Robinhood Chain](#the-token) is planned to help pay for him.
+
 - [See it catch a mistake](#see-it-catch-a-mistake)
 - [Get it](#get-it)
 - [Try it in two minutes](#try-it-in-two-minutes)
