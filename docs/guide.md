@@ -1904,6 +1904,11 @@ marked run is a question for you and not a mistake.
 `Hugged` is about the program. It doesn't say that the rules are the right ones
 for the robot, or that the C code does what it is told.
 
+With a folder, `bearhug hug .`, it does this for every program in it and prints a
+line for each. A file with no `main` and no test is part of another program, and is
+looked at with that one. It ends with 1 when one of them was let go, so it's all a
+build server needs.
+
 ## A recording of a run
 
 ```

@@ -23,7 +23,7 @@ The first release.
 **Commands**
 
 - `bearhug hug` does everything at once: mistakes, tests, broken sensors, motors,
-  and a fingerprint of the code.
+  and a fingerprint of the code. With a folder, for every program in it.
 - `bearhug new` makes a robot that works already.
 - `bearhug explain` says what each of the 80 mistakes means, with a program that
   has it and one that doesn't.
