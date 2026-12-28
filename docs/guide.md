@@ -1909,6 +1909,28 @@ line for each. A file with no `main` and no test is part of another program, and
 looked at with that one. It ends with 1 when one of them was let go, so it's all a
 build server needs.
 
+It also names the rules that no test has made stop their motor. Nobody knows yet
+if those say what they were meant to.
+
+`bearhug hug dock.bear --save` writes a record of the hug, `dock.hug`: the
+fingerprint of the code and what came out of its tests. Give it to somebody along
+with the code, and on their computer `bearhug verify dock.hug` does it all again:
+
+```
+dock.hug
+
+  code     the same, dbc174a4d1f0b813...
+  tests    4 passed
+  faults   20 runs with a broken sensor, 2 to look at
+
+ʕ-ᴥ-ʔ  Still hugged.
+```
+
+It ends with 1 when the code is another one, down to a single space, when a test
+fails there, or when the record says something that isn't so. A record is a text
+file that anybody can write, so `verify` never takes its word for anything. What it
+shows is that this code passed these tests, and not that the robot is safe.
+
 ## A recording of a run
 
 ```
