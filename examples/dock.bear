@@ -1,0 +1,73 @@
+// A lift at a loading dock, with a gate in front of it.
+//
+//   bearhug hug dock.bear          check it, test it, break its sensors
+//   bearhug run dock.bear dock.c   run it on a lift that is made of numbers
+//
+// No robot is needed for either.
+
+type Speed = -0.5m/s..=0.5m/s
+type Height = 0m..=3m
+
+sensor fn gate_closed() -> bool
+sensor fn height() -> m? fresh 100ms
+
+motor fn lift(v: Speed)
+    when v == 0m/s || gate_closed()         // never with the gate open
+    when v <= 0m/s || height() < 3m         // never up past the top
+    off 0m/s
+
+// Goes to a height and stops there. `false` when it can't.
+fn go_to(goal: Height) -> bool {
+    within 10s {
+        every 10ms {
+            let at = height() else { return false }
+            if abs(goal - at) < 1cm { break }
+            if !lift(Speed.clamp((goal - at) / 1s)) { return false }
+        }
+    } else {
+        lift(0m/s)
+        return false
+    }
+    lift(0m/s)
+    true
+}
+
+fn main() {
+    print("to 2 m")
+    print("got there: {go_to(2m)}")
+    print("to 2.9 m")
+    print("got there: {go_to(2.9m)}")
+}
+
+test "it stops when the gate opens" {
+    given gate_closed() = true
+    given height() = 1m
+    assert lift(0.3m/s)
+    given gate_closed() = false
+    sleep(10ms)
+    assert sent(lift) == 0m/s
+}
+
+test "it stops when the height sensor goes quiet" {
+    given gate_closed() = true
+    given height() = 1m
+    assert lift(0.3m/s)
+    given height() = none
+    sleep(200ms)
+    assert sent(lift) == 0m/s
+}
+
+test "it won't go past the top" {
+    given gate_closed() = true
+    given height() = 3m
+    assert !lift(0.3m/s)
+    assert lift(-0.3m/s)
+}
+
+test "it gets to two metres and stops" {
+    given gate_closed() = true
+    given height() = 0m changing by sent(lift)
+    assert go_to(2m)
+    assert abs((height() else 0m) - 2m) < 2cm
+    assert sent(lift) == 0m/s
+}
