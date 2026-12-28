@@ -14,3 +14,7 @@ __pycache__/
 /examples/ros2/build/
 /examples/ros2/install/
 /examples/ros2/log/
+
+# what site/build.sh fetches
+/site/play/
+/site/bearhug.wasm

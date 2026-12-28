@@ -23,6 +23,7 @@ cargo test --release --test hug       # one group, a few seconds
 | `docs/guide.md` | the whole language. `bearhug guide` prints it |
 | `tests/cases/*.txt` | most of the tests: a program, and what has to come out |
 | `assets/make` | draws the pictures of the README |
+| `site/` | the website. `sh site/build.sh` gets it ready to open, and Vercel does the same |
 
 ## Before you send something
 
