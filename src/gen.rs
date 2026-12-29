@@ -2846,7 +2846,11 @@ static {ret} x_{name}({named}) {{
                 }
             }
             HS::Expr(e) => {
-                self.val(e);
+                // nobody gets the value, but a check in it still has to run
+                let c = self.val(e);
+                if c.contains('(') {
+                    ln!(self, "(void)({c});");
+                }
             }
         }
         self.end_stmt(mark);
