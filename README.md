@@ -250,7 +250,7 @@ the same takes 83 ms and 21 ms. Run it yourself with `python3 bench/run.py`.</su
 
 ## Where it is today
 
-Version 0.2.0. It's young, so here's exactly what has been tried.
+Version 0.3.0. It's young, so here's exactly what has been tried.
 [CHANGELOG.md](CHANGELOG.md) says what is new.
 
 - [x] The compiler, the tests and the examples, on Linux (x86 and ARM), macOS and Windows

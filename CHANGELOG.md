@@ -1,6 +1,14 @@
 # Changes
 
-## Next
+## 0.3.0
+
+**A new mistake, D047: a line that does nothing**
+
+- `speed == 0m/s` where `speed = 0m/s` was meant used to build without a word, and
+  the robot went on. Now it doesn't build, and the message says what to write.
+  The same goes for `x + 1`, `xs[0]`, a function without its `()` and a
+  `Speed.clamp(...)` whose answer nobody keeps. Where you do mean it, write
+  `let _ = ...`.
 
 **Hugbert**
 
@@ -8,14 +16,22 @@
   asks, hugs while you press the heart on his chest, and lets go when you do.
   `bearhug run examples/hugbert.bear examples/hugbert.c` runs it with no robot.
 
+**The website**
+
+- You can hold Hugbert's heart and see his rules at work.
+- The playground copies a link to your program. The program is inside the link,
+  so it goes to nobody but the people you send it to.
+
 **Fixed**
 
 - `s = break` and `list.push(return)` made C code that didn't compile when `s` or
   the list held text or another larger value.
+- A check in a value that nobody kept, such as the index in `xs[9] * 2`, ran in the
+  playground and not in the built program.
 - A mistake in a block inside brackets could make the line after it look like a
   part of the same expression.
 
-Both were found by throwing 230,000 programs with random mistakes at the compiler.
+These came up by throwing 230,000 programs with random mistakes at the compiler.
 
 ## 0.2.0
 

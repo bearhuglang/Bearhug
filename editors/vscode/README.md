@@ -11,15 +11,13 @@ Document" puts the file into the one layout of `bearhug fmt`.
 
 For all of this it starts `bearhug lsp`, so `bearhug` has to be on your path, or the
 setting `bearhug.path` has to say where it is. Load the window again after you
-change that setting. Bearhug 0.2.0 and older have no `lsp`: with those the
-extension runs `bearhug check` each time you open or save a file, and shows the
-mistakes and nothing else.
+change that setting.
 
 It is not in the marketplace yet. To use it, copy this folder into the folder
 where VS Code keeps its extensions, and start VS Code again:
 
 ```sh
-cp -r editors/vscode ~/.vscode/extensions/bearhug-lang.bearhug-0.2.0
+cp -r editors/vscode ~/.vscode/extensions/bearhug-lang.bearhug-0.3.0
 ```
 
 Two commands are in the command palette: `Bearhug: Run the tests of this file`

@@ -2,7 +2,7 @@
   "name": "bearhug",
   "displayName": "Bearhug",
   "description": "Colours for the Bearhug language, the compiler's mistakes while you type, types and declarations",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "publisher": "bearhug-lang",
   "license": "MIT",
   "repository": { "type": "git", "url": "https://github.com/bearhuglang/Bearhug" },
