@@ -1159,10 +1159,11 @@ impl<'a> Parser<'a> {
     }
 
     fn nested<T>(&mut self, f: impl FnOnce(&mut Self) -> Res<T>) -> Res<T> {
-        let ns = std::mem::replace(&mut self.no_struct, false);
-        self.depth += 1;
+        let (ns, d) = (std::mem::replace(&mut self.no_struct, false), self.depth);
+        self.depth = d + 1;
         let r = f(self);
-        self.depth -= 1;
+        // not `-= 1`: a block in here that ended in a mistake left it at 0
+        self.depth = d;
         self.no_struct = ns;
         r
     }
