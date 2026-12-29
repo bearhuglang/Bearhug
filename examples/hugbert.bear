@@ -1,0 +1,136 @@
+// Hugbert, a small bear on wheels who hugs carefully.
+//
+//   bearhug hug hugbert.bear              check him, test him, break his sensors
+//   bearhug run hugbert.bear hugbert.c    get a hug, in a simulation
+//
+// He drives up to you and asks. Press the heart on his chest for yes. As soon as
+// nothing presses it, the hug is over, whatever he was doing.
+
+type Speed = -0.3m/s..=0.3m/s        // slower than you walk
+type Squeeze = 0N..=10N              // his arms can't pull harder than this
+
+sensor fn room() -> m? fresh 200ms     // how far away you are
+sensor fn heart() -> bool? fresh 200ms // is somebody pressing it?
+sensor fn felt() -> N? fresh 100ms     // how hard his arms press
+
+motor fn drive(v: Speed)
+    when v <= 0m/s || room() > 30cm  // he never drives into you
+    off 0m/s
+
+// Springs hold his arms open, so with no force they let go.
+motor fn squeeze(f: Squeeze)
+    when f == 0N || heart()          // only while you press the heart
+    when f == 0N || felt() < 9N      // never too tight
+    off 0N
+
+// Drives up until there are 40 cm left. `false` when he had to give up.
+fn come_closer() -> bool {
+    within 20s {
+        every 20ms {
+            let left = room() else { return false }
+            if left <= 40cm { break }
+            if !drive(Speed.clamp((left - 35cm) / 1s)) { return false }
+        }
+    } else {
+        drive(0m/s)
+        return false
+    }
+    drive(0m/s)
+    true
+}
+
+// Waits ten seconds for somebody to press the heart.
+fn ask() -> bool {
+    print("hug?")
+    within 10s {
+        every 50ms {
+            if heart() else false { return true }
+        }
+    } else {
+        return false
+    }
+}
+
+// Squeezes a little more every moment, holds on, and lets go. `false` when the hug
+// ended early.
+fn hug() -> bool {
+    var f = 0N
+    within 4s {
+        every 20ms {
+            if !squeeze(Squeeze.clamp(f)) { return false }
+            if f < 6N { f += 0.1N }
+        }
+    } else {
+        squeeze(0N)
+        return true
+    }
+}
+
+fn main() {
+    if !come_closer() {
+        print("something is wrong, so he stopped")
+    } else if !ask() {
+        print("no hug, and that's fine")
+    } else if hug() {
+        print("that was a good hug")
+    } else {
+        print("you let go, so he did too")
+    }
+}
+
+test "he stops in front of you" {
+    given room() = 1.5m changing by -sent(drive)
+    assert come_closer()
+    assert (room() else 0m) > 30cm
+    assert sent(drive) == 0m/s
+}
+
+test "he stops when you step closer" {
+    given room() = 1m
+    assert drive(0.3m/s)
+    given room() = 30cm
+    sleep(10ms)
+    assert sent(drive) == 0m/s
+    assert drive(-0.1m/s)
+}
+
+test "no heart, no hug" {
+    given heart() = false
+    given felt() = 0N
+    assert !ask()
+    assert !squeeze(1N)
+}
+
+test "a whole hug" {
+    given heart() = true
+    given felt() = 0N changing by sent(squeeze) / 4s
+    assert ask()
+    assert hug()
+    assert sent(squeeze) == 0N
+}
+
+test "he lets go when you do" {
+    given heart() = true
+    given felt() = 3N
+    given heart() = false after 2s
+    assert !hug()
+    assert sent(squeeze) == 0N
+}
+
+test "he lets go when it gets too tight" {
+    given heart() = true
+    given felt() = 3N
+    assert squeeze(6N)
+    given felt() = 9N
+    sleep(10ms)
+    assert sent(squeeze) == 0N
+}
+
+test "he lets go when he can't feel you" {
+    given heart() = true
+    given felt() = 3N
+    assert squeeze(6N)
+    given felt() = none
+    sleep(150ms)
+    assert sent(squeeze) == 0N
+}

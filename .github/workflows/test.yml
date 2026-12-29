@@ -28,6 +28,8 @@ jobs:
       - run: ./target/release/bearhug hug examples/dock.bear
       - run: ./target/release/bearhug run examples/dock.bear examples/dock.c
       - run: ./target/release/bearhug run examples/rover.bear examples/rover.c
+      - run: ./target/release/bearhug hug examples/hugbert.bear
+      - run: ./target/release/bearhug run examples/hugbert.bear examples/hugbert.c
       - run: ./target/release/bearhug run examples/shapes.bear
       - run: ./target/release/bearhug test examples/tank.bear
       - run: ./target/release/bearhug test examples/servo.bear
