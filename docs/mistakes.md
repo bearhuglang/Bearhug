@@ -795,6 +795,40 @@ fn main() {
 }
 ```
 
+## D047: A line that does nothing
+
+This line works out a value, and nobody gets it. Mostly something else was meant: `speed == 0m/s` compares, and leaves `speed` as it is.
+
+*Wrong:*
+
+```
+type Speed = -1m/s..=1m/s
+motor fn drive(v: Speed)
+    when true
+    off 0m/s
+fn main() {
+    var speed: Speed = 0.5m/s
+    drive(speed)
+    speed == 0m/s
+    drive(speed)
+}
+```
+
+*Right:*
+
+```
+type Speed = -1m/s..=1m/s
+motor fn drive(v: Speed)
+    when true
+    off 0m/s
+fn main() {
+    var speed: Speed = 0.5m/s
+    drive(speed)
+    speed = 0m/s
+    drive(speed)
+}
+```
+
 ## D050: Too many copies of one function
 
 A function that is written once for many types is built again for each type it is used with. This program would need more than there is room for, which is mostly a function that calls itself with a new type every time.

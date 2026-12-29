@@ -252,11 +252,61 @@ fn main() {
 === a new line starts a new statement
 fn main() {
     let a = 5
+    let _ = a
     -a
-    print(a)
+}
+--- error D047 end that one with `-`
+=== an operator at the end of a line goes on in the next
+fn main() {
+    let a = 5
+    let b = a -
+        3
+    let c = (a
+        - 3)
+    print("{b} {c}")
 }
 --- out
-5
+2 2
+=== a comparison where a new value was meant
+fn main() {
+    var speed = 1.5
+    if speed > 1.0 { speed == 1.0 }
+    print(speed)
+}
+--- error D047 write `speed = ...`
+=== a sum that nobody gets
+fn main() {
+    var n = 1
+    n + 1
+    print(n)
+}
+--- error D047 write `n += ...`
+=== a function without its brackets
+fn stop() { print("stop") }
+fn main() {
+    stop
+}
+--- error D047 write `stop()`
+=== a limited value that nobody keeps
+type Level = 0..=3
+fn main() {
+    let n = 9
+    Level.clamp(n)
+}
+--- error D047 changes nothing
+=== what goes on after `&&` is something
+fn ready() -> bool { true }
+fn go() -> bool {
+    print("go")
+    true
+}
+fn main() {
+    ready() && go()
+    let xs = [1, 2]
+    let _ = xs[1]
+}
+--- out
+go
 === expressions go on after an operator
 fn main() {
     let a = 1 +

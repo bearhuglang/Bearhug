@@ -154,7 +154,7 @@ These are real messages from the compiler.
 
 Most messages also say how to fix it. Each one has a number, and
 `bearhug explain D020` tells you what it means, with a program that has the mistake
-and one that doesn't. All 80 are on [one page](docs/mistakes.md).
+and one that doesn't. All 81 are on [one page](docs/mistakes.md).
 
 ## Rules that stay on
 

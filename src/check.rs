@@ -2002,6 +2002,8 @@ impl Checker {
                 }
                 if v.ty == Ty::Never {
                     self.cx.flow.dead = true;
+                } else if let Some(hint) = self.idle(e) {
+                    return err_hint("D047", v.span, "this line does nothing: its value isn't used", hint);
                 }
                 Ok(HS::Expr(v))
             }
@@ -2014,6 +2016,43 @@ impl Checker {
             return err("D010", v.span, format!("a condition is `bool`, found `{}`", v.ty));
         }
         Ok(v)
+    }
+
+    /// Whether a line only works out a value that nobody gets, and what may have
+    /// been meant. The worst one is `speed == 0m/s`, which looks like it stops.
+    fn idle(&self, e: &Expr) -> Option<String> {
+        fn calls(e: &Expr) -> bool {
+            match &e.kind {
+                EK::Bin(_, a, b) => calls(a) || calls(b),
+                EK::Un(_, a) | EK::Field(a, _) | EK::To(a, ..) => calls(a),
+                EK::Int(_) | EK::Float(_) | EK::Qty(..) | EK::Bool(_) | EK::Str(_) | EK::Ident(_) => false,
+                _ => true,
+            }
+        }
+        let name = |e: &Expr| match &e.kind {
+            EK::Ident(n) => Some(n.clone()),
+            _ => None,
+        };
+        Some(match &e.kind {
+            // `ready() && start()` does something
+            EK::Bin("&&" | "||", _, b) if calls(b) => return None,
+            EK::Bin("==", a, _) => match name(a) {
+                Some(n) => format!("`==` compares. To give `{n}` a new value, write `{n} = ...`"),
+                None => "`==` compares. To give it a new value, write one `=`".into(),
+            },
+            EK::Bin(op @ ("+" | "-" | "*" | "/" | "%"), a, _) if name(a).is_some() => {
+                let n = name(a).unwrap();
+                format!("to change `{n}`, write `{n} {op}= ...`")
+            }
+            EK::Un("-", _) => "a new line starts a new statement. To go on with the line before, end that one with `-`, or put brackets around both".into(),
+            EK::Ident(n) if self.funcs.contains_key(n) => format!("to call it, write `{n}()`"),
+            EK::Call(f, _) => match &f.kind {
+                EK::Field(t, m) if m == "clamp" && name(t).is_some_and(|t| self.ranges.contains_key(&t)) => "it gives the limited value back, and changes nothing. Keep it: `let limited = ...`".into(),
+                _ => return None,
+            },
+            EK::Int(_) | EK::Float(_) | EK::Qty(..) | EK::Bool(_) | EK::Str(_) | EK::Ident(_) | EK::Field(..) | EK::Index(..) | EK::Un(..) | EK::Bin(..) | EK::To(..) | EK::List(_) | EK::Map(_) | EK::Repeat(..) | EK::New(..) | EK::Lambda(..) => "use the value, or take the line out".into(),
+            _ => return None,
+        })
     }
 
     // ---- expressions ----

@@ -929,6 +929,10 @@ for x in list { ... }
 for mut x in list { x += 1 }        // changes the items
 ```
 
+A line that only works out a value doesn't build, because something else was
+meant: `speed == 0m/s` compares, and `speed = 0m/s` changes. `let _ = ...` is for
+a value that you want worked out and don't need.
+
 `&&`, `||` and `!` work on `bool`. `break` and `continue` do what you expect.
 A block gives back its last line. Inside a loop its list can be read but not
 changed. In `for mut x in list` an item can't go into a call together with the
