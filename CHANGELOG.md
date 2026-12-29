@@ -1,5 +1,22 @@
 # Changes
 
+## Next
+
+**Hugbert**
+
+- `examples/hugbert.bear` is the program of our first robot. He drives up to you,
+  asks, hugs while you press the heart on his chest, and lets go when you do.
+  `bearhug run examples/hugbert.bear examples/hugbert.c` runs it with no robot.
+
+**Fixed**
+
+- `s = break` and `list.push(return)` made C code that didn't compile when `s` or
+  the list held text or another larger value.
+- A mistake in a block inside brackets could make the line after it look like a
+  part of the same expression.
+
+Both were found by throwing 230,000 programs with random mistakes at the compiler.
+
 ## 0.2.0
 
 **Hugs that somebody else can check**
