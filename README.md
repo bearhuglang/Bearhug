@@ -302,15 +302,24 @@ you see before that isn't ours.
 
 ## Meet Hugbert
 
-<img src="assets/hugbert.gif" alt="A small robot with a bear's head is put together part by part: wheels, body, sensor, arm and head." width="100%">
+<img src="assets/firsthug.gif" alt="A small bear on wheels drives up to you and asks for a hug. While the heart on his chest is pressed he closes his eyes and hugs, with 6 newtons. Then he lets go." width="100%">
 
 Hugbert is going to be our first real robot. He's a small bear on wheels who takes
-every rule seriously, and he'd like a hug, after he has checked how far away you
-are.
+every rule seriously, and he'd like a hug.
 
-So far he only drives in a simulation, the same one that `bearhug new rover` makes
-for you. The goal is to put him on a real floor, and to show all of it: the parts,
-the code, and what went wrong.
+[His program](examples/hugbert.bear) is written. He drives up to you, stops, and
+asks. Press the heart on his chest and he hugs. As soon as nothing presses it, he
+lets go, and he also lets go when it gets too tight or when he can't feel you.
+Those are rules, so they hold whatever the rest of his program does.
+
+He has no body yet. Until he does, he hugs in a simulation, and you can run it:
+
+```sh
+bearhug run examples/hugbert.bear examples/hugbert.c
+```
+
+The goal is to put him on a real floor, and to show all of it: the parts, the
+code, and what went wrong.
 
 ## Questions
 
