@@ -3476,6 +3476,11 @@ static {ret} x_{name}({named}) {{
                 self.hold(&r, &e.ty);
                 r
             }
+            E::Cast(x) if x.ty == Ty::Never => {
+                self.val(x);
+                let r = self.result(&e.ty);
+                self.done(r, &e.ty)
+            }
             E::Cast(x) => {
                 let c = self.val(x);
                 let t = self.cty(&e.ty);

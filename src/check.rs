@@ -1382,7 +1382,7 @@ impl Checker {
             let mut all: Option<(Const, Const)> = None;
             for b in ways {
                 let Some(x) = &b.tail else { return (None, None) };
-                if x.ty == Ty::Never {
+                if x.ty == Ty::Never || matches!(&x.kind, E::Cast(x) if x.ty == Ty::Never) {
                     continue;
                 }
                 let (Some(lo), Some(hi)) = self.bounds(x) else { return (None, None) };
@@ -1454,10 +1454,14 @@ impl Checker {
     }
 
     fn coerce(&mut self, mut e: TE, t: &Ty) -> Res<TE> {
-        if e.ty == *t || e.ty == Ty::Never {
+        if e.ty == *t {
             return Ok(e);
         }
         let span = e.span;
+        if e.ty == Ty::Never {
+            // `s = break`: nothing gets there, and C still wants the type of `s`
+            return Ok(te(E::Cast(Box::new(e)), t.clone(), span));
+        }
         if let Ty::Range(n) = t {
             let r = self.ranges[&**n].clone();
             e = self.unrange(e);

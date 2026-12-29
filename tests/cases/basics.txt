@@ -122,6 +122,25 @@ fn main() {
 minus
 zero
 plus
+=== leaving in the middle of an assignment
+struct Note { text: str, marks: [int] }
+fn first(n: Note) -> int { n.text.len }
+fn early() -> str {
+    let n = Note { text: "k", marks: return "early" }
+}
+fn main() {
+    var s = ""
+    var all = ["x"]
+    every 1ms {
+        if s.len == 3 { s = break }
+        s += "a"
+    }
+    every 1ms { all.push(break) }
+    print("{s} {all} {early()}")
+    print(first(return))
+}
+--- out
+aaa ["x"] early
 === while with break and continue
 fn main() {
     var i = 0
