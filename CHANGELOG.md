@@ -19,6 +19,8 @@
 **The website**
 
 - You can hold Hugbert's heart and see his rules at work.
+- The token has a panel to click through: where the fees go, what it's for, Hugbert
+  and the numbers.
 - The playground copies a link to your program. The program is inside the link,
   so it goes to nobody but the people you send it to.
 
