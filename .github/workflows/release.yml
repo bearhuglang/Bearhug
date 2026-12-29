@@ -26,7 +26,10 @@ jobs:
           # musl, so that the program runs on any Linux, old ones too
           - { os: ubuntu-latest, name: linux-x86_64, target: x86_64-unknown-linux-musl }
           - { os: ubuntu-24.04-arm, name: linux-arm64, target: aarch64-unknown-linux-musl }
-          - { os: macos-latest, name: macos-arm64, target: aarch64-apple-darwin }
+          # Apple silicon on an Intel Mac: at times there is no other to be had for
+          # hours. It can't run what it builds, so `download` below is the first
+          # to do that, and the tests on `main` ran the same code before
+          - { os: macos-26-intel, name: macos-arm64, target: aarch64-apple-darwin, other: true }
           - { os: macos-26-intel, name: macos-x86_64, target: x86_64-apple-darwin }
           # static, so that there is nothing to install next to bearhug.exe
           - { os: windows-latest, name: windows-x86_64, target: x86_64-pc-windows-msvc, exe: .exe, flags: "-C target-feature=+crt-static" }
@@ -49,7 +52,13 @@ jobs:
           mkdir $dir
           cp -r target/${{ matrix.target }}/release/bearhug${{ matrix.exe }} README.md CHANGELOG.md LICENSE NOTICE.md docs examples drivers editors $dir/
           if [ "$RUNNER_OS" = Windows ]; then 7z a $dir.zip $dir; else tar czf $dir.tar.gz $dir; fi
+      - name: look at it
+        if: matrix.other
+        run: |
+          file bearhug-${{ matrix.name }}/bearhug | grep arm64
+          codesign --verify --verbose bearhug-${{ matrix.name }}/bearhug
       - name: try it
+        if: ${{ !matrix.other }}
         working-directory: bearhug-${{ matrix.name }}
         run: |
           ./bearhug hug examples/dock.bear
