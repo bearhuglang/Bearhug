@@ -136,7 +136,8 @@ fn recorded() {
     std::fs::write(&played, format!("{arm}{test}")).unwrap();
     let (code, out, err) = run(bearhug().arg("test").arg(&played));
     assert_eq!(code, 0, "{out}{err}");
-    let test = test.replace("speed == 0.25rad/s && ", ""); // with less speed that is no question any more
+    // with less speed, `== 0.25rad/s` has one answer and doesn't build
+    let test = test.replace("speed == 0.25rad/s && ", "").replace("    assert sent(turn) == 0.25rad/s\n", "");
     std::fs::write(&played, format!("{}{test}", arm.replace("type Speed = -0.3rad/s..=0.3rad/s", "type Speed = -0.2rad/s..=0.2rad/s"))).unwrap();
     let (code, _, err) = run(bearhug().arg("test").arg(&played));
     assert_eq!(code, 1);
