@@ -2774,7 +2774,40 @@ impl Checker {
         self.apply(op, l, r?, span)
     }
 
+    /// `v > 5m/s` where `v` can't go above 1 m/s. Such a question has one answer,
+    /// and a stop that waits for the other one never comes.
+    fn decided(&self, op: &str, l: &TE, r: &TE, span: Span) -> Res<()> {
+        // in a machine a value may leave its range: finding that out is what trying every order is for
+        if self.cx.machine.is_some() {
+            return Ok(());
+        }
+        let ((Some(a), Some(b)), (Some(c), Some(d))) = (self.bounds(l), self.bounds(r)) else { return Ok(()) };
+        // two numbers that are known are a choice of whoever wrote them down
+        if a == b && c == d {
+            return Ok(());
+        }
+        let answer = match op {
+            "<" if b < c => true,
+            "<" if a >= d => false,
+            "<=" if b <= c => true,
+            "<=" if a > d => false,
+            ">" if a > d => true,
+            ">" if b <= c => false,
+            ">=" if a >= d => true,
+            ">=" if b < c => false,
+            "==" if b < c || a > d => false,
+            "!=" if b < c || a > d => true,
+            _ => return Ok(()),
+        };
+        let (of, side, lo, hi) = if a == b { (r, "right", c, d) } else { (l, "left", a, b) };
+        let base = self.base(&of.ty);
+        let (lo, hi) = (self.show_const(lo, &base), self.show_const(hi, &base));
+        let (is, then) = if answer { ("always", "it stops nothing") } else { ("never", "what waits for it never happens") };
+        err_hint("D048", span, format!("this is {is} true: what is on the {side} goes from {lo} to {hi}"), format!("compare with a number between those two, or take it out: as it is, {then}"))
+    }
+
     fn apply(&mut self, op: &'static str, l: TE, r: TE, span: Span) -> Res<TE> {
+        self.decided(op, &l, &r, span)?;
         let (l, r) = (self.unrange(l), self.unrange(r));
         if matches!(framed(&l.ty).or(framed(&r.ty)), Some(frames::Framed::Vector(..) | frames::Framed::Point(_))) {
             return self.frame_op(op, l, r, span);

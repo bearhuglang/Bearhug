@@ -829,6 +829,30 @@ fn main() {
 }
 ```
 
+## D048: A question with one answer
+
+A value has limits, and the number next to it is outside them, so the answer is known before the robot moves. Mostly the limit is what's wrong, or the number: a stop that waits for `v > 5m/s` never comes when `v` can't go above 1 m/s.
+
+*Wrong:*
+
+```
+type Speed = -1m/s..=1m/s
+fn too_fast(v: Speed) -> bool { v > 5m/s }
+fn main() {
+    print(too_fast(0.5m/s))
+}
+```
+
+*Right:*
+
+```
+type Speed = -1m/s..=1m/s
+fn too_fast(v: Speed) -> bool { v > 0.8m/s }
+fn main() {
+    print(too_fast(0.5m/s))
+}
+```
+
 ## D050: Too many copies of one function
 
 A function that is written once for many types is built again for each type it is used with. This program would need more than there is room for, which is mostly a function that calls itself with a new type every time.

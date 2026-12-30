@@ -365,3 +365,47 @@ fn main() {
     print(longest(xs))
 }
 --- error D010 expected `[m/s]`, found `[Speed]`
+=== a stop that never comes
+type Speed = -1m/s..=1m/s
+fn main() {
+    let v: Speed = Speed.clamp(3m/s)
+    if v > 5m/s { print("stop") }
+}
+--- error D048 never true: what is on the left goes from -1 m/s to 1 m/s
+=== a rule that never says no
+type Speed = -1m/s..=1m/s
+motor fn drive(v: Speed)
+    when v <= 1m/s
+    off 0m/s
+fn main() { drive(0m/s) }
+--- error D048 it stops nothing
+=== a number on the left that is always smaller
+type Level = 0..=3
+fn main() {
+    let n = Level.clamp(7)
+    print(-1 < n)
+}
+--- error D048 what is on the right goes from 0 to 3
+=== an equal that can't be
+type Level = 0..=3
+fn main() {
+    let n = Level.clamp(7)
+    print(n == 4)
+}
+--- error D048 never true
+=== a question at the limit has two answers
+type Level = 0..=3
+const MOST = 3
+fn main() {
+    let n = Level.clamp(7)
+    print(n >= 3)
+    print(n < 3)
+    let fixed = 2
+    print(fixed > 1)
+    print(MOST > 2)
+}
+--- out
+true
+false
+true
+true
