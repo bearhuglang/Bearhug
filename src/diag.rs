@@ -91,7 +91,8 @@ impl Sources {
         let pad = " ".repeat(gutter);
         // keep tabs so the caret lines up with the source line
         let lead: String = src.chars().take(col - 1).map(|c| if c == '\t' { '\t' } else { ' ' }).collect();
-        let mut out = format!("error[{}]: {}\n", d.code, d.msg);
+        // without a number it is no mistake, only worth a look
+        let mut out = if d.code.is_empty() { format!("look: {}\n", d.msg) } else { format!("error[{}]: {}\n", d.code, d.msg) };
         out += &format!("{pad}--> {path}:{line}:{col}\n");
         out += &format!("{pad} |\n{line} | {src}\n{pad} | {lead}{}\n", "^".repeat(width));
         for n in &d.notes {

@@ -8,6 +8,7 @@ mod gen;
 mod hir;
 mod hug;
 mod lexer;
+mod look;
 mod lsp;
 mod machine;
 mod mcp;
@@ -510,7 +511,11 @@ fn start() {
     }
     if cmd == "check" {
         if !flags.contains("--json") {
-            println!("no mistakes");
+            let odd = look::over(&program, &src);
+            for d in &odd {
+                println!("{}", src.render(d));
+            }
+            println!("no mistakes{}", look::count(odd.len()));
         }
         return;
     }

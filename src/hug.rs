@@ -20,6 +20,8 @@ use std::process::{exit, Command, Output};
 /// What came out of the steps.
 struct Hug {
     mistakes: Option<String>,
+    /// What builds and looks odd.
+    odd: usize,
     passed: usize,
     failed: usize,
     /// What the tests printed, for when one of them failed.
@@ -278,12 +280,13 @@ fn folder(at: &Path, json: bool) -> ! {
 }
 
 fn look(file: &str, linked: &[String]) -> Hug {
-    let mut hug = Hug { mistakes: None, passed: 0, failed: 0, tests: String::new(), faults: Err("not tried".into()), untried: vec![], motors: vec![], print: String::new() };
+    let mut hug = Hug { mistakes: None, odd: 0, passed: 0, failed: 0, tests: String::new(), faults: Err("not tried".into()), untried: vec![], motors: vec![], print: String::new() };
     let check = me(&["check", file]);
     if !check.status.success() {
         hug.mistakes = Some(text(&check.stderr));
         return hug;
     }
+    hug.odd = text(&check.stdout).lines().filter(|l| l.starts_with("look: ")).count();
     hug.print = fingerprint(file, linked);
     hug.motors = motors(&text(&me(&["safety", file, "--json"]).stdout));
     let mut with = vec!["test", file];
@@ -332,7 +335,11 @@ impl Hug {
         if let Some(m) = &self.mistakes {
             return format!("{}\n\nʕ°ᴥ°ʔ  Let go. It doesn't build.\n", m.trim_end());
         }
-        let mut out = format!("{file}\n\n  code     no mistakes\n");
+        let odd = match self.odd {
+            0 => String::new(),
+            n => format!("{}: `bearhug check {file}`", crate::look::count(n)),
+        };
+        let mut out = format!("{file}\n\n  code     no mistakes{odd}\n");
         if self.failed > 0 {
             out = format!("{}\n\n{out}", self.tests.trim_end());
         }

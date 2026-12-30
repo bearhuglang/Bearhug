@@ -359,6 +359,8 @@ enum Kind {
 struct Found {
     src: Sources,
     errors: Vec<Diag>,
+    /// what builds and looks odd
+    odd: Vec<Diag>,
     /// the file could not be read, or bearhug itself broke on it
     failed: Option<String>,
     seen: Seen,
@@ -427,6 +429,9 @@ fn look(root: &Path, open: &HashMap<PathBuf, String>) -> Found {
                 }
             }
             f.errors = std::mem::take(&mut ck.errors);
+            if f.errors.is_empty() {
+                f.odd = crate::look::over(&program, &f.src);
+            }
             f.seen = *ck.seen.take().unwrap();
             f.consts = ck.consts.iter().map(|(n, e)| (n.clone(), e.ty.to_string())).collect();
             f.consts.extend(ck.settings.iter().map(|s| (s.name.clone(), s.value.ty.to_string())));
@@ -788,7 +793,7 @@ struct Server {
     shut: bool,
 }
 
-fn mistake(src: &Sources, d: &Diag) -> (usize, usize, String) {
+fn mistake(src: &Sources, d: &Diag, odd: bool) -> (usize, usize, String) {
     let text = &src.files[d.span.file as usize].1;
     let lo = (d.span.lo as usize).min(text.len());
     let mut hi = (d.span.hi as usize).min(text.len());
@@ -803,7 +808,11 @@ fn mistake(src: &Sources, d: &Diag) -> (usize, usize, String) {
     for n in &d.notes {
         message += &format!("\n{n}");
     }
-    let mut m = vec![("range".to_string(), range(text, lo, hi)), ("severity".to_string(), J::Num(1.0)), ("source".to_string(), self::text("bearhug")), ("message".to_string(), self::text(&message))];
+    let mut m = vec![("range".to_string(), range(text, lo, hi)), ("severity".to_string(), J::Num(if odd { 3.0 } else { 1.0 })), ("source".to_string(), self::text("bearhug")), ("message".to_string(), self::text(&message))];
+    // an editor shows what nobody uses in grey
+    if odd && d.msg.starts_with("nobody ") {
+        m.push(("tags".to_string(), J::List(vec![J::Num(1.0)])));
+    }
     if !d.code.is_empty() {
         m.push(("code".to_string(), self::text(d.code)));
     }
@@ -834,9 +843,9 @@ impl Server {
         let found = found.unwrap_or_else(|| Found { failed: Some("bearhug broke on this file. That is a bug in bearhug".into()), ..Found::default() });
         let mut now: HashMap<PathBuf, Mistakes> = HashMap::new();
         now.insert(key(root), (root.to_path_buf(), vec![]));
-        for d in &found.errors {
+        for (d, odd) in found.errors.iter().map(|d| (d, false)).chain(found.odd.iter().map(|d| (d, true))) {
             let path = PathBuf::from(&found.src.files[d.span.file as usize].0);
-            now.entry(key(&path)).or_insert_with(|| (path, vec![])).1.push(mistake(&found.src, d));
+            now.entry(key(&path)).or_insert_with(|| (path, vec![])).1.push(mistake(&found.src, d, odd));
         }
         if let Some(m) = &found.failed {
             let mut s = String::new();
