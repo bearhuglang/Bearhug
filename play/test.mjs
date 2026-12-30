@@ -100,6 +100,19 @@ async function main() {
                 '3 passed, 0 failed',
             ),
         },
+        'typo.bear': {
+            code: 1,
+            all: text(
+                "error[D047]: this line does nothing: its value isn't used",
+                ' --> typo.bear:8:24',
+                '  |',
+                '8 |         if left < 1m { speed == 0m/s }',
+                '  |                        ^^^^^^^^^^^^^',
+                '  = fix: `==` compares. To give `speed` a new value, write `speed = ...`',
+                '',
+                '1 mistake. `bearhug explain D047` says more',
+            ),
+        },
         'units.bear': {
             code: 1,
             all: text(
@@ -169,6 +182,10 @@ async function main() {
         const fixed = example('units.bear').replace('burn(4.45, 1s)', 'burn(4.45N, 1s)').replace('turn(400deg)', 'turn(Elbow.clamp(400deg))');
         const r = await bearhug(['run', 'units.bear'], { 'units.bear': fixed });
         assert.deepStrictEqual([r.all, r.code], [text('a push of 4.45 newton seconds', 'turning to 90.0 degrees'), 0]);
+    });
+    await it('typo.bear: with one `=` it stops', async () => {
+        const r = await bearhug(['run', 'typo.bear'], { 'typo.bear': example('typo.bear').replace('speed == 0m/s', 'speed = 0m/s') });
+        assert.deepStrictEqual([r.all.trim().split('\n').pop(), r.code], ['0 m to the wall, going 0 m/s', 0]);
     });
     await it('airlock.bear: fixed as its comment says, it runs', async () => {
         const fixed = example('airlock.bear').replace('on open_outer { outer = true }', 'on open_outer when !inner { outer = true }');

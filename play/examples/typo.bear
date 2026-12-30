@@ -1,0 +1,11 @@
+// One key too many, and this robot never stops. Press Check.
+
+type Speed = 0m/s..=1m/s
+
+fn main() {
+    var speed: Speed = 1m/s
+    for left in [3m, 2m, 1m, 0m] {
+        if left < 1m { speed == 0m/s }
+        print("{left} to the wall, going {speed}")
+    }
+}
