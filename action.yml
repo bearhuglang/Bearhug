@@ -1,0 +1,42 @@
+name: Hug robot code
+description: Checks every Bearhug program in a repository, runs its tests, and runs them again with each sensor broken.
+branding:
+  icon: heart
+  color: orange
+inputs:
+  path:
+    description: A folder or a file. Everything in the repository if you leave it out.
+    default: .
+  version:
+    description: A release such as v0.2.0. The newest one if you leave it out.
+    default: ""
+  bearhug:
+    description: A bearhug that is here already, so that nothing is downloaded.
+    default: ""
+runs:
+  using: composite
+  steps:
+    - name: get bearhug
+      if: inputs.bearhug == '' && runner.os != 'Windows'
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        export BEARHUG_HOME="$RUNNER_TEMP/bearhug" BEARHUG_BIN="$RUNNER_TEMP/bearhug-bin" BEARHUG_VERSION="${VERSION:-latest}"
+        sh "$GITHUB_ACTION_PATH/install.sh" | head -1
+        echo "$BEARHUG_BIN" >> "$GITHUB_PATH"
+    - name: get bearhug
+      if: inputs.bearhug == '' && runner.os == 'Windows'
+      shell: pwsh
+      env:
+        BEARHUG_VERSION: ${{ inputs.version }}
+      run: |
+        $env:BEARHUG_HOME = "$env:RUNNER_TEMP\bearhug"
+        & "$env:GITHUB_ACTION_PATH\install.ps1"
+        "$env:RUNNER_TEMP\bearhug" >> $env:GITHUB_PATH
+    - name: hug
+      shell: bash
+      env:
+        WHERE: ${{ inputs.path }}
+        BEARHUG: ${{ inputs.bearhug || 'bearhug' }}
+      run: bash "$GITHUB_ACTION_PATH/.github/hug.sh"

@@ -38,6 +38,39 @@ jobs:
       - run: ./target/release/bearhug run examples/reach.bear examples/reach.c
       - run: node editors/vscode/test.js target/release/bearhug
         if: runner.os != 'Windows'
+  # action.yml, the way another repository uses it
+  action:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: cargo build --release
+      - name: with the bearhug that was just built
+        uses: ./
+        with:
+          path: examples
+          bearhug: ./target/release/bearhug
+      - name: with a mistake in it
+        shell: bash
+        run: |
+          mkdir wrong && printf 'type Speed = 0m/s..=1m/s\nfn main() {\n    let v: Speed = 9m/s\n}\n' > wrong/fast.bear
+      - uses: ./
+        id: wrong
+        continue-on-error: true
+        with:
+          path: wrong
+          bearhug: ./target/release/bearhug
+      - name: that one has to fail
+        if: steps.wrong.outcome != 'failure'
+        run: exit 1
+      - name: with the newest release
+        uses: ./
+        with:
+          path: examples/dock.bear
   chip:
     runs-on: ubuntu-latest
     timeout-minutes: 20
