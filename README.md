@@ -222,7 +222,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: bearhuglang/Bearhug@main
+      - uses: bearhuglang/Bearhug@v0.3.0
 ```
 
 When something does go wrong on the robot, `--record` keeps everything the
