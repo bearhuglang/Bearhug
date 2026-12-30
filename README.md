@@ -148,13 +148,18 @@ These are real messages from the compiler.
 | Mixed up units | `2m + 4s` | `+` needs the same unit on both sides: left is in `m`, right is in `s` |
 | Too much for the machine | `winch(250N)` | 250 N is outside `Pull`, which goes from 0 N to 200 N |
 | A reading that could be anything | `winch(lever())` | this value could be outside `Pull` |
+| Comparing where you meant to stop | `speed == 0m/s` | this line does nothing: its value isn't used |
+| A stop that can never come | `if speed > 5m/s` | this is never true: what is on the left goes from 0 m/s to 1 m/s |
 | A camera's position given to the arm | `grab(box)` | expected `point in Base`, found `point in Camera` |
 | A motor with no way to stop | no `off` line | what should `saw` do when the program ends or crashes? |
 | Two things that must never meet | `never hand_in && closed` | can happen, and here are the steps that lead there |
 
+What builds and still looks odd gets a hint and no error: a reading nobody uses, a
+test that checks nothing, the same question twice.
+
 Most messages also say how to fix it. Each one has a number, and
 `bearhug explain D020` tells you what it means, with a program that has the mistake
-and one that doesn't. All 81 are on [one page](docs/mistakes.md).
+and one that doesn't. All 82 are on [one page](docs/mistakes.md).
 
 ## Rules that stay on
 
@@ -205,6 +210,20 @@ quiet, frozen or jumping around, and shows you the runs worth a look.
 small record with the fingerprint of the code and what came out of its tests. On
 any other computer, `bearhug verify dock.hug` does it all again. It says no when
 the code was changed, down to one space, and when the record was.
+
+**Hug every push.** This file in your own repository, `.github/workflows/hug.yml`,
+hugs every program in it on GitHub and puts each mistake next to the line that has it:
+
+```yaml
+name: hug
+on: [push, pull_request]
+jobs:
+  hug:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bearhuglang/Bearhug@main
+```
 
 When something does go wrong on the robot, `--record` keeps everything the
 program saw, and `bearhug replay` plays that run again at your desk.
