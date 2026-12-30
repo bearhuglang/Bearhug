@@ -93,6 +93,9 @@ let v = if up { 0.5m/s } else { -0.5m/s }
 belt(v)                             // both fit `Speed`, so nothing to clamp
 ```
 
+A question that the limits have answered already doesn't build: with a `Volume`,
+`v > 20` is never true, so what waits for it never happens.
+
 What is worked out from a value with limits is a plain value again, `v * 0.5`
 as much as `v + step`, and goes back through `clamp` or `check`. `min` and
 `max` of two values that have limits keep them. A list of them stays one: a
@@ -1896,6 +1899,11 @@ It ends with `Hugged` and 0 when there is no mistake and every test passes, and
 with `Let go`, the reason and 1 when not. A program without tests is let go
 too: nobody has tried it. Runs to look at don't change the verdict, because a
 marked run is a question for you and not a mistake.
+
+`no mistakes, 1 to look at` means that something builds and looks odd, and
+`bearhug check lift.bear` shows it: a value, a sensor or a function that nobody
+uses, a test without an `assert`, the same question twice, a loop that is slower
+than the time around it. A name that starts with `_` says that it's fine.
 
 - C files that the tests need come after the program, as with `bearhug test`.
   The broken sensors are then left out, and it says so.
