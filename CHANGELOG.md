@@ -10,6 +10,24 @@
   `Speed.clamp(...)` whose answer nobody keeps. Where you do mean it, write
   `let _ = ...`.
 
+**Another one, D048: a question with one answer**
+
+- `if v > 5m/s { stop() }` where `v` can't go above 1 m/s is a stop that never
+  comes, and `when v <= 1m/s` is a rule that never says no. Bearhug knows the limits,
+  so it knows the answer, and neither builds.
+
+**Worth a look**
+
+- `check`, `hug` and your editor point at what builds and still looks odd: a reading
+  that nobody uses, a test without an `assert`, the same question twice, two ways that
+  do the same, a loop that is slower than the time it gets. `check` ends with "no
+  mistakes, 1 to look at". None of it stops a build.
+
+**In your own repository**
+
+- `uses: bearhuglang/Bearhug@main` in a GitHub workflow hugs every program in the
+  repository and puts each mistake next to its line.
+
 **Hugbert**
 
 - `examples/hugbert.bear` is the program of our first robot. He drives up to you,
@@ -33,7 +51,8 @@
 - A mistake in a block inside brackets could make the line after it look like a
   part of the same expression.
 
-These came up by throwing 230,000 programs with random mistakes at the compiler.
+These came up by throwing 230,000 programs with random mistakes at the compiler. The
+formatter got 37,000 programs with a shaken-up layout, and broke none of them.
 
 ## 0.2.0
 
