@@ -61,7 +61,10 @@ function activate(context) {
         (method, params) => {
             if (method !== 'textDocument/publishDiagnostics') return;
             const list = params.diagnostics.map((m) => {
-                const d = new vscode.Diagnostic(range(m.range), m.message, vscode.DiagnosticSeverity.Error);
+                // what builds and only looks odd is no error, and what nobody uses is grey
+                const odd = m.severity > 1;
+                const d = new vscode.Diagnostic(range(m.range), m.message, vscode.DiagnosticSeverity[odd ? 'Information' : 'Error']);
+                if (m.tags && m.tags.includes(1)) d.tags = [vscode.DiagnosticTag.Unnecessary];
                 d.source = 'bearhug';
                 d.code = m.code;
                 return d;

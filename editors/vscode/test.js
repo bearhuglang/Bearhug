@@ -172,7 +172,8 @@ const vscode = {
         }
     },
     TextEdit: { replace: (range, text) => ({ range, text }) },
-    DiagnosticSeverity: { Error: 0 },
+    DiagnosticSeverity: { Error: 0, Information: 2 },
+    DiagnosticTag: { Unnecessary: 1 },
     Uri: { file: uri, parse: (text) => uri(url.fileURLToPath(text)) },
     languages: {
         createDiagnosticCollection: () => ({ set: (uri, list) => shown.set(uri.fsPath, list), delete: (uri) => shown.delete(uri.fsPath), clear: () => shown.clear(), dispose() {} }),
@@ -314,7 +315,12 @@ const hw = path.join(dir, 'hw.bear');
     vscode.workspace.textDocuments = [b, { languageId: 'c', uri: uri(path.join(dir, 'x.c')) }];
     calls.open(b);
     await soon(() => shown.has(bad) && shown.get(bad).length === 1);
+    // it builds, and nobody uses `d`: that is a hint in grey, and no error
     type(b, 'fn main() {\n    let d = 5m + 3m\n}\n');
+    await soon(() => shown.get(bad).length === 1 && shown.get(bad)[0].severity === 2);
+    assert.ok(shown.get(bad)[0].message.startsWith('nobody uses `d`'));
+    assert.deepStrictEqual(shown.get(bad)[0].tags, [1]);
+    type(b, 'fn main() {\n    let d = 5m + 3m\n    print(d)\n}\n');
     await soon(() => shown.get(bad).length === 0);
     file('stops.now', '');
     await soon(() => calls.warned.length === 1);
