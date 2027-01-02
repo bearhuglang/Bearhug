@@ -1,5 +1,42 @@
 # Changes
 
+## 0.4.0
+
+**See what your robot did**
+
+- `bearhug draw file.bear` shows every test as a chart over time, right in the terminal:
+  what each sensor read, what each motor got, what the program said, and which rule
+  stopped what. `-o test.svg` makes a picture of it.
+- `bearhug draw run.rec` does the same with a recorded run of a real robot. It needs
+  only the recording, which now keeps the units, the rules and what was printed.
+  Recordings from before still play and can be drawn.
+
+**Mistakes that fix themselves**
+
+- `bearhug fix file.bear` makes the changes that are sure to be the right ones, and prints
+  each of them: a typo in a name, `==` for `=`, `let` for `var`, a missing `.copy()`, a speed
+  that has to be limited. It never guesses a unit, a limit or a rule.
+- The same changes are behind the light bulb in your editor, in `--json` as `edit`, and
+  behind a button in the playground.
+
+**Two more classics**
+
+- `sleep(-1s)` and `within -1s` no longer build.
+- `if distance == 30cm` gets a hint: a measured distance is almost never exactly
+  30 cm, so that robot drives on.
+
+**For AI agents**
+
+- `bearhug mcp` has an eighth tool, `draw`. An agent that can't see the robot can read the
+  chart.
+
+**The website**
+
+- The playground draws Hugbert's tests. Change his rules and watch the lines move.
+
+Before this went out, 55,000 programs with random mistakes went through `fix` and `draw`.
+`fix` mended 6,130 of them, and every one of those builds.
+
 ## 0.3.0
 
 **A new mistake, D047: a line that does nothing**

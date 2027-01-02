@@ -18,7 +18,7 @@ It is not in the marketplace yet. To use it, copy this folder into the folder
 where VS Code keeps its extensions, and start VS Code again:
 
 ```sh
-cp -r editors/vscode ~/.vscode/extensions/bearhug-lang.bearhug-0.3.0
+cp -r editors/vscode ~/.vscode/extensions/bearhug-lang.bearhug-0.4.0
 ```
 
 Three commands are in the command palette: `Bearhug: Run the tests of this file`,

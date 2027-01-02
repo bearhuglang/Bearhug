@@ -34,7 +34,7 @@ const RUNTIME: &str = include_str!("../runtime/bearhug.h");
 const GUIDE: &str = include_str!("../docs/guide.md");
 
 const HELP: &str = "\
-bearhug 0.3.0
+bearhug 0.4.0
 
 start here
   bearhug new rover                 a folder with a small robot that works already
