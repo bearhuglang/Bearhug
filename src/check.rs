@@ -1644,6 +1644,12 @@ impl Checker {
         if v.ty != s {
             return err_hint("D011", v.span, format!("{what} is a time, found `{}`", v.ty), "for example `10ms`");
         }
+        // `every` says itself that its period can't be zero either
+        if let (Some(Const::F(t)), true) = (fold(&v), what != "the period") {
+            if t < 0.0 {
+                return err("D009", v.span, format!("{what} can't be less than no time at all"));
+            }
+        }
         Ok(v)
     }
 

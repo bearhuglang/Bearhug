@@ -28,6 +28,8 @@ fn says_it() {
         ("twice", format!("fn main() {{\n    let a = 1\n    if a > 0 {{ print(1) }} else if  a > 0 {{ print(2) }}\n{use_it}}}\n"), "line 8 asks the same"),
         ("ways", format!("fn main() {{\n    let a = 1\n    if a > 0 {{ print(1) }} else {{ print(1) }}\n{use_it}}}\n"), "it does the same whether"),
         ("late", format!("fn main() {{\n    within 10ms {{\n        every 20ms {{ if room() == none {{ break }} }}\n    }} else {{ }}\n{use_it}}}\n"), "the 10ms around this loop are over"),
+        ("exact", format!("fn main() {{\n    let gap = room() else {{ return }}\n    if gap == 30cm {{ print(1) }}\n{use_it}}}\n"), "`gap` is measured, so it is almost never exactly 30cm"),
+        ("turned", format!("fn main() {{\n    if let gap = room() {{ if -2m != gap {{ print(1) }} }}\n{use_it}}}\n"), "`gap` is measured, so it is almost always something else than -2m"),
         ("test", "test \"nothing\" { given room() = 1m }\n".to_string(), "this test has no `assert`"),
     ] {
         let (good, said) = check(name, &program);
@@ -52,9 +54,16 @@ fn main() {
     if near() { print(n) } else if near() { print(n + 1) }
     print(near() == near())
     if !drive(-0.1m/s) { print(\"no\") }
+    // zero can be exact, one reading can be the same as the last, and a number that is counted is exact
+    let gap = room() else 0m
+    if gap == 0m || gap == (room() else 1m) { print(1) }
+    var half = gap
+    half = 2m
+    if half == 2m { print(1) }
 }
 test \"by way of another\" {
     given room() = 2m
+    assert (room() else 0m) == 2m
     holds(!near())
 }
 ",

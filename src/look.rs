@@ -4,6 +4,7 @@
 
 use crate::ast::*;
 use crate::diag::{Diag, Edit, Sources, Span};
+use std::collections::HashSet;
 
 /// The end of "no mistakes", when there is something to look at.
 pub fn count(n: usize) -> String {
@@ -12,16 +13,23 @@ pub fn count(n: usize) -> String {
 
 pub fn over(p: &Program, src: &Sources) -> Vec<Diag> {
     let texts: Vec<String> = src.files.iter().map(|f| bare(&f.1)).collect();
-    let mut o = Over { texts, src, odd: vec![] };
+    let number = |t: &TyEx| matches!(t, TyEx::Qty(_)) || matches!(t, TyEx::Name(n, ..) if n == "float");
+    let sensors = p.funcs.iter().filter(|f| matches!(f.role, Role::Sensor(_)) && (number(&f.ret) || matches!(&f.ret, TyEx::Opt(t) if number(t)))).map(|f| f.name.clone()).collect();
+    let mut o = Over { texts, src, odd: vec![], sensors, measured: HashSet::new() };
     // what a library offers and nobody takes is no news, so it's only the file with `main`
     let asked = p.funcs.iter().find(|f| f.name == "main").map(|f| f.span.file);
-    for f in p.funcs.iter().filter(|f| matches!(f.role, Role::Plain | Role::Export) && !f.ext && f.machine.is_none()).chain(&p.tests) {
+    for f in p.funcs.iter().filter(|f| matches!(f.role, Role::Plain | Role::Export) && !f.ext && f.machine.is_none()) {
+        o.measured.clear();
         o.block(&f.body);
     }
     for a in p.machines.iter().flat_map(|m| &m.actions) {
         o.block(&a.body);
     }
+    // a test says itself what is measured, so there it can be exact
+    o.sensors.clear();
+    o.measured.clear();
     for t in &p.tests {
+        o.block(&t.body);
         o.test(t, p);
     }
     if let Some(file) = asked {
@@ -91,6 +99,9 @@ struct Over<'a> {
     texts: Vec<String>,
     src: &'a Sources,
     odd: Vec<Diag>,
+    /// The sensors that measure something, and the variables that hold what one gave.
+    sensors: HashSet<String>,
+    measured: HashSet<String>,
 }
 
 impl Over<'_> {
@@ -137,6 +148,11 @@ impl Over<'_> {
             match s {
                 Stmt::Let { name, value, span, .. } => {
                     self.expr(value);
+                    if self.measures(value) {
+                        self.measured.insert(name.clone());
+                    } else {
+                        self.measured.remove(name);
+                    }
                     let line = Span { hi: value.span.lo.max(span.hi), ..*span };
                     let rest = Span { lo: value.span.hi, hi: b.span.hi, ..b.span };
                     if plain(name) && value.span.file == b.span.file && words(self.at(line), name) == 1 && rest.lo < rest.hi && words(self.at(rest), name) == 0 {
@@ -150,6 +166,9 @@ impl Over<'_> {
                 Stmt::Assign { place, op, value, span } => {
                     self.expr(place);
                     self.expr(value);
+                    if let EK::Ident(n) = &place.kind {
+                        self.measured.remove(n);
+                    }
                     let (a, b) = (self.tight(place.span), self.tight(value.span));
                     if op.is_none() && a == b && !a.is_empty() && place.span != value.span && !a.contains('(') {
                         self.say(*span, format!("`{a}` gets the value that it has already"), "one of the two was meant to be something else".into());
@@ -204,6 +223,16 @@ impl Over<'_> {
                 self.expr(a);
                 self.expr(b);
                 let (x, y) = (self.tight(a.span), self.tight(b.span));
+                // zero can be exact: a wheel that stands still
+                let fixed = |e: &Expr| {
+                    let e = if let EK::Un("-", e) = &e.kind { e } else { e };
+                    matches!(e.kind, EK::Qty(v, _) | EK::Float(v) if v != 0.0)
+                };
+                if let ("==" | "!=", Some((m, n))) = (*op, [(a, b), (b, a)].into_iter().find(|(m, n)| self.measures(m) && fixed(n))) {
+                    let (m, n) = (self.at(m.span).trim().to_string(), self.at(n.span).trim().to_string());
+                    let what = if *op == "==" { format!("it is almost never exactly {n}") } else { format!("it is almost always something else than {n}") };
+                    self.say(e.span, format!("`{m}` is measured, so {what}"), format!("ask if it is close: `abs(... - {n}) < ...`, or use `<` or `>`"));
+                }
                 // a call may give something else the second time, and `x != x` asks for NaN
                 if x == y && !x.is_empty() && a.span != b.span && !x.contains('(') && !x.starts_with(|c: char| c.is_ascii_digit()) && matches!(*op, "==" | "<" | ">" | "<=" | ">=" | "&&" | "||" | "-" | "/") {
                     self.say(e.span, format!("both sides of `{op}` are `{x}`"), "one of the two was meant to be something else".into());
@@ -233,8 +262,11 @@ impl Over<'_> {
                 }
                 self.again(c, b.as_ref());
             }
-            EK::IfLet(_, c, a, b) => {
+            EK::IfLet(n, c, a, b) => {
                 self.expr(c);
+                if self.measures(c) {
+                    self.measured.insert(n.clone());
+                }
                 self.block(a);
                 b.iter().for_each(|b| self.block(b));
             }
@@ -261,6 +293,16 @@ impl Over<'_> {
                 self.expr(a);
                 self.block(b);
             }
+        }
+    }
+
+    /// Is this what a sensor gave?
+    fn measures(&self, e: &Expr) -> bool {
+        match &e.kind {
+            EK::Call(f, _) => matches!(&f.kind, EK::Ident(n) if self.sensors.contains(n)),
+            EK::Ident(n) => self.measured.contains(n),
+            EK::Else(a, _) | EK::To(a, ..) => self.measures(a),
+            _ => false,
         }
     }
 
