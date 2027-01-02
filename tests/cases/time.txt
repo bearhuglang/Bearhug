@@ -192,6 +192,21 @@ fn main() {
     every p { break }
 }
 --- panic longer than zero
+=== a pause of less than nothing
+fn main() { sleep(-1s) }
+--- error D009 a pause can't be less than no time at all
+=== a time limit of less than nothing
+fn main() { within 1s - 2s { print("no") } else {} }
+--- error D009 a time limit can't be less than no time at all
+=== a pause that turns out to be less than nothing is none
+fn main() {
+    var d = 1s
+    d -= 3s
+    sleep(d)
+    print("on time")
+}
+--- out
+on time
 === together: each loop keeps its own time
 fn main() {
     var order = ""

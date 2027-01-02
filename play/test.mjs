@@ -423,6 +423,23 @@ async function main() {
         assert.deepStrictEqual([r.out, r.code], [text('fn main() {', '    print(1 + 1)', '}'), 0]);
     });
 
+    await it('the fix button: a program with a typo goes in, and comes out right', async () => {
+        const typo = example('typo.bear');
+        const r = await bearhug(['fix', '-'], {}, { stdin: typo });
+        assert.deepStrictEqual([r.out, r.code], [typo.replace('speed == 0m/s', 'speed = 0m/s'), 0]);
+        assert.match(r.err, /^line \d+: Write one `=`/);
+    });
+
+    await it('the chart of every test, as a picture', async () => {
+        const file = { 'pump.bear': example('pump.bear') };
+        const r = await bearhug(['draw', '--svg', '--narrow', 'pump.bear'], file);
+        assert.deepStrictEqual([r.err, r.code], ['', 0]);
+        assert.match(r.out, /^<svg [^>]*viewBox="0 0 600 [\d.]+"[^]*<\/svg>\n$/);
+        // the page lets only these in
+        assert.deepStrictEqual([...new Set(r.out.match(/<\w+/g))].sort(), ['<circle', '<g', '<path', '<rect', '<svg', '<text']);
+        assert.doesNotMatch(r.out, / (on\w+|href|style)=/);
+    });
+
     await it('nothing is written: the files are only read', async () => {
         const r = await bearhug(['fmt', 'messy.bear'], { 'messy.bear': 'fn main(){\nprint( 1+1 )\n}\n' });
         assert.match(r.err, /^can't write messy\.bear: /);
