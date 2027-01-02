@@ -33,6 +33,7 @@ development, grants for people who build with Bearhug, and a robot of our own.
 - [What it catches](#what-it-catches)
 - [Rules that stay on](#rules-that-stay-on)
 - [Test without a robot](#test-without-a-robot)
+- [See what your robot did](#see-what-your-robot-did)
 - [Use it with the code you have](#use-it-with-the-code-you-have)
 - [How fast it is](#how-fast-it-is)
 - [Where it is today](#where-it-is-today)
@@ -157,7 +158,19 @@ These are real messages from the compiler.
 What builds and still looks odd gets a hint and no error: a reading nobody uses, a
 test that checks nothing, the same question twice.
 
-Most messages also say how to fix it. Each one has a number, and
+Most messages also say how to fix it, and where there is only one way,
+`bearhug fix` does it for you:
+
+```
+rover.bear:12: Write one `=`, which gives it the new value
+    speed = gap / 2s
+rover.bear:14: Limit it with `Speed.clamp(...)`
+    drive(Speed.clamp(speed))
+
+2 changes, and no mistakes left
+```
+
+Your editor has the same changes behind its light bulb. Each mistake has a number, and
 `bearhug explain D020` tells you what it means, with a program that has the mistake
 and one that doesn't. All 82 are on [one page](docs/mistakes.md).
 
@@ -225,8 +238,22 @@ jobs:
       - uses: bearhuglang/Bearhug@v0.3.0
 ```
 
-When something does go wrong on the robot, `--record` keeps everything the
-program saw, and `bearhug replay` plays that run again at your desk.
+## See what your robot did
+
+`bearhug draw` turns a test, or a recorded run of the real thing, into a chart: what
+every sensor read, what every motor got, what the program said, and which rule
+stepped in.
+
+<img src="assets/draw.svg" alt="A chart of Hugbert giving a hug: he drives up to you, asks, squeezes harder while the heart on his chest is pressed, and lets go the moment it isn't. The rule that stopped him is written at the top." width="100%">
+
+```sh
+bearhug draw hugbert.bear             # every test, right in your terminal
+bearhug draw hugbert.bear -o hug.svg  # the same as a picture
+bearhug draw run.rec                  # a run you recorded with --record
+```
+
+When something goes wrong on the robot, `--record` keeps everything the program
+saw. Look at the chart, then play that run again at your desk with `bearhug replay`.
 
 ## Use it with the code you have
 
@@ -243,7 +270,7 @@ Every one of these works on a file in [examples](examples).
 | ROS 2 | `bearhug ros2 base.bear` | a package, with sensors and motors as topics |
 | A simulator | `bearhug sim lift.bear` | the same program, driven from Python |
 | A microcontroller | `bearhug mcu gripper.bear` | C that needs no operating system |
-| An editor | `bearhug lsp` | mistakes while you type ([setup](editors)) |
+| An editor | `bearhug lsp` | mistakes while you type, and one click that fixes them ([setup](editors)) |
 | An AI agent | `bearhug mcp` | check, test and guide as tools ([setup](agents)) |
 
 ## How fast it is

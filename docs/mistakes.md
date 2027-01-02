@@ -152,7 +152,8 @@ fn main() {
 
 ## D009: Numbers that can't work
 
-The range is empty, the period is zero, or something is divided by zero.
+The range is empty, the period is zero, a pause is less than nothing, or something
+is divided by zero.
 
 *Wrong:*
 

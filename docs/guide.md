@@ -2033,6 +2033,46 @@ it takes that sensor back. Only the sensors come from the recording. What the
 run read from a file or received from the network or a port is given by the
 test itself, with `given file`, `given tcp` and `given serial`.
 
+## A chart of what happened
+
+```
+bearhug draw dock.bear                # every test, in the terminal
+bearhug draw dock.bear -o dock.svg    # the same as a picture
+bearhug draw run.rec                  # a recorded run of the real robot
+```
+
+A test that fails says which `assert` didn't hold. What the robot did on the way
+there is in its chart: a line for every sensor that the program asked and every
+motor that it gave something, from the start of the test to its end.
+
+```
+it stops when the height sensor goes quiet: passed, 200 ms
+  gate_closed  ████████████████████████████████████████████████  always true
+  height       ▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅▅????????????????????????  1 m
+  lift         ████████████████████████▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁  0 to 0.3 m/s
+       100 ms  lift stopped by: when v <= 0m/s || height() < 3m
+```
+
+- Each line goes from its lowest value to its highest, which stand at its end. The
+  line of a motor always has zero in it. `█` and `·` are `true` and `false`, and
+  `?` is no reading.
+- A sensor changes in the chart where the program read something else. What it
+  would have read in between, nobody asked.
+- Under the lines is what the program printed, which rule stopped which motor, and
+  where the test failed, each with its time. A program that goes on asking a
+  motor that is stopped hears no each time. That is one stop, and one that comes
+  again later is counted.
+- `-o name.svg` and `--svg` make a picture, and `--narrow` makes it half as wide,
+  for a phone. Tests without a motor or a sensor are left out of it.
+- It ends with 1 when a test failed, as `bearhug test` does. Tests that need a
+  built program, because they call C code or play a recording, can't be drawn.
+
+A recording has all of this in it, so its chart needs neither the program nor the
+C file. What the program printed, the units and the rules are in recordings made
+with 0.4.0 or newer. An older one still has its numbers. The chart of a run that
+crashed, was stuck or was stopped from outside says so, and ends with 1 when it
+didn't come to a good end.
+
 ## A whole program
 
 ```
@@ -2138,6 +2178,9 @@ bearhug hug file.bear              check, test, break the sensors, list the moto
 bearhug check file.bear            look for mistakes, and build nothing
 bearhug test file.bear             run the tests, without a robot
 bearhug test file.bear --faults    and each test again with one sensor gone wrong
+bearhug draw file.bear             what the robot does in every test, as a chart
+bearhug draw run.rec               what it did in a recorded run
+bearhug fix file.bear              make the changes that are sure to put a mistake right
 bearhug safety file.bear           every motor with its rules, on one page
 bearhug run file.bear hw.c         build and run, with the C file of the robot
 bearhug run file.bear hw.c -- speed=0.1rad/s  the same, with a setting
@@ -2152,7 +2195,7 @@ bearhug ros2 file.bear             write a ROS 2 package with the program as a n
 bearhug sim file.bear              build it for a simulator: motors, sensors and clock from Python
 bearhug fmt file.bear              put a file into the layout of this page
 bearhug lsp                      a language server, for an editor
-bearhug mcp                      tools for an AI agent: check, test, faults, safety, fmt, replay, guide
+bearhug mcp                      tools for an AI agent: check, test, draw, faults, safety, fmt, replay, guide
 bearhug guide                    print this page
 ```
 
@@ -2161,7 +2204,9 @@ them, and `--direct` runs them without building or says why it can't. "Tests"
 has the rest.
 
 `--json` prints every mistake as one line with `code`, `message`, `file`, `line`,
-`col`, where it ends (`end_line`, `end_col`) and `fix`. `--release` optimises,
+`col`, where it ends (`end_line`, `end_col`) and `fix`, which is the advice in words.
+Where there is only one change that puts it right, `edit` has it: what it does
+in `says`, and in `parts` each place with the `text` that goes there. `--release` optimises,
 and no longer checks whole numbers for overflow. An index is still looked at
 every time. Only where a `for` over a range asks a list for item `i`, `i + k`
 or `i - k`, and nothing in the loop can change the list or `k`, the first and
@@ -2173,6 +2218,26 @@ processor can. Some loops with floats get faster, one of ours by three
 quarters, and the last digit can then differ from another machine and from
 the tests. `--host-clock` takes the time from two C functions, `bearhug_now` and
 `bearhug_sleep`.
+
+`bearhug fix arm.bear` makes those changes in the file, one after the other until none
+is left, and prints each one with its line:
+
+```
+arm.bear:12: Write one `=`, which gives it the new value
+    speed = gap / 2s
+arm.bear:14: Limit it with `Speed.clamp(...)`
+    drive(Speed.clamp(speed))
+
+2 changes, and no mistakes left
+```
+
+It knows a name that is nearly right, `==` in place of `=`, `let` where a variable
+changes, a missing `mut`, `.copy()` or `()`, a whole number between measurements and
+a value that has to be limited. It never guesses a unit, a limit or a rule: those
+stay for you, and it ends with 1 as long as a mistake is left. It changes only the
+file it is given. Read what it did before a robot moves: it makes a program
+build, and can't know what you meant. `bearhug fix -` reads a program on stdin and
+prints it, and says on stderr what it did.
 
 `bearhug fmt arm.bear hand.bear` rewrites each file in one layout, the one on this
 page: four spaces for every bracket that is open, the `when`, `off`, `fresh`
@@ -2190,8 +2255,8 @@ the layout and exits with 1 if there are any, for a check before a commit.
 
 `bearhug lsp` speaks the Language Server Protocol over its input and output. An
 editor that starts it gets the mistakes in a file while it is typed, the type
-of what the cursor is on, with its unit and its frame, and the place where a
-name is declared. It reads the text from the editor and not from the disk, so
+of what the cursor is on, with its unit and its frame, the place where a
+name is declared, and the changes of `bearhug fix` for the mistake it is on. It reads the text from the editor and not from the disk, so
 nothing has to be saved first.
 
 `bearhug mcp` gives the compiler to an AI agent as tools. It speaks the Model
@@ -2202,16 +2267,17 @@ client starts it with a config like this:
 {"mcpServers":{"bearhug":{"command":"bearhug","args":["mcp"]}}}
 ```
 
-There are seven tools. `check` looks for mistakes in a file or in a program
+There are eight tools. `check` looks for mistakes in a file or in a program
 given as text, and answers with one line of JSON for each, as `--json` prints
-them. `test` runs the tests and gives back what they printed. `faults` runs
+them. `test` runs the tests and gives back what they printed. `draw` gives the chart
+of every test, or of a recorded run, in letters. `faults` runs
 them with `--faults`. `safety` gives the page of `bearhug safety` as JSON. `fmt` gives a program back in the layout of
 this page. `guide` gives this page, or one
 section of it by the name of its heading. `replay` plays a recording.
 
 No tool runs a program: a program can read files and open sockets, and tests
 and replays can't. Each tool starts `bearhug` again, so a test that never ends
-costs one answer. `test` and `replay` are stopped after 60 seconds, the others
+costs one answer. `test`, `faults`, `draw` and `replay` are stopped after 60 seconds, the others
 after 20. A program given as text stands alone, so a `use` line finds no file:
 give the path of a program that has more than one file. A path is a `.bear` file.
 The server takes one message at a time, and it was tried by hand against the
