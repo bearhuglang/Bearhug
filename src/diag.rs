@@ -18,12 +18,68 @@ pub struct Diag {
     pub span: Span,
     pub hint: Option<String>,
     pub notes: Vec<String>,
+    pub edit: Option<Edit>,
+}
+
+/// The change that puts a mistake right, where there is only one.
+#[derive(Clone, Debug)]
+pub struct Edit {
+    pub says: String,
+    pub parts: Vec<Change>,
+}
+
+/// What is there now, without the spaces around it, and what goes in its place.
+#[derive(Clone, Debug)]
+pub struct Change {
+    pub span: Span,
+    pub old: String,
+    pub new: String,
+}
+
+impl Edit {
+    /// `old` becomes `new`.
+    pub fn swap(span: Span, old: &str, new: &str) -> Edit {
+        Edit::at(format!("Change `{old}` to `{new}`"), span, old, new)
+    }
+
+    pub fn at(says: impl Into<String>, span: Span, old: &str, new: &str) -> Edit {
+        Edit { says: says.into(), parts: vec![Change { span, old: old.into(), new: new.into() }] }
+    }
+
+    /// Something goes in front of a piece of the program, something behind it, or both.
+    pub fn wrap(says: impl Into<String>, span: Span, before: &str, after: &str) -> Edit {
+        let put = |at: u32, new: &str| Change { span: Span { lo: at, hi: at, ..span }, old: String::new(), new: new.into() };
+        let both = [put(span.lo, before), put(span.hi, after)];
+        Edit { says: says.into(), parts: both.into_iter().filter(|p| !p.new.is_empty()).collect() }
+    }
+
+    pub fn copy(span: Span) -> Edit {
+        Edit::wrap("Take a copy with `.copy()`", span, "", ".copy()")
+    }
+}
+
+/// Puts an edit on a mistake that is on its way out.
+pub trait Fixed {
+    fn fixed(self, edit: Edit) -> Self;
+}
+
+impl Fixed for Box<Diag> {
+    fn fixed(mut self, edit: Edit) -> Self {
+        self.edit = Some(edit);
+        self
+    }
+}
+
+impl<T> Fixed for Res<T> {
+    fn fixed(self, edit: Edit) -> Self {
+        self.map_err(|d| d.fixed(edit))
+    }
 }
 
 pub type Res<T> = Result<T, Box<Diag>>;
 
 pub fn diag(code: &'static str, span: Span, msg: impl Into<String>) -> Box<Diag> {
-    Box::new(Diag { code, msg: msg.into(), span, hint: None, notes: vec![] })
+    Box::new(Diag { code, msg: msg.into(), span, hint: None, notes: vec![], edit: None })
 }
 
 pub fn err<T>(code: &'static str, span: Span, msg: impl Into<String>) -> Res<T> {
@@ -76,6 +132,12 @@ impl Sources {
         out
     }
 
+    /// The edit of a mistake, if the program has there what the edit thinks it has.
+    pub fn edit<'a>(&self, d: &'a Diag) -> Option<&'a Edit> {
+        let there = |p: &Change| self.files.get(p.span.file as usize).and_then(|f| f.1.get(p.span.lo as usize..p.span.hi as usize)).is_some_and(|t| t.trim() == p.old);
+        d.edit.as_ref().filter(|e| e.parts.iter().all(there))
+    }
+
     pub fn loc(&self, s: Span) -> String {
         format!("{}:{}", self.files[s.file as usize].0, self.line_col(s).0)
     }
@@ -109,8 +171,15 @@ impl Sources {
         // where it ends, for an editor that underlines it
         let (end_line, end_col) = self.line_col(Span { lo: d.span.hi.max(d.span.lo), ..d.span });
         let notes: Vec<String> = d.notes.iter().map(|n| quote(n)).collect();
+        let edit = self.edit(d).map_or("null".to_string(), |e| {
+            let parts = e.parts.iter().map(|p| {
+                let ((line, col), (end_line, end_col)) = (self.line_col(p.span), self.line_col(Span { lo: p.span.hi, ..p.span }));
+                format!("{{\"line\":{line},\"col\":{col},\"end_line\":{end_line},\"end_col\":{end_col},\"text\":{}}}", quote(&p.new))
+            });
+            format!("{{\"says\":{},\"parts\":[{}]}}", quote(&e.says), parts.collect::<Vec<_>>().join(","))
+        });
         format!(
-            "{{\"code\":{},\"message\":{},\"file\":{},\"line\":{line},\"col\":{col},\"end_line\":{end_line},\"end_col\":{end_col},\"fix\":{},\"notes\":[{}]}}",
+            "{{\"code\":{},\"message\":{},\"file\":{},\"line\":{line},\"col\":{col},\"end_line\":{end_line},\"end_col\":{end_col},\"fix\":{},\"notes\":[{}],\"edit\":{edit}}}",
             quote(d.code),
             quote(&d.msg),
             quote(&self.files[d.span.file as usize].0),

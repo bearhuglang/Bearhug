@@ -4,6 +4,7 @@ mod diag;
 mod draw;
 mod explain;
 mod family;
+mod fix;
 mod fmt;
 mod gen;
 mod hir;
@@ -44,6 +45,11 @@ start here
   bearhug verify file.hug           do that hug again, and see if it's true
   bearhug check file.bear           look for mistakes, and build nothing
   bearhug test file.bear            run the tests, without a robot
+  bearhug fix file.bear             make the changes that are known to put a
+                                    mistake right, and say what was changed
+  bearhug draw file.bear            what the robot does in every test, as a chart
+                                    over time. `-o test.svg` makes a picture
+  bearhug draw run.rec              the same for a recorded run of a real robot
   bearhug safety file.bear          every motor with its rules, on one page
   bearhug explain D020              what a mistake means, and how to fix it
   bearhug guide                     print the whole language on one page
@@ -364,6 +370,9 @@ fn start() {
     if args.first().is_some_and(|a| a == "fmt") {
         fmt::main(&args[1..]);
     }
+    if args.first().is_some_and(|a| a == "fix") {
+        fix::main(&args[1..]);
+    }
     if args.first().is_some_and(|a| a == "hug") {
         hug::main(&args[1..]);
     }
@@ -419,7 +428,7 @@ fn start() {
     }
     let commands = ["run", "build", "test", "draw", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
     if let Some(cmd) = rest.first().filter(|c| !commands.contains(&c.as_str())) {
-        let near = commands.iter().chain(&["fmt", "guide", "hug", "explain", "new", "verify"]).find(|c| check::close(c, cmd));
+        let near = commands.iter().chain(&["fix", "fmt", "guide", "hug", "explain", "new", "verify"]).find(|c| check::close(c, cmd));
         let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `bearhug {c}`?"));
         fail(&format!("there is no command `{cmd}`{near}\n`bearhug help` lists them"));
     }

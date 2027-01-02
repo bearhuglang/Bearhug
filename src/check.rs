@@ -57,6 +57,8 @@ struct Loop {
 struct Ctx {
     vars: Vec<Var>,
     scope: Vec<(String, usize)>,
+    /// Where each variable is declared with `let` or `var`.
+    lets: HashMap<usize, Span>,
     flow: Flow,
     /// Places that something is still looking at.
     frozen: Vec<(usize, Vec<Step>, &'static str)>,
@@ -1262,22 +1264,22 @@ impl Checker {
             return Ok(e);
         }
         let E::Var(v) = e.kind else {
-            return err_hint("D041", e.span, "this value belongs to something else, so it can't be taken out", "take a copy with `.copy()`");
+            return err_hint("D041", e.span, "this value belongs to something else, so it can't be taken out", "take a copy with `.copy()`").fixed(Edit::copy(e.span));
         };
         let var = &self.cx.vars[v];
         if !var.owned {
             let n = var.name.clone();
             if self.cx.held.iter().any(|h| h.1 == v) {
-                return err_hint("D041", e.span, format!("`{n}` stays with this function for its next call, so it can't be given away"), format!("use `{n}.copy()`"));
+                return err_hint("D041", e.span, format!("`{n}` stays with this function for its next call, so it can't be given away"), format!("use `{n}.copy()`")).fixed(Edit::copy(e.span));
             }
             let own = if self.cx.anon { String::new() } else { format!(", or declare the parameter as `own {n}`") };
-            return err_hint("D041", e.span, format!("`{n}` is borrowed, so it can't be given away"), format!("use `{n}.copy()`{own}"));
+            return err_hint("D041", e.span, format!("`{n}` is borrowed, so it can't be given away"), format!("use `{n}.copy()`{own}")).fixed(Edit::copy(e.span));
         }
         if self.cx.par.map_or(false, |p| v < p.0) {
-            return err_hint("D053", e.span, "a parallel loop can't give this away, every item would need it", "take a copy with `.copy()`");
+            return err_hint("D053", e.span, "a parallel loop can't give this away, every item would need it", "take a copy with `.copy()`").fixed(Edit::copy(e.span));
         }
         if self.cx.arena.map_or(false, |a| v < a) {
-            return err_hint("D052", e.span, "this was made outside the arena, so it can't be given away inside it", "take a copy with `.copy()`");
+            return err_hint("D052", e.span, "this was made outside the arena, so it can't be given away inside it", "take a copy with `.copy()`").fixed(Edit::copy(e.span));
         }
         self.check_frozen(v, &[], e.span)?;
         self.cx.vars[v].moved = true;
@@ -1330,7 +1332,11 @@ impl Checker {
             } else {
                 format!("declare it as `mut {n}`")
             };
-            return err_hint("D043", e.span, format!("`{n}` can't change"), hint);
+            let mut d = diag_hint("D043", e.span, format!("`{n}` can't change"), hint);
+            if let Some(at) = self.cx.lets.get(&v) {
+                d.edit = Some(Edit::at(format!("Declare it with `var {n}`"), Span { hi: at.lo + 3, ..*at }, "let", "var"));
+            }
+            return Err(d);
         }
         self.check_frozen(v, &path, e.span)?;
         // the rules of a machine only hold if its actions are the only writers
@@ -1514,7 +1520,7 @@ impl Checker {
                 if local {
                     hint.push_str(&format!(". If it is one of a few fixed values, say its type where it is made: `let v: {n} = ...`"));
                 }
-                return err_hint("D021", span, format!("this value could be outside `{n}`"), hint);
+                return err_hint("D021", span, format!("this value could be outside `{n}`"), hint).fixed(Edit::wrap(format!("Limit it with `{n}.clamp(...)`"), span, &format!("{n}.clamp("), ")"));
             }
         }
         if let Ty::Range(n) = &e.ty {
@@ -1787,14 +1793,14 @@ impl Checker {
         let gone = self.cx.flow.moved.iter().find(|(v, _)| **v < l.vars && !l.entry.contains_key(v));
         if let Some((v, s)) = gone {
             let n = &self.cx.vars[*v].name;
-            return err_hint("D040", *s, format!("`{n}` is given away here, but the loop needs it again"), format!("use `{n}.copy()`"));
+            return err_hint("D040", *s, format!("`{n}` is given away here, but the loop needs it again"), format!("use `{n}.copy()`")).fixed(Edit::copy(*s));
         }
         Ok(())
     }
 
     fn stmt(&mut self, s: &Stmt) -> Res<HS> {
         match s {
-            Stmt::Let { name, mutable, ty, value, .. } => {
+            Stmt::Let { name, mutable, ty, value, span } => {
                 let sub = self.cx.subst.clone();
                 let v = match ty {
                     Some(t) => {
@@ -1816,6 +1822,7 @@ impl Checker {
                 self.saw_next(stmt_span(s));
                 let plain = matches!(t, Ty::Int(_) | Ty::F64 | Ty::F32 | Ty::Qty(_));
                 let i = self.add_var(name, t, *mutable, false, true);
+                self.cx.lets.insert(i, *span);
                 if let (true, false, (Some(lo), Some(hi))) = (plain, *mutable, self.bounds(&v)) {
                     self.cx.known.insert(i, (lo, hi));
                 }
@@ -2009,7 +2016,13 @@ impl Checker {
                 if v.ty == Ty::Never {
                     self.cx.flow.dead = true;
                 } else if let Some(hint) = self.idle(e) {
-                    return err_hint("D047", v.span, "this line does nothing: its value isn't used", hint);
+                    let mut d = diag_hint("D047", v.span, "this line does nothing: its value isn't used", hint);
+                    d.edit = match &e.kind {
+                        EK::Bin("==", a, b) if matches!(a.kind, EK::Ident(_) | EK::Field(..) | EK::Index(..)) => Some(Edit::at("Write one `=`, which gives it the new value", Span { lo: a.span.hi, hi: b.span.lo, ..a.span }, "==", " = ")),
+                        EK::Ident(n) if self.funcs.get(n).is_some_and(|f| f.params.is_empty()) => Some(Edit::wrap(format!("Call it: `{n}()`"), e.span, "", "()")),
+                        _ => None,
+                    };
+                    return Err(d);
                 }
                 Ok(HS::Expr(v))
             }
@@ -2562,6 +2575,11 @@ impl Checker {
             "self" => Some("only a method has `self`: `fn Joint.step(mut self) { ... }`".into()),
             _ => near.map(|c| format!("did you mean `{c}`?")),
         };
+        d.edit = match n {
+            "null" | "nil" | "None" | "nullptr" => Some(Edit::swap(span, n, "none")),
+            "True" | "False" => Some(Edit::swap(span, n, &n.to_lowercase())),
+            _ => near.filter(|_| d.hint.is_some()).map(|c| Edit::swap(span, n, c)),
+        };
         Err(d)
     }
 
@@ -2584,6 +2602,7 @@ impl Checker {
             } else if !fields.is_empty() {
                 let v: Vec<String> = fields.iter().map(|f| format!("`{}`", f.0)).collect();
                 d.hint = Some(format!("it has {}", v.join(", ")));
+                d.edit = last_word(span, n, fields.iter().map(|f| f.0.as_str()));
             }
         }
         Err(d)
@@ -2629,7 +2648,7 @@ impl Checker {
         };
         self.no_handle_by_hand(n, span)?;
         if s.machine && self.cx.machine.as_deref() != Some(n) {
-            return err_hint("D033", span, format!("`{n}` is a machine, so it always starts from its starting values"), format!("write `{n}()`"));
+            return err_hint("D033", span, format!("`{n}` is a machine, so it always starts from its starting values"), format!("write `{n}()`")).fixed(Edit::wrap(format!("Write `{n}()`"), span, "", "()"));
         }
         let sub = self.cx.subst.clone();
         let mut map = Subst::new();
@@ -2645,7 +2664,9 @@ impl Checker {
         for (f, e, fs) in given {
             let Some((_, ft, _)) = s.fields.iter().find(|x| x.0 == *f) else {
                 let v: Vec<String> = s.fields.iter().map(|f| format!("`{}`", f.0)).collect();
-                return err_hint("D017", *fs, format!("`{n}` has no field `{f}`"), format!("it has {}", v.join(", ")));
+                let mut d = diag_hint("D017", *fs, format!("`{n}` has no field `{f}`"), format!("it has {}", v.join(", ")));
+                d.edit = last_word(*fs, f, s.fields.iter().map(|f| f.0.as_str()));
+                return Err(d);
             };
             if out.iter().any(|x| x.0 == *f) {
                 return err("D005", *fs, format!("field `{f}` is given twice"));
@@ -2695,7 +2716,9 @@ impl Checker {
         };
         let Some(i) = e.variants.iter().position(|v| v.0 == n) else {
             let v: Vec<String> = e.variants.iter().map(|v| format!("`{}`", v.0)).collect();
-            return err_hint("D017", span, format!("`{t}` has no variant `{n}`"), format!("it has {}", v.join(", ")));
+            let mut d = diag_hint("D017", span, format!("`{t}` has no variant `{n}`"), format!("it has {}", v.join(", ")));
+            d.edit = last_word(span, n, e.variants.iter().map(|v| v.0.as_str()));
+            return Err(d);
         };
         let tys = &e.variants[i].1;
         let args = args.unwrap_or(&[]);
@@ -2893,7 +2916,7 @@ impl Checker {
                     return mk(if d.is_none() { Ty::F64 } else { Ty::Qty(d) }, l, r);
                 }
                 if let (Ty::Qty(_), Ty::Int(_)) | (Ty::Int(_), Ty::Qty(_)) = (&a, &b) {
-                    return err_hint("D010", span, format!("`{op}` can't mix `{a}` and `{b}`"), "convert the whole number with `float(...)`");
+                    return err_hint("D010", span, format!("`{op}` can't mix `{a}` and `{b}`"), "convert the whole number with `float(...)`").fixed(Edit::wrap("Convert it with `float(...)`", if matches!(a, Ty::Int(_)) { l.span } else { r.span }, "float(", ")"));
                 }
                 same()?;
                 if !a.is_num() {
@@ -3054,6 +3077,11 @@ impl Checker {
                     "delay" | "wait" | "usleep" => Some("`sleep(100ms)` waits".into()),
                     _ => near.map(|c| format!("did you mean `{c}`?")),
                 };
+                d.edit = match n.as_str() {
+                    "println" | "printf" => Some(Edit::swap(f.span, n, "print")),
+                    "len" | "delay" | "wait" | "usleep" => None,
+                    _ => near.filter(|c| !c.contains('.')).map(|c| Edit::swap(f.span, n, c)),
+                };
                 Err(d)
             }
             EK::Field(b, n) => {
@@ -3178,7 +3206,7 @@ impl Checker {
                     Mode::Mut => {
                         let v = self.check(a, H::None)?;
                         if !*m {
-                            return err_hint("D043", a.span, format!("`{}` changes this value", f.name), "show it at the call: `mut ...`");
+                            return err_hint("D043", a.span, format!("`{}` changes this value", f.name), "show it at the call: `mut ...`").fixed(Edit::wrap("Show it at the call with `mut`", a.span, "mut ", ""));
                         }
                         self.check_mutable(&v)?;
                         unify(&p.ty, &v.ty, &f.generics, &mut map);
@@ -3278,7 +3306,7 @@ impl Checker {
                         // the name as it is written: of the two, the one that holds the other
                         let named = if pa.len() < pb.len() { a } else { b };
                         let n = &self.cx.vars[root(named).map_or(ra, |r| r.0)].name;
-                        return err_hint("D042", b.span, format!("this call changes `{n}` while also using it"), format!("pass `{n}.copy()`"));
+                        return err_hint("D042", b.span, format!("this call changes `{n}` while also using it"), format!("pass `{n}.copy()`")).fixed(Edit::copy(b.span));
                     }
                 }
             }
@@ -3410,7 +3438,7 @@ impl Checker {
         let count = match n {
             "get" | "has" | "remove" => 1,
             "keys" | "clear" => 0,
-            "len" => return err_hint("D017", span, "`len` is not called", "write `x.len` without `()`"),
+            "len" => return err_hint("D017", span, "`len` is not called", "write `x.len` without `()`").fixed(Edit::at("Leave out the `()`", Span { lo: span.hi.saturating_sub(2).max(span.lo), ..span }, "()", "")),
             "push" | "put" | "set" | "insert" | "add" => return err_hint("D017", span, format!("`{}` has no method `{n}`", recv.ty), "a value goes in with `map[key] = value`"),
             _ => return err_hint("D017", span, format!("`{}` has no method `{n}`", recv.ty), "it has `get`, `has`, `remove`, `keys`, `clear`, `copy`"),
         };
@@ -3461,7 +3489,7 @@ impl Checker {
             "reserve" if list => vec![int.clone()],
             "swap" if recv.ty != Ty::Str => vec![int.clone(), int.clone()],
             "slice" if recv.ty == Ty::Str => vec![int.clone(), int],
-            "len" => return err_hint("D017", span, "`len` is not called", "write `x.len` without `()`"),
+            "len" => return err_hint("D017", span, "`len` is not called", "write `x.len` without `()`").fixed(Edit::at("Leave out the `()`", Span { lo: span.hi.saturating_sub(2).max(span.lo), ..span }, "()", "")),
             _ => {
                 let v: Vec<String> = known.iter().map(|k| format!("`{k}`")).collect();
                 return err_hint("D017", span, format!("`{}` has no method `{n}`", recv.ty), format!("it has {}", v.join(", ")));
@@ -3919,6 +3947,12 @@ fn unify(t: &TyEx, a: &Ty, generics: &[String], map: &mut Subst) {
         }
         _ => {}
     }
+}
+
+/// The edit for a name at the end of `span` that was nearly one of these.
+fn last_word<'a>(span: Span, n: &str, names: impl Iterator<Item = &'a str>) -> Option<Edit> {
+    let at = Span { lo: span.hi.saturating_sub(n.len() as u32).max(span.lo), ..span };
+    names.filter(|c| close(c, n)).min().map(|c| Edit::swap(at, n, c))
 }
 
 pub fn close(a: &str, b: &str) -> bool {

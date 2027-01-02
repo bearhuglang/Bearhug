@@ -3,7 +3,7 @@
 //! be meant. It goes by the text of the program, and says nothing when in doubt.
 
 use crate::ast::*;
-use crate::diag::{Diag, Sources, Span};
+use crate::diag::{Diag, Edit, Sources, Span};
 
 /// The end of "no mistakes", when there is something to look at.
 pub fn count(n: usize) -> String {
@@ -95,7 +95,7 @@ struct Over<'a> {
 
 impl Over<'_> {
     fn say(&mut self, span: Span, msg: String, hint: String) {
-        self.odd.push(Diag { code: "", msg, span, hint: Some(hint), notes: vec![] });
+        self.odd.push(Diag { code: "", msg, span, hint: Some(hint), notes: vec![], edit: None });
     }
 
     fn at(&self, s: Span) -> &str {
@@ -144,6 +144,7 @@ impl Over<'_> {
                         let k = text.match_indices(&**name).map(|m| m.0).find(|k| !text[..*k].ends_with(letter)).unwrap_or(0) as u32;
                         let at = Span { lo: line.lo + k, hi: line.lo + k + name.len() as u32, ..line };
                         self.say(at, format!("nobody uses `{name}`"), format!("take it out, or call it `_{name}` if that's fine"));
+                        self.odd.last_mut().unwrap().edit = Some(Edit::wrap(format!("Call it `_{name}`"), at, "_", ""));
                     }
                 }
                 Stmt::Assign { place, op, value, span } => {

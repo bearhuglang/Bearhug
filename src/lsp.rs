@@ -340,7 +340,7 @@ fn uri_of(path: &Path) -> String {
 }
 
 /// One name for a file, whichever way it was reached.
-fn key(path: &Path) -> PathBuf {
+pub(crate) fn key(path: &Path) -> PathBuf {
     path.canonicalize().unwrap_or_else(|_| path.to_path_buf())
 }
 
@@ -772,6 +772,15 @@ impl Found {
     }
 }
 
+/// What is wrong in a program, with texts in place of the files that have one here.
+pub(crate) fn mistakes(root: &Path, open: &HashMap<PathBuf, String>) -> Result<(Sources, Vec<Diag>), String> {
+    let f = look(root, open);
+    match f.failed {
+        Some(why) => Err(why),
+        None => Ok((f.src, f.errors)),
+    }
+}
+
 // ---- the server ----
 
 /// The mistakes in one file: its path, and each mistake as it is sent, with
@@ -929,6 +938,7 @@ impl Server {
                         ("textDocumentSync", map([("openClose", J::Bool(true)), ("change", J::Num(1.0)), ("save", J::Bool(true))])),
                         ("hoverProvider", J::Bool(true)),
                         ("definitionProvider", J::Bool(true)),
+                        ("codeActionProvider", map([("codeActionKinds", J::List(vec![text("quickfix")]))])),
                     ]),
                 ),
                 ("serverInfo", map([("name", text("bearhug")), ("version", text(env!("CARGO_PKG_VERSION")))])),
@@ -955,6 +965,40 @@ impl Server {
                     }
                     None => J::Null,
                 })
+            }
+            "textDocument/codeAction" => {
+                let Some(path) = params.get("textDocument").get("uri").str().and_then(path_of) else { return Ok(J::Null) };
+                let Some(found) = self.found.get(&key(&path)) else { return Ok(J::Null) };
+                let Some(own) = found.src.files.first().map(|f| &f.1) else { return Ok(J::Null) };
+                let at = |end: &str| {
+                    let p = params.get("range").get(end);
+                    Some(offset(own, p.get("line").num()? as usize, p.get("character").num()? as usize))
+                };
+                let (Some(lo), Some(hi)) = (at("start"), at("end")) else { return Ok(J::Null) };
+                let mut all = vec![];
+                for (d, odd) in found.errors.iter().map(|d| (d, false)).chain(found.odd.iter().map(|d| (d, true))) {
+                    let here = d.span.file == 0 && d.span.lo as usize <= hi && lo <= d.span.hi as usize;
+                    let Some(edit) = found.src.edit(d).filter(|_| here) else { continue };
+                    let mut changes: Vec<(String, J)> = vec![];
+                    for p in &edit.parts {
+                        let (path, text) = &found.src.files[p.span.file as usize];
+                        let change = map([("range", range(text, p.span.lo as usize, p.span.hi as usize)), ("newText", J::Str(p.new.clone()))]);
+                        let uri = self.uri(Path::new(path));
+                        match changes.iter_mut().find(|c| c.0 == uri) {
+                            Some((_, J::List(all))) => all.push(change),
+                            _ => changes.push((uri, J::List(vec![change]))),
+                        }
+                    }
+                    let about = parse(mistake(&found.src, d, odd).2.as_bytes()).unwrap_or(J::Null);
+                    all.push(map([
+                        ("title", text(&edit.says)),
+                        ("kind", text("quickfix")),
+                        ("isPreferred", J::Bool(!odd)),
+                        ("diagnostics", J::List(vec![about])),
+                        ("edit", map([("changes", J::Map(changes))])),
+                    ]));
+                }
+                Ok(J::List(all))
             }
             _ => Err((-32601, format!("bearhug lsp doesn't answer `{method}`"))),
         }

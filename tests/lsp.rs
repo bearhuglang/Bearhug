@@ -690,3 +690,28 @@ fn ends() {
         let _ = std::fs::remove_dir_all(d);
     }
 }
+
+/// The change behind the light bulb: what it says, and what goes where.
+#[test]
+fn fixes() {
+    let mut e = Editor::start("fixes");
+    let text = "fn main() {\n    let speed = 1m/s // aé 🙂\n    print(\"aé 🙂 {sped}\")\n    let late = 1\n}\n";
+    e.open("a.bear", text);
+    let ask = |e: &mut Editor, from: &str, to: &str| {
+        let params = format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"range\":{{\"start\":{},\"end\":{}}},\"context\":{{\"diagnostics\":[]}}}}", e.uri("a.bear"), position(place(text, from, 0)), position(place(text, to, 0)));
+        e.ask("textDocument/codeAction", &params)
+    };
+    let got = ask(&mut e, "sped", "sped");
+    assert!(got.starts_with("\"result\":[{\"title\":\"Change `sped` to `speed`\",\"kind\":\"quickfix\",\"isPreferred\":true,\"diagnostics\":[{"), "{got}");
+    let edit = format!("\"edit\":{{\"changes\":{{\"{}\":[{{{},\"newText\":\"speed\"}}]}}}}}}]", e.uri("a.bear"), range(text, "sped", 0, "sped"));
+    assert!(got.ends_with(&edit), "{got}\nand not\n{edit}");
+    // where nothing is wrong there is nothing to change
+    assert_eq!(ask(&mut e, "fn main", "fn main"), "\"result\":[]");
+    // what is only worth a look has one too, when the rest is right
+    let good = text.replace("{sped}", "{speed}");
+    e.change("a.bear", &good);
+    let params = format!("{{\"textDocument\":{{\"uri\":\"{}\"}},\"range\":{{\"start\":{},\"end\":{}}}}}", e.uri("a.bear"), position((0, 0)), position((5, 0)));
+    let got = e.ask("textDocument/codeAction", &params);
+    assert!(got.contains("\"title\":\"Call it `_late`\"") && got.contains("\"isPreferred\":false") && got.contains("\"newText\":\"_\""), "{got}");
+    assert_eq!(e.end(), 0);
+}
