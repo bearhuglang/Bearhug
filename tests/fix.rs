@@ -1,9 +1,12 @@
 //! `bearhug fix`: what it changes, and what it leaves alone.
 
 use std::process::Command;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 fn fix(name: &str, program: &str) -> (i32, String, String) {
-    let dir = std::env::temp_dir().join(format!("bearhug-fix-{name}-{}", std::process::id()));
+    // the tests run at the same time, so each call has a folder of its own
+    static CALLS: AtomicUsize = AtomicUsize::new(0);
+    let dir = std::env::temp_dir().join(format!("bearhug-fix-{name}-{}-{}", std::process::id(), CALLS.fetch_add(1, Ordering::Relaxed)));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir).unwrap();
     let at = dir.join("a.bear");
