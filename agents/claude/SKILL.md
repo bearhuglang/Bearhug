@@ -23,9 +23,12 @@ at https://raw.githubusercontent.com/bearhuglang/Bearhug/main/docs/guide.md.
 1. `bearhug check file.bear --json` gives each mistake as one line, with its code,
    its place and a `fix`. Go on until it prints nothing and ends with 0: that
    is a file with no mistake.
+   `bearhug fix file.bear` makes the changes that are sure, and prints each one.
 2. `bearhug test file.bear` runs the tests of the file, with no robot and no C file.
    At the end it lists the rules of a motor that no test made stop it. Write a
    test for each.
+   When one fails, `bearhug draw file.bear` shows what every sensor and motor did
+   over time. `bearhug draw run.rec` does that for a recorded run of the robot.
 3. `bearhug fmt file.bear` lays the file out the usual way.
 
 After a change to a `motor fn` or a `sensor fn`, also:

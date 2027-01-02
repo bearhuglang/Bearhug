@@ -21,8 +21,8 @@ mkdir -p .cursor/rules && curl -fsSL $from/cursor/bearhug.mdc -o .cursor/rules/b
 
 ## The compiler as tools
 
-`bearhug mcp` gives an agent `check`, `test`, `faults`, `safety`, `fmt`, `guide`
-and `replay` as tools over the Model Context Protocol. None of them runs a
+`bearhug mcp` gives an agent `check`, `test`, `draw`, `faults`, `safety`, `fmt`,
+`guide` and `replay` as tools over the Model Context Protocol. None of them runs a
 program. [mcp.json](mcp.json) is what Claude Code reads as `.mcp.json` in the
 project and Cursor as `.cursor/mcp.json`. Codex has it in
 `~/.codex/config.toml`:

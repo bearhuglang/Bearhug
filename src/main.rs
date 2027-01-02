@@ -74,8 +74,8 @@ put it in something else
 tools
   bearhug fmt file.bear             put a file into the standard layout
   bearhug lsp                       for an editor: mistakes as you type
-  bearhug mcp                       for an AI agent: check, test, faults, safety,
-                                    fmt, replay and guide
+  bearhug mcp                       for an AI agent: check, test, draw, faults,
+                                    safety, fmt, replay and guide
 
 C files, objects and libraries after the program are linked into it, for
 `extern fn`.

@@ -137,9 +137,9 @@ fn hello() {
     let tools = c.ask("tools/list", "{}");
     let names: Vec<&str> = tools.split("{\"name\":\"").skip(1).map(|t| t.split('"').next().unwrap()).collect();
     // nothing in the list runs a program
-    assert_eq!(names, ["check", "test", "faults", "safety", "fmt", "guide", "replay"]);
-    assert_eq!(tools.matches("\"description\":\"").count(), 7 + 12, "{tools}");
-    assert_eq!(tools.matches("\"inputSchema\":{\"type\":\"object\",\"properties\":{").count(), 7, "{tools}");
+    assert_eq!(names, ["check", "test", "draw", "faults", "safety", "fmt", "guide", "replay"]);
+    assert_eq!(tools.matches("\"description\":\"").count(), 8 + 15, "{tools}");
+    assert_eq!(tools.matches("\"inputSchema\":{\"type\":\"object\",\"properties\":{").count(), 8, "{tools}");
     assert!(tools.contains("\"required\":[\"source\"]") && tools.contains("\"required\":[\"path\",\"recording\"]"), "{tools}");
     // the headings of the guide are in it, so that a section can be asked for by name
     assert!(tools.contains(": Numbers and units; Limits; ") && tools.contains("; Tests; "), "{tools}");
@@ -297,7 +297,7 @@ fn unknown() {
     // a tool that runs a program is not there
     for tool in ["run", "build", ""] {
         let got = c.ask("tools/call", &format!("{{\"name\":\"{tool}\",\"arguments\":{{\"path\":\"a.bear\"}}}}"));
-        assert_eq!(got, format!("\"error\":{{\"code\":-32602,\"message\":\"unknown tool `{tool}`. The tools are check, test, faults, safety, fmt, guide, replay\"}}"));
+        assert_eq!(got, format!("\"error\":{{\"code\":-32602,\"message\":\"unknown tool `{tool}`. The tools are check, test, draw, faults, safety, fmt, guide, replay\"}}"));
     }
     assert_eq!(c.ask("resources/list", "{}"), "\"error\":{\"code\":-32601,\"message\":\"this server has no method `resources/list`\"}");
     assert_eq!(c.ask("ping", "{}"), "\"result\":{}");

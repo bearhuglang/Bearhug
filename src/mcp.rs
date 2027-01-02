@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 /// The versions of the protocol that this server speaks, the newest last.
 const VERSIONS: [&str; 3] = ["2024-11-05", "2025-03-26", "2025-06-18"];
 
-const TOOLS: [&str; 7] = ["check", "test", "faults", "safety", "fmt", "guide", "replay"];
+const TOOLS: [&str; 8] = ["check", "test", "draw", "faults", "safety", "fmt", "guide", "replay"];
 
 /// The name a program gets in the folder of its call when it came as text.
 const SOURCE: &str = "source.bear";
@@ -61,6 +61,16 @@ fn tools() -> J {
              and a last line with the exit code, 0 when every test passed and 1 when one failed or the program has mistakes. \
              Tests that are not done after 60 seconds are stopped.",
             &[("path", path), ("source", source)],
+            &[],
+        ),
+        tool(
+            "draw",
+            "Shows what a robot does in the tests of a program written in Bearhug, a programming language for robots with units and limits in its types, \
+             or what it did in a run that was recorded with `--record`. \
+             Call it when a test fails and you want to see why, or to see whether a motor does what you meant over time. Give `path`, `source` or `recording`. \
+             The answer has for each test, or for the run, a line for every sensor and every motor from the start to the end, drawn with the letters `▁▂▃▄▅▆▇█`, with its lowest and highest value. \
+             `█` and `·` are true and false, and `?` is no reading. Under them is what was printed, which rule stopped which motor, and where a test failed, each with its time.",
+            &[("path", path), ("source", source), ("recording", "The file that a run was written to, such as `run-20261225-140312.rec`, in place of a program.")],
             &[],
         ),
         tool(
@@ -311,6 +321,10 @@ fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
         let ran = run(&["replay", &program, &recording], dir, false, 60)?;
         return if matches!(ran.code, Some(0 | 1)) { Ok(ran.told("replay")) } else { Err(ran.told("replay")) };
     }
+    if let ("draw", J::Str(_)) = (name, args.get("recording")) {
+        let ran = run(&["draw", &file(args, "recording")?], dir, false, 20)?;
+        return if matches!(ran.code, Some(0 | 1)) { Ok(ran.told("draw")) } else { Err(ran.told("draw")) };
+    }
     let (program, inside) = match (args.get("path"), args.get("source")) {
         (J::Str(_), J::Null) => (program(args)?, false),
         (J::Null, J::Str(source)) => {
@@ -323,6 +337,10 @@ fn started(name: &str, args: &J, dir: &Path) -> Result<String, String> {
     if name == "faults" {
         let ran = run(&["test", "--faults", &program], dir, inside, 60)?;
         return if matches!(ran.code, Some(0 | 1)) { Ok(ran.told("test --faults")) } else { Err(ran.told("test --faults")) };
+    }
+    if name == "draw" {
+        let ran = run(&["draw", &program], dir, inside, 60)?;
+        return if matches!(ran.code, Some(0 | 1)) { Ok(ran.told("draw")) } else { Err(ran.told("draw")) };
     }
     if name == "test" {
         let ran = run(&["test", &program], dir, inside, 60)?;
