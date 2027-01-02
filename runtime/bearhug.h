@@ -253,6 +253,23 @@ static void dy_rec_look(void) {
     dy_rec_int(dy_looks);
     dy_rec_end();
 }
+// For `bearhug draw`. A replay passes over these lines: what it prints and which
+// rules say no comes out of the program again.
+static void dy_rec_said(const char *p, int64_t n) {
+    if (!dy_tape_mine) return;
+    char b[200];
+    int64_t k = 0;
+    for (; k < n && k < (int64_t)sizeof b - 1; k++) b[k] = (unsigned char)p[k] < ' ' ? ' ' : p[k];
+    b[k] = 0;
+    dy_rec_text("said ");
+    dy_rec_text(b);
+    dy_rec_end();
+}
+static void dy_rec_no(const char *rule) {
+    if (!dy_tape_mine) return;
+    dy_rec_text(rule);
+    dy_rec_end();
+}
 // The run is stopped from outside, or it crashed. What the motors get now comes
 // after this line.
 static void dy_rec_stop(const char *why) {
@@ -1782,6 +1799,9 @@ static void dy_print_str(dy_str s) {
     flockfile(stdout); // lines from two threads must not mix
     if (s.len) fwrite(s.p, 1, (size_t)s.len, stdout);
     putchar('\n');
+#ifdef DY_RECORD
+    dy_rec_said(s.p, s.len);
+#endif
 #ifdef DY_MOTORS
     fflush(stdout); // a program that is stopped as stuck right after can't do it any more
 #endif

@@ -771,6 +771,12 @@ impl Checker {
         }
     }
 
+    /// The `when` number `k` of a motor, as it is written in the program.
+    pub fn rule_text(&self, src: &crate::diag::Sources, motor: &str, k: usize) -> Option<String> {
+        let Some(Stmt::Expr(e)) = self.funcs.get(&format!("{motor}'when{k}"))?.body.stmts.last() else { return None };
+        Some(src.files[e.span.file as usize].1[e.span.lo as usize..e.span.hi as usize].split_whitespace().collect::<Vec<_>>().join(" "))
+    }
+
     pub fn fields(&mut self, t: &Ty) -> Res<Vec<(String, Ty)>> {
         let Ty::Named(n, args) = t else { return Ok(vec![]) };
         let Some(s) = self.structs.get(&**n).cloned() else { return Ok(vec![]) };

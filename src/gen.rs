@@ -92,6 +92,7 @@ pub struct Gen<'a> {
     tests: bool,
     tape: Tape,
     tape_head: Vec<String>,
+    tape_notes: Vec<String>,
     /// For each recording that a test names: the sensors it has readings of, and how many.
     recs: Vec<Vec<(String, usize)>>,
     /// What a recording has differently from the program.
@@ -300,6 +301,7 @@ pub fn generate(ck: &mut Checker, src: &Sources, tests: bool, release: bool, lib
         tests,
         tape,
         tape_head: vec![],
+        tape_notes: vec![],
         recs: vec![],
         wrong: vec![],
         world: false,
@@ -558,7 +560,13 @@ pub fn generate(ck: &mut Checker, src: &Sources, tests: bool, release: bool, lib
     }
     if tape == Tape::Record {
         let from = std::path::Path::new(&src.files[0].0).file_name().map_or(String::new(), |f| f.to_string_lossy().into_owned());
-        let head: String = g.tape_head.iter().map(|l| format!("{l}\n")).collect();
+        for name in &motors {
+            for k in 0.. {
+                let Some(text) = g.ck.rule_text(src, name, k) else { break };
+                g.tape_notes.push(format!("rule {name} {k} {}", text.chars().take(200).collect::<String>()));
+            }
+        }
+        let head: String = g.tape_head.iter().chain(&g.tape_notes).map(|l| format!("{l}\n")).collect();
         writeln!(settings, "#define DY_RECORD\n#define DY_TAPE_HEAD {}", c_text(&format!("bearhug recording 1\nprogram {from}\n{head}"))).unwrap();
     }
     if tape == Tape::Replay {
@@ -1893,7 +1901,12 @@ impl Gen<'_> {
                 // which rules of this motor have stopped it in some test
                 let rules = self.ck.funcs.keys().filter(|k| k.starts_with(&format!("{name}'when"))).count().max(1);
                 let note = if self.tests { format!("r_{name}[{}] = true;\n", args[0]) } else { String::new() };
-                return (format!("static bool r_{name}[{rules}];"), format!("{note}return 0;"));
+                let said = if self.tape == Tape::Record {
+                    format!("static const char *const no[] = {{{}}};\ndy_rec_no(no[{}]);\n", (0..rules).map(|k| c_text(&format!("no {name} {k}"))).collect::<Vec<_>>().join(", "), args[0])
+                } else {
+                    String::new()
+                };
+                return (format!("static bool r_{name}[{rules}];"), format!("{note}{said}return 0;"));
             }
             _ => {}
         }
@@ -2026,6 +2039,14 @@ static {ret} x_{name}({named}) {{
         let said: Vec<String> = f.params.iter().map(|(v, _)| f.vars[*v].ty.to_string()).collect();
         let back = if f.ret == Ty::Unit || kind == 'm' { String::new() } else { format!(" -> {}", f.ret) };
         self.tape_head.push(format!("{word} {name}({}){back}", said.join(", ")));
+        // what a picture of the run says about its numbers
+        let t = if kind == 'm' { f.params.first().map(|p| f.vars[p.0].ty.clone()) } else { Some(f.ret.as_option().unwrap_or(&f.ret).clone()) };
+        if let Some(t) = t.filter(|_| kind != 'x') {
+            let base = if let Ty::Range(n) = &t { self.ck.ranges[&**n].base.clone() } else { t.clone() };
+            if let Ty::Qty(d) = base {
+                self.tape_notes.push(format!("unit {name} {}", d.name()));
+            }
+        }
         let mut given = vec![];
         for (k, (v, _)) in f.params.iter().enumerate() {
             let t = f.vars[*v].ty.clone();
