@@ -18,6 +18,7 @@
     ],
     "commands": [
       { "command": "bearhug.test", "title": "Bearhug: Run the tests of this file" },
+      { "command": "bearhug.draw", "title": "Bearhug: Show what the robot does in the tests" },
       { "command": "bearhug.guide", "title": "Bearhug: Show the guide" }
     ],
     "configuration": {

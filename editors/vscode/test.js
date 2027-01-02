@@ -150,6 +150,23 @@ const vscode = {
         constructor(a, b, c, d) {
             Object.assign(this, { a, b, c, d });
         }
+        isEqual(o) {
+            return ['a', 'b', 'c', 'd'].every((k) => this[k] === o[k]);
+        }
+    },
+    CodeAction: class {
+        constructor(title, kind) {
+            Object.assign(this, { title, kind });
+        }
+    },
+    CodeActionKind: { QuickFix: 'quickfix' },
+    WorkspaceEdit: class {
+        constructor() {
+            this.all = [];
+        }
+        replace(uri, range, text) {
+            this.all.push({ file: uri.fsPath, range: { ...range }, text });
+        }
     },
     Diagnostic: class {
         constructor(range, message, severity) {
@@ -176,9 +193,10 @@ const vscode = {
     DiagnosticTag: { Unnecessary: 1 },
     Uri: { file: uri, parse: (text) => uri(url.fileURLToPath(text)) },
     languages: {
-        createDiagnosticCollection: () => ({ set: (uri, list) => shown.set(uri.fsPath, list), delete: (uri) => shown.delete(uri.fsPath), clear: () => shown.clear(), dispose() {} }),
+        createDiagnosticCollection: () => ({ get: (uri) => shown.get(uri.fsPath), set: (uri, list) => shown.set(uri.fsPath, list), delete: (uri) => shown.delete(uri.fsPath), clear: () => shown.clear(), dispose() {} }),
         registerHoverProvider: (language, provider) => (calls.hover = provider.provideHover),
         registerDefinitionProvider: (language, provider) => (calls.definition = provider.provideDefinition),
+        registerCodeActionsProvider: (language, provider) => (calls.fixes = provider.provideCodeActions),
         registerDocumentFormattingEditProvider: (language, provider) => (calls.format = provider.provideDocumentFormattingEdits),
     },
     workspace: {
@@ -234,7 +252,7 @@ const hw = path.join(dir, 'hw.bear');
 (async () => {
     // ---- with `bearhug lsp` ----
     start(bearhug);
-    assert.ok(calls.commands['bearhug.test'] && calls.commands['bearhug.guide']);
+    assert.ok(calls.commands['bearhug.test'] && calls.commands['bearhug.guide'] && calls.commands['bearhug.draw']);
 
     let b = doc(bad);
     calls.open(b);
@@ -264,6 +282,15 @@ const hw = path.join(dir, 'hw.bear');
     let where = await calls.definition(b, at(b, '{d + 3m}', 1));
     assert.strictEqual(where.uri.fsPath, bad);
     assert.deepStrictEqual({ ...where.range }, { a: 1, b: 8, c: 1, d: 9 });
+
+    // the light bulb: the change that puts a mistake right, and none where nothing is wrong
+    type(b, 'fn main() {\n    let speed = 5m\n    print(sped)\n}\n');
+    await soon(() => shown.get(bad).length === 1);
+    const spot = (word) => ({ start: at(b, word), end: at(b, word) });
+    const fixes = await calls.fixes(b, spot('sped'));
+    assert.deepStrictEqual(fixes.map((f) => [f.title, f.kind, f.isPreferred, f.diagnostics.length]), [['Change `sped` to `speed`', 'quickfix', true, 1]]);
+    assert.deepStrictEqual(fixes[0].edit.all, [{ file: bad, range: { a: 2, b: 10, c: 2, d: 14 }, text: 'speed' }]);
+    assert.deepStrictEqual(await calls.fixes(b, spot('main')), []);
 
     // the layout: the whole text is replaced, and a text that is in it already stays
     type(b, 'fn main(){\n  let d=5m\n      print( d )\n}\n');

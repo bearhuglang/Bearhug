@@ -111,6 +111,28 @@ function activate(context) {
         vscode.languages.registerDefinitionProvider('bearhug', {
             provideDefinition: (doc, at) => asks('textDocument/definition', doc, at).then((r) => (r ? new vscode.Location(vscode.Uri.parse(r.uri), range(r.range)) : null)),
         }),
+        // the changes that are known to put a mistake right, behind the light bulb
+        vscode.languages.registerCodeActionsProvider(
+            'bearhug',
+            {
+                provideCodeActions: (doc, at) =>
+                    ready
+                        .then(() => (serving ? server.ask('textDocument/codeAction', { textDocument: name(doc), range: { start: { line: at.start.line, character: at.start.character }, end: { line: at.end.line, character: at.end.character } }, context: { diagnostics: [] } }) : null))
+                        .then((list) =>
+                            (list || []).map((a) => {
+                                const action = new vscode.CodeAction(a.title, vscode.CodeActionKind.QuickFix);
+                                action.edit = new vscode.WorkspaceEdit();
+                                for (const [file, edits] of Object.entries(a.edit.changes)) for (const e of edits) action.edit.replace(vscode.Uri.parse(file), range(e.range), e.newText);
+                                action.isPreferred = a.isPreferred;
+                                // the mistake it is for, as it is shown here
+                                const r = range(a.diagnostics[0].range);
+                                action.diagnostics = (shown.get(doc.uri) || []).filter((d) => d.range.isEqual(r) && d.message === a.diagnostics[0].message);
+                                return action;
+                            })
+                        ),
+            },
+            { providedCodeActionKinds: [vscode.CodeActionKind.QuickFix] }
+        ),
         vscode.languages.registerDocumentFormattingEditProvider('bearhug', {
             // `bearhug fmt -` takes the text as it is in the editor, and gives it back in the one layout
             provideDocumentFormattingEdits: (doc) =>
@@ -132,6 +154,18 @@ function activate(context) {
                 const terminal = vscode.window.terminals.find((t) => t.name === 'bearhug test') || vscode.window.createTerminal('bearhug test');
                 terminal.show(true);
                 terminal.sendText(`"${bearhug()}" test "${doc.uri.fsPath}"`);
+            });
+        }),
+        vscode.commands.registerCommand('bearhug.draw', () => {
+            const doc = vscode.window.activeTextEditor && vscode.window.activeTextEditor.document;
+            if (!doc || doc.languageId !== 'bearhug') return;
+            doc.save().then(() => {
+                execFile(bearhug(), ['draw', '--svg', doc.uri.fsPath], { cwd: path.dirname(doc.uri.fsPath), timeout: 60000, maxBuffer: 64 << 20 }, (error, stdout, stderr) => {
+                    // a test that failed is in the picture, too
+                    if (!stdout.startsWith('<svg')) return vscode.window.showWarningMessage(`Bearhug: ${stderr.trim().split('\n')[0] || "can't run `bearhug draw`."}`);
+                    const panel = vscode.window.createWebviewPanel('bearhug.draw', `${path.basename(doc.uri.fsPath)}: what the robot does`, vscode.ViewColumn.Beside, {});
+                    panel.webview.html = `<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#15120f}svg{display:block;width:100%;height:auto}</style>${stdout}`;
+                });
             });
         }),
         vscode.commands.registerCommand('bearhug.guide', () => {

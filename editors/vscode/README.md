@@ -2,7 +2,8 @@
 
 Colours for `.bear` files, and what the compiler says about a file while you
 type, underlined where the mistake is. The line that says how to fix it comes
-with it.
+with it. Where there is only one change that puts it right, it is behind the
+light bulb (`Ctrl+.`), and one click makes it.
 
 With the mouse on a name you see its type, with its unit and its frame, and for
 a function its first line and the comment above it. "Go to Definition" goes to
@@ -20,8 +21,9 @@ where VS Code keeps its extensions, and start VS Code again:
 cp -r editors/vscode ~/.vscode/extensions/bearhug-lang.bearhug-0.3.0
 ```
 
-Two commands are in the command palette: `Bearhug: Run the tests of this file`
-and `Bearhug: Show the guide`.
+Three commands are in the command palette: `Bearhug: Run the tests of this file`,
+`Bearhug: Show what the robot does in the tests`, which opens a chart of every
+sensor and motor next to your program, and `Bearhug: Show the guide`.
 
 `node editors/vscode/test.js target/release/bearhug` tries the colours, and the
 rest against the real `bearhug lsp`, without the editor: a few objects stand in

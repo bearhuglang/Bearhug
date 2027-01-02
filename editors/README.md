@@ -8,6 +8,8 @@ What it gives:
 - The mistakes in a file while you type: the ones `bearhug check` prints, each
   with the way to fix it. A mistake in a file that you `use` is shown in that
   file.
+- The change itself, where there is only one that puts a mistake right, for the
+  light bulb or the code actions of your editor.
 - The type of what the cursor is on, written the way Bearhug writes types:
   `m/s`, `point in Camera`, `m/s in Base`, `Speed`. For a function it is its
   first line and the comment above it.
