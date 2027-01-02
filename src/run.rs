@@ -16,6 +16,7 @@ use std::io::Write;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
+mod draw;
 mod faults;
 mod io;
 mod text;
@@ -313,7 +314,9 @@ fn known(e: &TE) -> bool {
 }
 
 /// Says why a program can't be run here, if it can't.
-pub fn able(ck: &Checker, tests: bool) -> Result<(), String> {
+/// `exact` is for a run that has to give what the built program gives, to the last
+/// digit. In a picture nobody sees the last digit.
+pub fn able(ck: &Checker, tests: bool, exact: bool) -> Result<(), String> {
     if STACK.load(Ordering::Relaxed) == 0 {
         return Err("there is no room for a large stack".into());
     }
@@ -337,7 +340,7 @@ pub fn able(ck: &Checker, tests: bool) -> Result<(), String> {
                 why = Some("a test plays a recording".to_string());
             } else if let (E::Prim("serial_open", _), false) = (&e.kind, tests || f.test) {
                 why = Some("`serial_open` needs the serial ports of the system, and only a built program reaches them".to_string());
-            } else if let (E::Prim(p, _), true) = (&e.kind, OTHER_LIBM && matches!(e.kind, E::Prim(p, _) if FROM_LIBM.contains(&p))) {
+            } else if let (E::Prim(p, _), true) = (&e.kind, exact && OTHER_LIBM && matches!(e.kind, E::Prim(p, _) if FROM_LIBM.contains(&p))) {
                 why = Some(format!("`{p}` comes from the C library, and this `bearhug` has another one than a built program"));
             } else if let (E::Prim(p, _), false) = (&e.kind, known(e)) {
                 why = Some(format!("`{p}` is not run here yet"));
@@ -366,6 +369,15 @@ pub fn tests(ck: &mut Checker, src: &Sources, faults: bool) -> i32 {
     }
     ck.insts = fns;
     code
+}
+
+/// Runs every test, and gives a picture of each.
+pub fn draw(ck: &mut Checker, src: &Sources) -> Vec<crate::draw::Picture> {
+    let looks = looks(ck, src);
+    let fns = std::mem::take(&mut ck.insts);
+    let drawn = Run::new(&fns, ck, src, true, looks).draw_tests();
+    ck.insts = fns;
+    drawn
 }
 
 /// Runs `main` with the settings it is given as `name=value`, and gives the
@@ -633,7 +645,7 @@ impl<'a> Run<'a> {
     }
 
     fn line(&mut self, s: &[u8]) {
-        if self.trying() {
+        if self.trying() || self.drew_line(s) {
             return;
         }
         let _ = self.out.write_all(s);
@@ -645,7 +657,7 @@ impl<'a> Run<'a> {
 
     /// `dy_panic`: the message, the motors off, and the end of the test or the program.
     fn panic_at(&mut self, loc: &str, msg: &[u8]) -> Flow {
-        if self.kept_panic(loc, msg) {
+        if self.kept_panic(loc, msg) || self.drew_panic(loc, msg) {
             let _ = self.shut_down(true);
             return Flow::Stop;
         }

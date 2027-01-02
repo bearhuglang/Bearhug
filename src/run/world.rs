@@ -103,6 +103,8 @@ pub struct World {
     checking: bool,
     /// A run of a test for `bearhug test --faults`.
     pub trial: Option<super::faults::Trial>,
+    /// A run of a test for `bearhug draw`.
+    pub drawn: Option<super::draw::Trace>,
 }
 
 /// A value that a sensor is asked with, as the number its table keeps.
@@ -193,7 +195,7 @@ impl World {
                 found.unwrap_or(Leaf::Outside)
             })
             .collect();
-        World { motors, sensors, leaves, moves: testing && fns.iter().any(|f| f.name.contains("'rate'")), moved_to: 0.0, late: 0.0, moving: false, trial: None, ended: false, finished: false, checking: false }
+        World { motors, sensors, leaves, moves: testing && fns.iter().any(|f| f.name.contains("'rate'")), moved_to: 0.0, late: 0.0, moving: false, trial: None, drawn: None, ended: false, finished: false, checking: false }
     }
 
     pub fn any_on(&self) -> bool {
@@ -207,6 +209,11 @@ impl World {
 
     pub fn motor(&self, m: usize) -> (String, Ty) {
         (self.motors[m].name.clone(), self.motors[m].ty.clone())
+    }
+
+    /// What a sensor is called, and what a reading of it is without the `?`.
+    pub fn sensor(&self, s: usize) -> (String, Ty) {
+        (self.sensors[s].name.clone(), self.sensors[s].gives.clone())
     }
 
     pub fn sensor_name(&self, s: usize) -> String {
@@ -290,6 +297,7 @@ impl<'a> Run<'a> {
                 (m.used, m.on, m.any) = (true, true, true);
                 m.last = v.clone();
                 m.log.push(v.clone());
+                self.drew_motor(i, &v);
                 self.keep(i, v);
                 V::B(true)
             }
@@ -306,6 +314,7 @@ impl<'a> Run<'a> {
                 m.last = v.clone();
                 m.log.push(v.clone());
                 if !self.world.ended {
+                    self.drew_motor(i, &v);
                     self.keep(i, v);
                 }
                 V::Unit
@@ -332,8 +341,21 @@ impl<'a> Run<'a> {
                     if let Some(rule) = self.world.motors[m].missed.get_mut(*k as usize) {
                         *rule = true;
                     }
+                    self.drew_no(m, *k as usize);
                 }
                 V::Unit
+            }
+            Leaf::Sensor(s) if self.world.drawn.is_some() => {
+                let f = &self.fns[i];
+                let with: Vec<_> = f.params.iter().map(|p| f.vars[p.0].ty.clone()).zip(args.iter().cloned()).collect();
+                let v = self.sensor(s, args)?;
+                let got = match &v {
+                    V::E(0, Some(x)) if f.ret.as_option().is_some() => Some(&x[0]),
+                    _ if f.ret.as_option().is_some() => None,
+                    v => Some(v),
+                };
+                self.drew_sensor(s, &with, got);
+                v
             }
             Leaf::Sensor(s) => self.sensor(s, args)?,
             Leaf::Past(m) => {
@@ -602,16 +624,21 @@ impl<'a> Run<'a> {
         Ok(())
     }
 
+    /// Everything as it is at the start of a test.
+    pub(super) fn fresh_test(&mut self) {
+        self.now = 0.0;
+        self.world.reset();
+        self.settings = super::settings(self.ck);
+        self.io_reset();
+        self.due = false;
+    }
+
     /// `dy_run_tests`
     pub fn all_tests(&mut self) -> i32 {
         let tests: Vec<usize> = (0..self.fns.len()).filter(|i| self.fns[*i].test).collect();
         let mut failed = 0;
         for i in &tests {
-            self.now = 0.0;
-            self.world.reset();
-            self.settings = super::settings(self.ck);
-            self.io_reset();
-            self.due = false;
+            self.fresh_test();
             let passed = match self.invoke(*i, vec![]) {
                 Ok(_) => self.shut_down(false).is_ok(),
                 Err(_) => false,

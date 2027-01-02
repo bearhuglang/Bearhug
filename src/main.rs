@@ -1,6 +1,7 @@
 mod ast;
 mod check;
 mod diag;
+mod draw;
 mod explain;
 mod family;
 mod fmt;
@@ -75,7 +76,8 @@ C files, objects and libraries after the program are linked into it, for
 
 options
   -o name      name of the program that `build` writes, of the library, of
-               the files for a microcontroller, or of the ROS 2 package
+               the files for a microcontroller, of the ROS 2 package, or of the
+               picture that `draw` makes
   --release    optimise, and stop checking whole numbers for overflow
   --native     use every instruction this computer has; the last digit
                of a float can then differ from other computers
@@ -97,6 +99,8 @@ options
   --python     the same, and a Python module that calls it
   --sim        let `emit` print the program as `sim` builds it
   --json       print mistakes as JSON, one per line
+  --svg        let `draw` print its picture as SVG
+  --narrow     let `draw` make the picture half as wide, for a phone
   --check      let `fmt` change nothing, and say which files it would change
 ";
 
@@ -291,10 +295,25 @@ fn for_windows() -> bool {
     cfg!(windows) || std::env::var("CC").is_ok_and(|c| c.contains("mingw"))
 }
 
+/// Shows pictures of tests or of a run, or writes them to a file, and ends.
+fn drawn(all: &[draw::Picture], to: &Option<String>, flags: &HashSet<String>) -> ! {
+    let (svg, narrow) = (flags.contains("--svg"), flags.contains("--narrow"));
+    if (svg || to.is_some()) && all.iter().all(|p| p.empty()) {
+        fail("there is nothing to draw: no motor got a value, no sensor was asked and nothing was printed");
+    }
+    if let Some(at) = to {
+        std::fs::write(at, draw::svg(all, narrow)).unwrap_or_else(|e| fail(&format!("can't write {at}: {e}")));
+        println!("the picture is in {at}");
+    } else {
+        print!("{}", if svg { draw::svg(all, narrow) } else { draw::text(all) });
+    }
+    exit(all.iter().any(|p| !p.good) as i32)
+}
+
 fn main() {
     // A program that runs in here and calls itself deeply needs a deep stack.
     #[cfg(not(target_family = "wasm"))]
-    let direct = std::env::args().any(|a| a == "test" || a == "--direct");
+    let direct = std::env::args().any(|a| a == "test" || a == "draw" || a == "--direct");
     // Every other command goes down a program that is nested, and the stack that
     // a system gives by itself can be as small as a megabyte.
     #[cfg(not(target_family = "wasm"))]
@@ -369,7 +388,7 @@ fn start() {
                 given = Some(it.by_ref().collect());
             }
             "-o" => output = it.next(),
-            "--release" | "--native" | "--sanitize" | "--json" | "--tests" | "--host-clock" | "--lib" | "--mcu" | "--sim" | "--shared" | "--python" | "--record" | "--built" | "--direct" | "--faults" => {
+            "--release" | "--native" | "--sanitize" | "--json" | "--tests" | "--host-clock" | "--lib" | "--mcu" | "--sim" | "--shared" | "--python" | "--record" | "--built" | "--direct" | "--faults" | "--svg" | "--narrow" => {
                 flags.insert(a);
             }
             "-h" | "--help" => {
@@ -398,7 +417,7 @@ fn start() {
         print!("{HELP}");
         return;
     }
-    let commands = ["run", "build", "test", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
+    let commands = ["run", "build", "test", "draw", "check", "safety", "emit", "hw", "lib", "mcu", "ros2", "sim", "replay"];
     if let Some(cmd) = rest.first().filter(|c| !commands.contains(&c.as_str())) {
         let near = commands.iter().chain(&["fmt", "guide", "hug", "explain", "new", "verify"]).find(|c| check::close(c, cmd));
         let near = near.map_or(String::new(), |c| format!("\n  = fix: did you mean `bearhug {c}`?"));
@@ -442,6 +461,17 @@ fn start() {
         fail("`--record` goes with `run` and `build`");
     }
     JSON.set(flags.contains("--json")).unwrap();
+    if cmd == "draw" {
+        if let Some(f) = flags.iter().find(|f| !["--svg", "--narrow"].contains(&f.as_str())) {
+            fail(&format!("`{f}` doesn't go with `bearhug draw`, which takes `--svg` or `-o name.svg`"));
+        }
+        if !file.ends_with(".bear") {
+            let r = tape::read(file).unwrap_or_else(|e| fail(&e));
+            drawn(&[draw::recorded(&r)], &output, &flags);
+        }
+    } else if let Some(f) = ["--svg", "--narrow"].iter().find(|f| flags.contains(**f)) {
+        fail(&format!("`{f}` goes with `bearhug draw`"));
+    }
     let path = Path::new(file);
     let mut src = Sources::default();
     let mut program = Program::default();
@@ -452,7 +482,7 @@ fn start() {
         fail(&if flags.contains("--json") { src.json(&d) } else { src.render(&d) });
     }
     let mut ck = check::Checker::new();
-    let testing = cmd == "test" || (cmd == "emit" && flags.contains("--tests"));
+    let testing = matches!(cmd.as_str(), "test" | "draw") || (cmd == "emit" && flags.contains("--tests"));
     ck.files = src.files.iter().map(|f| f.0.clone()).collect();
     ck.program(&program);
     if testing && ck.errors.is_empty() {
@@ -608,6 +638,12 @@ fn start() {
         println!("{file} has no tests");
         return;
     }
+    if cmd == "draw" {
+        if let Err(why) = if linked.is_empty() { run::able(&ck, true, false) } else { Err("C code is linked into it".into()) } {
+            fail(&format!("{file} can't be drawn, because its tests need a built program: {why}"));
+        }
+        drawn(&run::draw(&mut ck, &src), &output, &flags);
+    }
     // Tests run right here when nothing in them needs C. `--built` builds them
     // as a program, and `--direct` says why when a file has to be built.
     // As WebAssembly `bearhug` has no C compiler to call, so `run` and `test` are
@@ -626,7 +662,7 @@ fn start() {
         } else if let Some(f) = flags.iter().find(|f| !["--direct", "--json", "--faults"].contains(&f.as_str())) {
             Err(format!("`{f}` is about the built program"))
         } else {
-            run::able(&ck, testing)
+            run::able(&ck, testing, true)
         };
         match able {
             Ok(()) => exit(if testing { run::tests(&mut ck, &src, faults) } else { run::main(&mut ck, &src, &given) }),

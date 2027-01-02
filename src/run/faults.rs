@@ -193,11 +193,7 @@ impl Run<'_> {
     }
 
     fn trial(&mut self, test: usize, fault: Option<(usize, Wrong)>, until: f64, settle: f64) -> Outcome {
-        self.now = 0.0;
-        self.world.reset();
-        self.settings = super::settings(self.ck);
-        self.io_reset();
-        self.due = false;
+        self.fresh_test();
         self.world.trial = Some(Trial { fault, from: None, froze: vec![], high: false, failed: 0, panic: None, until, began: Instant::now(), over: false, last_off: 0.0 });
         let ended = self.invoke(test, vec![]).is_ok();
         let took = self.now;
